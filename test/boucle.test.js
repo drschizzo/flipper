@@ -15,8 +15,8 @@ import * as fire from '../src/tables/volcan/plan.js';
 import { Game as Fire } from '../src/tables/volcan/rules.js';
 import * as moon from '../src/tables/titan/plan.js';
 import { Game as Moon } from '../src/tables/titan/rules.js';
-import { Boon, TOP, named } from '../src/kit/bonus.js';
-import { BONUS, draw } from '../src/kit/bonus.js';
+import { BONUS, Boon, TOP, draw, named } from '../src/kit/bonus.js';
+import { finish, win } from './aide.js';
 
 const loose = (g) => g.world.balls.find((b) => !b.captive && !b.locked);
 
@@ -30,60 +30,18 @@ const loop = (level, lap, held = [], hz = 120) => {
   if (level || lap) { d.games[0].over = true; Object.assign(d, { level, lap }); d.dusk(); d.game.start(); Object.assign(d.game, { queue: [], ball: 2, boon: new Boon(held, d.game) }); d.game.world.addBall(0.3, 0.5, 0.0135); }
   /** Ouvre la fenêtre avec le bonus `id`, et tombe. */
   const fall = (id) => {
-    const g = d.game, { keys } = g, { choices } = g.hatch;
-    for (const k of keys.slice(0, g.asked)) g.orange(k);
-    assert.ok(g.offer, 'le choix est proposé');
-    g.offerAt = 0;
-    if (id) g.offer[1] = id;
-    g.orange(choices[1]);
+    const g = d.game;
+    if (d.level) win(g, id);
+    else { for (const k of [1, 2]) g.orange(k); g.offerAt = 0; if (id) g.offer[1] = id; g.orange(2); }
     assert.ok(g.open);
     Object.assign(loose(g), { x: 0.3, y: 0.5, z: 0.0135, vx: 0, vy: 0 });
     for (let i = 0; i < 800 && d.game === g; i++) run(0.02);
   };
   return { d, run, fall };
 };
-test('Volcan : quatre quartiers, seulement dans la descente ; il tombe sur Titan, deux billes dans le trou noir', () => {
-  const alone = new Fire(new World(fire.build()));
-  alone.start();
-  alone.on({ type: 'sensor', name: 'orbite-g', ball: { vy: 1 } });
-  assert.equal(alone.panels, 0);
-  const s = loop(4, 0, ['docile', 'ressort', 'double', 'jumelle']);
-  s.fall('gouffre');
-  const { d } = s, g = d.game;
-  assert.equal(d.level, 5);
-  const { puits } = g.table.hole;
-  assert.equal(puits.balls.length, 2);
-  s.run(1);
-  assert.equal(puits.balls.filter((b) => b.locked).length, 2, 'elles y restent');
-  Object.assign(loose(g), { x: puits.x, y: puits.y, z: 0.0135, vx: 0, vy: 0, vz: 0 });
-  s.run(0.6);
-  assert.equal(g.multi?.kind, 'horizon');
-  s.run(6);
-  assert.equal(puits.balls.length, 0, 'il rend tout');
-});
-test('Titan : les cinq grands tirs puis un choix ; il contient le Comptoir, plus raide, une bille rendue, un tour de plus', () => {
-  const s = loop(5, 0, ['docile', 'ressort', 'double', 'jumelle', 'gouffre']), { d } = s, flat = d.games[0].world.gy;
-  for (const k of ['orbite-g', 'fusee', 'saturne', 'trou']) d.game.orange(k);
-  assert.ok(!d.game.offer);
-  const { score } = d.game;
-  s.fall('double');
-  assert.equal(d.level, 0);
-  assert.equal(d.lap, 1);
-  assert.equal(d.depth, 6);
-  assert.equal(d.game.ball, 1);
-  assert.ok(d.game.score >= score + 50e6);
-  assert.ok(d.game.world.gy < flat, 'pente plus raide');
-  assert.equal(d.game.hits, 3);
-  assert.equal(d.game.boon.name, 'TRIPLE');
-  assert.equal(d.game.blades.size, 1, 'le gouffre a son équivalent : une lame rentrée');
-  assert.ok(d.games.slice(1).every((g) => !g.panels), 'les fenêtres d’en dessous sont closes');
-  s.fall();
-  assert.equal(d.depth, 7);
-  assert.equal(d.game.panels, 0);
-});
 test('deuxième tour : on remonte d’au plus un tour en 4 s, chaque fenêtre ouverte au passage, et la pente redescend', () => {
   for (const [level, lap] of [[0, 1], [2, 1], [5, 3]]) {
-    const { d, run } = loop(level, lap, ['double']);
+    const { d, run } = loop(level, lap, ['masse']);
     d.game.over = true;
     run(0.01);
     assert.equal(d.state, 'monte');
@@ -104,68 +62,20 @@ test('deuxième tour : on remonte d’au plus un tour en 4 s, chaque fenêtre ou
     assert.ok(d.games.every((g) => !g.panels && !g.ajar));
   }
 });
-test('tirages sans fin : toujours trois bonus différents, et les niveaux s’arrêtent au troisième', () => {
-  const to = ['foire', 'automate', 'leviathan', 'volcan', 'titan', 'comptoir'];
-  for (let seed = 0; seed < 150; seed++) {
-    const held = [];
-    for (let i = 0; i < 30; i++) {
-      const three = draw(seed * 61 + i, to[i % 6], held);
-      assert.equal(new Set(three).size, 3, held.join());
-      assert.ok(three.every((k) => BONUS[k] && (!BONUS[k].at || (BONUS[k].at === to[i % 6] && !held.some((h) => BONUS[h].at)))));
-      const boon = new Boon([...held, three[seed % 3]], {});
-      assert.ok(boon.name && boon.text && boon.kinds.length <= 6 && boon.hits <= TOP + 1);
-      held.push(three[seed % 3]);
-    }
-  }
-  assert.deepEqual([1, 2, 3].map((n) => named('jumelle', n)[0]), ['JUMELLE', 'TRIPLETTE', 'TRIPLETTE +']);
-});
-test('deux jumelles : trois billes ; deux ressorts : deux sauvetages', () => {
-  const { d, run } = loop(0, 1, ['jumelle', 'jumelle', 'ressort', 'ressort']);
-  d.game.boon.arrive({ x: 0.31, y: 0.6, z: 0.0135, vx: 0.12, vy: -0.12 });
-  run(2);
-  assert.equal(d.game.playing.length, 3);
-  assert.equal(d.game.boon.left, 2);
-});
 test('mêmes appuis, même tour bouclé à 60 et 144 images par seconde', () => {
-  const end = (hz) => { const s = loop(5, 0, ['jumelle'], hz); s.run(0.5); s.d.game.orange('orbite-g'); const g = s.d.game; for (const k of ['fusee', 'saturne', 'trou', 'orbite-d']) g.orange(k); g.offerAt = 0; g.orange('trou'); Object.assign(loose(g), { x: 0.3, y: 0.5, z: 0.0135, vx: 0, vy: 0 }); s.run(6); const { d } = s; return JSON.stringify([d.depth, d.game.score, d.game.world.balls.map((b) => [b.x, b.y, b.vx, b.vy])]); };
+  const end = (hz) => { const s = loop(5, 0, ['jumelle'], hz); s.run(0.5); const g = s.d.game; win(g, 'foudre'); Object.assign(loose(g), { x: 0.3, y: 0.5, z: 0.0135, vx: 0, vy: 0 }); s.run(6); const { d } = s; return JSON.stringify([d.depth, d.game.score, d.game.world.balls.map((b) => [b.x, b.y, b.vx, b.vy])]); };
   assert.equal(end(60), end(144));
 });
 test('fenêtre ouverte : une bille perdue est relancée, même sans protection', () => {
-  const { d, run } = loop(5, 0, ['double']), g = d.game;
-  for (const k of ['orbite-g', 'fusee', 'saturne', 'trou', 'orbite-d']) g.orange(k);
-  g.offerAt = 0; g.orange('trou');
+  const { d, run } = loop(5, 0, ['masse']), g = d.game;
+  win(g);
   g.saveUntil = 0;
   Object.assign(loose(g), { x: 0.28, y: 0.02, z: 0.0135, vx: 0, vy: -1 });
   run(0.3);
-  assert.equal(g.ball, 2);
-  assert.equal(g.playing.length + g.queue.length, 1);
+  assert.equal(g.over, false);
+  assert.ok(g.playing.length + g.queue.length >= 1);
   for (let i = 0; i < 400 && d.game === g; i++) run(0.02);
   assert.equal(d.depth, 6, 'et elle tombe');
-});
-test('un tour sur deux se joue de nuit, avec d’autres tirs orange', () => {
-  const { d } = loop(5, 0, ['ressort']);
-  assert.ok(!d.game.night);
-  assert.ok(d.next.night, 'le Comptoir vu dans Titan est déjà dans la nuit');
-  for (let i = 1; i < 6; i++) {
-    const { d: n } = loop(i, 1, ['ressort']), g = n.game;
-    n.dusk();
-    assert.ok(g.night);
-    for (const k of g.hatch.keys) assert.equal(g.isOrange(k), false, `${g.rules.id ?? i} : ${k} dort`);
-    for (const k of g.keys.slice(0, g.asked)) assert.ok(g.orange(k));
-    assert.ok(g.offer, 'et le choix du bonus vient');
-    assert.ok(g.hatch.choices.every((k) => g.isOrange(k)));
-  }
-});
-test('la nuit, les petites cibles comptent vraiment en jeu', () => {
-  const small = [[1, 'pomme'], [2, 'goupille'], [3, 'harpon'], [4, 'masque'], [5, 'titan']];
-  for (const [i, bank] of small) {
-    const { d } = loop(i, 1, ['ressort']), g = d.game;
-    d.dusk();
-    const shape = g.bank(bank)[0];
-    shape.down = true;
-    g.on({ type: 'drop', name: shape.name, shape, strength: 1, x: 0.3, y: 0.5 });
-    assert.ok(g.blades.has(bank), bank);
-  }
 });
 test('adresse d’essai : chaque partie commence en tombant dans le tour demandé', () => {
   const make = (tour) => new Descent([[Top, top], [Low, low], [Deep, deep], [Sea, sea], [Fire, fire], [Moon, moon]].map(([G, plan]) => new G(new World(plan.build()))), true, tour);
@@ -182,7 +92,7 @@ test('adresse d’essai : chaque partie commence en tombant dans le tour demand�
     assert.equal(d.depth, 6);
     assert.ok(d.game.night && d.next.night);
     assert.equal(d.game.ball, 1);
-    assert.equal(d.game.boon.ids.length, 5);
+    assert.equal(d.game.boon.ids.length, 11);
     assert.ok(loose(d.game));
     d.game.over = true; // perdue : on remonte, puis on retombe dans le même tour
     for (let i = 0; i < 1000 && d.state !== 'plonge'; i++) run(0.02);
@@ -191,4 +101,188 @@ test('adresse d’essai : chaque partie commence en tombant dans le tour demand�
     d.game.over = true;
     d.state = 'jeu'; d.level = 0; d.lap = 0;
   }
+});
+
+test('Titan contient le Comptoir : plus raide, trois billes, un tour de plus, et l’on garde ses bonus', () => {
+  const s = loop(5, 0, ['ralenti', 'ressort', 'jumelle']), { d } = s, flat = d.games[0].world.gy, { score } = d.game;
+  s.fall('masse');
+  assert.equal(d.level, 0);
+  assert.equal(d.lap, 1);
+  assert.equal(d.depth, 6);
+  assert.equal(d.game.ball, 1);
+  assert.ok(d.game.score >= score + 50e6);
+  assert.ok(d.game.world.gy < flat, 'pente plus raide');
+  assert.equal(d.game.boon.name, 'ENCLUME');
+  assert.ok(d.games.slice(1).every((g) => !g.panels), 'les fenêtres d’en dessous sont closes');
+  s.fall('arc');
+  assert.equal(d.depth, 7);
+  assert.equal(d.game.panels, 0);
+  assert.ok(d.game.needOf({ shots: ['proie'], need: 4 }) > 4, 'au deuxième tour, les missions demandent davantage');
+});
+test('tirages sans fin : toujours trois bonus différents, deux niveaux au plus, un rare jamais seul', () => {
+  for (let seed = 0; seed < 150; seed++) {
+    const held = [];
+    for (let i = 0; i < 40; i++) {
+      const three = draw(seed * 61 + i, held);
+      assert.equal(new Set(three).size, 3, held.join());
+      assert.ok(three.every((k) => !BONUS[k].rare || held.some((h) => BONUS[h].family === BONUS[k].family)));
+      held.push(three[seed % 3]);
+      const boon = new Boon(held, { now: 0 });
+      assert.ok(boon.name && boon.text && boon.kinds.length <= 16 && boon.count(three[0]) <= TOP);
+    }
+  }
+  assert.deepEqual([1, 2, 3].map((n) => named('jumelle', n)[0]), ['JUMELLE', 'TRIPLETTE', 'TRIPLETTE']);
+});
+test('deux jumelles : trois billes ; deux ressorts : deux sauvetages', () => {
+  const { d, run } = loop(0, 1, ['jumelle', 'jumelle', 'ressort', 'ressort']);
+  d.game.boon.arrive({ x: 0.31, y: 0.6, z: 0.0135, vx: 0.12, vy: -0.12 });
+  run(2);
+  assert.equal(d.game.playing.length, 3);
+  assert.equal(d.game.boon.left, 2);
+});
+const PLANS = [low, deep, sea, fire, moon];
+test('chaque étape de chaque mission peut être jouée : ses tirs existent, et un repère les montre', () => {
+  for (const level of [1, 2, 3, 4, 5]) {
+    const { d } = loop(level, 0), g = d.game, t = g.table, known = new Set([...Object.keys(g.rules.labels), ...t.drops.map((q) => q.bank), ...t.targets.map((q) => q.name.replace(/-\d$/, '')), ...Object.keys(t.hole), 'bouee', 'tourniquet', 'canard', 'proie', 'tentacule', 'porte', 'perle']);
+    for (const m of [...g.hatch.missions, g.hatch.boss]) {
+      assert.ok(m.steps.length >= 2 && !m.steps[0].time, m.name);
+      for (const s of m.steps) {
+        for (const k of s.shots) assert.ok(known.has(k), `${m.name} : ${k}`);
+        assert.ok(s.text.length <= 34, s.text);
+        if (s.do) assert.equal(typeof g[s.do], 'function', s.do);
+      }
+    }
+    assert.ok(g.hatch.boss.steps.at(-1).own, 'le coup final ne s’offre pas');
+    assert.ok(PLANS[level - 1]);
+  }
+});
+test('un acte : deux missions différentes, le gardien, un bonus après la première et un à la fin', () => {
+  for (const level of [1, 2, 3, 4, 5]) for (const lap of [0, 1]) {
+    const { d, run } = loop(level, lap), g = d.game;
+    run(0.1);
+    assert.notEqual(g.plan[0], g.plan[1]);
+    assert.equal(g.panels, 0);
+    finish(g);
+    assert.ok(g.offer && g.panels > 1);
+    g.offerAt = 0; g.choose(0); g.chosenAt = -9; g.present(g.now);
+    assert.equal(g.phase, 1);
+    assert.equal(g.boon.ids.length, 1);
+    finish(g);
+    assert.equal(g.phase, 2);
+    assert.equal(g.mission, g.hatch.boss);
+    while (!g.multi && !g.world.balls.some((b) => b.locked) && !g.offer) g.hit(g.aims()[0], null, true), g.begun !== g.task && g.begins();
+    assert.ok(!g.offer, `${level} : le gardien appelle des billes`);
+    for (const b of [...g.world.balls]) if (!b.captive && !b.locked && !b.held) Object.assign(b, { x: 0.3, y: 0.6, vx: 0, vy: 0 });
+    run(3);
+    assert.ok(g.playing.length + g.queue.length >= 1 && !g.over);
+  }
+});
+test('dans l’ordre : seul le tir attendu compte ; en retard, on revient d’une étape', () => {
+  const { d, run } = loop(5, 0), g = d.game, m = g.hatch.missions.find((q) => q.steps[0].order);
+  g.script = [m, g.hatch.missions[0], g.hatch.boss];
+  g.begins();
+  assert.deepEqual(g.aims(), ['orbite-g']);
+  g.on({ type: 'sensor', name: 'trou', ball: { vy: 1 } });
+  assert.equal(g.left, 4);
+  g.on({ type: 'sensor', name: 'orbite-g', ball: { vy: 1 } });
+  assert.deepEqual(g.aims(), ['saturne']);
+  while (!g.task.time) g.hit(g.aims()[0], null, true);
+  g.dueAt = g.now;
+  Object.assign(loose(g), { x: 0.3, y: 0.6, z: 0.0135 });
+  run(0.05);
+  assert.deepEqual(g.aims(), ['passe']);
+});
+test('la jauge pleine offre un tir, jamais le coup final', () => {
+  const { d, run } = loop(1, 0), g = d.game;
+  run(0.1);
+  const from = g.step * 10 + g.made_;
+  g.deal(99);
+  assert.ok(g.step * 10 + g.made_ > from);
+  assert.equal(g.charge, 0);
+  assert.equal(g.wounds.at(-1).zap, true);
+  Object.assign(g, { phase: 2, step: g.hatch.boss.steps.length - 1, giftAt: -9 });
+  g.begins();
+  g.deal(99);
+  assert.equal(g.offer, null);
+  assert.equal(g.charge, g.hatch.full, 'elle attend');
+});
+test('les bonus chargent la jauge, et se répondent', () => {
+  const gain = (ids, set = () => {}) => {
+    const { d, run } = loop(5, 0, ids), g = d.game, b = loose(g);
+    g.script = [g.hatch.missions[0], g.hatch.missions[1], g.hatch.boss];
+    g.begins();
+    void run;
+    const at = { x: b.x, y: b.y };
+    set(g, b, at);
+    const from = g.charge;
+    g.on({ type: 'target', name: 'radio-1', ...at });
+    return g.charge - from;
+  };
+  assert.equal(gain(['ressort']), 1);
+  assert.equal(gain(['masse', 'masse']), 5);
+  assert.equal(gain(['elan'], (g, b) => (b.rush = 2)), 3);
+  assert.equal(gain(['fronde'], (g, b, at) => g.on({ type: 'sling', ...at })), 5);
+  assert.equal(gain(['revanche', 'elan', 'masse'], (g, b) => { b.rush = 2; g.boon.saved(); }), 5, 'un seul multiplicateur');
+  assert.equal(gain(['essaim'], (g) => { g.world.addBall(0.2, 0.5, 0.0135); g.world.addBall(0.35, 0.4, 0.0135); }), 5);
+  const { d } = loop(5, 0, ['foudre', 'arc']), g = d.game, shape = g.table.bumpers[0];
+  g.on({ type: 'bumper', name: shape.name, shape, x: shape.ax, y: shape.ay, strength: 1 });
+  assert.equal(g.charge, 1);
+  g.deal(99);
+  assert.equal(g.charge, Math.floor(g.hatch.full / 3), 'la réserve');
+});
+test('sans choix, les bouées finissent par choisir', () => {
+  const { d } = loop(2, 0, ['ressort']), g = d.game;
+  finish(g);
+  g.offerAt = g.now - 9;
+  g.on({ type: 'sling', name: 'sling-g', x: 0.1, y: 0.3 });
+  assert.ok(g.chosen);
+});
+
+// ── Surprises
+test('chaque surprise surgit, se touche et s’en va', () => {
+  for (const level of [1, 2, 3, 4, 5]) for (const kind of Object.keys(loop(level, 0).d.game.hatch.twists)) {
+    const { d, run } = loop(level, 0), g = d.game, { toys } = g.table, b = loose(g);
+    run(0.1);
+    g.twist && g.dismiss();
+    Object.assign(b, { x: 0.5745, y: 0.076, vx: 0, vy: 0 });
+    g.conjure(kind);
+    run(0.8);
+    const out = { proies: () => toys.prey.some((s) => s.on), canon: () => toys.gun.rise === 1, miroirs: () => toys.mirrors.rise === 1, griffe: () => toys.claw.rise === 1, tempete: () => toys.roll > 0.9, apesanteur: () => g.world.ease < 0.5 }[kind];
+    assert.ok(out(), `${level} ${kind}`);
+    g.dismiss();
+    run(1);
+    assert.ok(!out(), `${level} ${kind} rentre`);
+    assert.ok(Math.abs(g.world.gx) < 1e-6 && g.world.ease === 1);
+  }
+});
+test('le canon prend la bille, un batteur la tire ; un miroir la rend de l’autre côté', () => {
+  const { d, run } = loop(1, 0), g = d.game, { toys } = g.table, b = loose(g);
+  run(0.1);
+  Object.assign(b, { x: 0.5745, y: 0.076, vx: 0, vy: 0 });
+  g.conjure('canon');
+  run(0.6);
+  Object.assign(b, { x: toys.gun.x, y: toys.gun.y - 0.06, z: 0.0135, vx: 0, vy: 1 });
+  run(0.4);
+  assert.equal(b.held, toys.gun);
+  g.world.flippers[0].pressed = true;
+  run(0.03);
+  assert.equal(b.held, null);
+  assert.ok(b.vy > 1.5);
+  g.dismiss();
+  Object.assign(b, { x: 0.5745, y: 0.076, vx: 0, vy: 0, z: 0.0135 });
+  g.conjure('miroirs');
+  run(0.6);
+  Object.assign(b, { x: toys.mirrors.spots[0].x, y: toys.mirrors.spots[0].y - 0.05, z: 0.0135, vx: 0, vy: 1.5 });
+  run(0.05);
+  assert.ok(b.x > 0.33 && b.vy > 1, `${b.x}`);
+});
+test('la griffe tient la bille ; marteler les batteurs l’en arrache', () => {
+  const { d, run } = loop(3, 0), g = d.game, { toys } = g.table, b = loose(g);
+  run(0.1);
+  g.conjure('griffe');
+  for (let i = 0; i < 200 && !toys.claw.ball; i++) { Object.assign(b, { x: 0.28, y: 0.56, z: 0.0135, vx: 0, vy: 0, held: null }); run(0.02); }
+  assert.equal(b.held, toys.claw);
+  for (let i = 0; i < 8; i++) { g.world.flippers[0].pressed = true; run(0.03); g.world.flippers[0].pressed = false; run(0.03); }
+  assert.equal(b.held, null);
+  assert.ok(!g.twist, 'surprise réussie');
 });

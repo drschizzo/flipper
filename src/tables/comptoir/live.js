@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { AXIS, X } from '../../kit/cabinet.js';
 import { glassMaterial, portalMaterial } from '../../view/materials.js';
-import { V, cyl, fuse, plate, tube } from '../../view/geo.js';
+import { V, cyl, fuse, plate, tube, slab } from '../../view/geo.js';
 import { signs } from '../../view/bonus.js';
 import { WINDOW } from './plan.js';
 
@@ -66,8 +66,8 @@ export function live(stage) {
 /** Cibles orange : elles brillent tant qu'il faut les toucher, puis s'éteignent. */
 export function face(stage, g, s) {
   const n = Number(s.name.at(-1)), l = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
-  stage.add(new THREE.BoxGeometry(l, 0.026, 0.003), stage.steel, g);
-  const lamp = stage.lamp(new THREE.BoxGeometry(l - 0.007, 0.0195, 0.0014).translate(0, 0, 0.0019), [1, 0.24, 0.015], g, 0.4).level;
+  stage.add(slab(l, 0.026, 0.003), stage.steel, g);
+  const lamp = stage.lamp(slab(l - 0.007, 0.0195, 0.0014).translate(0, 0, 0.0019), [1, 0.24, 0.015], g, 0.4).level;
   (stage.oranges ??= []).push({ n, lamp });
   return true;
 }

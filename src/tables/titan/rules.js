@@ -1,6 +1,6 @@
 // Cap sur Titan : le trou noir garde deux billes ; la troisième fait tout ressortir par la fusée, en salve.
 import { Game as Base, allDown } from '../../kit/game.js';
-import { ByShots } from '../../kit/hatch.js';
+import { ByMissions } from '../../kit/act.js';
 
 const MAIN = ['orbite-g', 'fusee', 'saturne', 'trou', 'orbite-d'];
 export const RULES = {
@@ -24,13 +24,30 @@ export const RULES = {
 };
 const POCKET = { x0: 0.06, x1: 0.193, y0: 0.692, y1: 0.93 };
 
-/** Dans la descente (`nested`) : les cinq balises, puis un choix, ouvrent la planète, et la boucle est bouclée. */
-const HATCH = { need: 6, keys: MAIN, dark: ['titan', 'signal', 'passe', 'captif', 'radio'], choices: ['fusee', 'saturne', 'trou'], to: 'comptoir', opens: 'LA PLANÈTE S’OUVRE', what: 'BALISES ORANGE', pick: 'UNE BALISE, UN BONUS', scene: 'orbite' };
+/** Dans la descente (`nested`) : deux de ces quatre missions, puis le trou noir, et la boucle est bouclée. */
+const ACT = {
+  need: 6, full: 32, guard: 6, main: MAIN, choices: ['fusee', 'saturne', 'trou'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LA PLANÈTE', scene: 'orbite',
+  missions: [
+    { name: 'PREMIER CONTACT', scene: 'robot', steps: [
+      { shots: ['radio'], need: 3, text: 'ÉCOUTEZ LA RADIO' }, { shots: ['signal'], text: 'RÉPONDEZ AU SIGNAL' }, { shots: ['proie'], need: 5, twist: 'proies', text: 'REPOUSSEZ LES SOUCOUPES' }, { shots: ['fusee'], text: 'RETOUR À LA FUSÉE' }] },
+    { name: 'MOTEURS COUPÉS', scene: 'fusee', steps: [
+      { shots: ['fusee'], text: 'DÉCOLLEZ' }, { shots: ['saturne', 'trou'], twist: 'apesanteur', text: 'LES DEUX RAMPES, SANS PESANTEUR' }, { shots: ['tourniquet'], need: 14, text: 'RELANCEZ LES MOTEURS' }, { shots: ['orbite-g', 'orbite-d'], need: 2, text: 'DEUX ORBITES' }] },
+    { name: 'PLUIE DE MÉTÉORES', scene: 'meteores', steps: [
+      { shots: ['titan'], need: 5, text: 'ABATTEZ T-I-T-A-N' }, { shots: ['bouee'], need: 4, text: 'CASSEZ LES ASTÉROÏDES' }, { shots: ['captif'], text: 'RENVOYEZ LE MÉTÉORE' }, { shots: ['saturne'], text: 'À L’ABRI DES ANNEAUX' }] },
+    { name: 'RENDEZ-VOUS SPATIAL', scene: 'rendezvous', steps: [
+      { shots: ['orbite-g', 'saturne', 'trou', 'orbite-d'], order: true, text: 'SUIVEZ LES BALISES' }, { shots: ['passe'], text: 'LE COULOIR DES COMÈTES' }, { shots: ['fusee'], time: 30, text: 'ARRIMAGE : LA FUSÉE, VITE' }] },
+  ],
+  boss: { name: 'LE TROU NOIR', scene: 'trou', steps: [
+    { shots: ['titan'], need: 3, text: 'TROIS LETTRES LE RÉVEILLENT' }, { shots: ['fusee'], text: 'ARMEZ LA FUSÉE' }, { shots: ['trou'], own: true, do: 'wake', text: 'NOURRISSEZ-LE D’UNE BILLE' },
+    { shots: ['saturne', 'fusee', 'orbite-g', 'orbite-d'], need: 6, text: 'HORIZON FRANCHI : JACKPOTS' }, { shots: ['trou'], own: true, text: 'REFERMEZ LE TROU NOIR !' }] },
+  twists: { proies: ['LES SOUCOUPES', 'TOUCHEZ-EN TROIS'], apesanteur: ['APESANTEUR', 'DEUX GRANDS TIRS EN FLOTTANT'], miroirs: ['TROUS DE VER', 'TRAVERSEZ-EN DEUX'], griffe: ['RAYON TRACTEUR', 'ARRACHEZ-LUI LA BILLE'] },
+};
 
-export class Game extends ByShots(Base, HATCH) {
+export class Game extends ByMissions(Base, ACT) {
   constructor(world) { super(world, RULES); }
-  fresh() { this.shut(); Object.assign(this, { lockLit: true, soute: 0, rings: 0, waves: new Set(), boost: 0, bankAt: 0, inside_: 0, launchAt: -9, fellAt: -9, crates: 0 }); }
+  fresh() { this.shut(); Object.assign(this, { lockLit: !this.nested, soute: 0, rings: 0, waves: new Set(), boost: 0, bankAt: 0, inside_: 0, launchAt: -9, fellAt: -9, crates: 0 }); }
   ready() {
+    super.ready();
     this.table.well.since = 0;
     this.raiseBank('titan');
     this.skill = { target: Math.floor(this.now * 7) % 5, until: Infinity };
@@ -50,9 +67,9 @@ export class Game extends ByShots(Base, HATCH) {
   }
   special(name) {
     if (name === 'passe' && this.mode && !this.mode.final) { this.mode.until += 8; this.say('COULOIR DES COMÈTES', '+ 8 SECONDES', 1.6, this.mode.scene); return true; }
-    if (name === 'signal' && !this.mode && !this.multi) { do this.choice = (this.choice + 1) % RULES.modes.length; while (this.done.has(this.choice) && !this.ready4final); this.say('CAP CHANGÉ', RULES.modes[this.choice].name, 1.8, 'orbite'); return true; }
-    if (name !== 'saturne' || this.multi || this.mode?.final) return false;
-    this.rings += this.hits;
+    if (name === 'signal' && !this.nested && !this.mode && !this.multi) { do this.choice = (this.choice + 1) % RULES.modes.length; while (this.done.has(this.choice) && !this.ready4final); this.say('CAP CHANGÉ', RULES.modes[this.choice].name, 1.8, 'orbite'); return true; }
+    if (this.nested || name !== 'saturne' || this.multi || this.mode?.final) return false;
+    this.rings++;
     if (this.rings < 3) return false;
     this.rings = 0;
     this.progress('saturne');
@@ -93,10 +110,11 @@ export class Game extends ByShots(Base, HATCH) {
     if (!this.message || this.now > this.message.until) this.say('TROU DE VER', 'SORTIE PAR LA FUSÉE', 1.8, 'trou');
     h.send(b, fusee, 0.9, 0.3);
   }
-  /** Bonus « gouffre » : deux billes tournent déjà au fond du trou noir. */
-  aboard() {
+  /** L'horizon approche : deux billes tournent au fond du trou noir, il en veut une troisième. */
+  wake() {
+    this.raiseBank('titan');
     const { puits } = this.table.hole;
-    for (let i = 0; i < 2; i++) {
+    for (let i = this.soute; i < 2; i++) {
       const b = this.world.addBall(puits.x, puits.y, puits.z - 0.05);
       Object.assign(b, { locked: true, known: true, held: puits, phase: 'fall', clock: 0 });
       puits.balls.push(b);
@@ -106,14 +124,14 @@ export class Game extends ByShots(Base, HATCH) {
   letter(e) {
     this.add(75000);
     this.sound('drop');
-    for (let i = 1; i < this.hits; i++) { const o = this.bank('titan').find((d) => !d.down); if (o) o.down = true; }
     if (this.skill && e.shape.index === this.skill.target && this.now < this.skill.until) this.win('TIR D’ADRESSE', 1500000);
     this.skill = null;
     if (!allDown(this.bank('titan'))) return;
     this.bankAt = this.now + 14;
     this.flash.set('titan', this.now + 2);
     this.add(500000);
-    if (!this.lockLit && !this.multi) (this.lockLit = true), this.say('T-I-T-A-N', 'LE TROU NOIR EST OUVERT', 2.6, 'trou');
+    if (this.nested) this.bankAt = this.now + 4;
+    if (!this.nested && !this.lockLit && !this.multi) (this.lockLit = true), this.say('T-I-T-A-N', 'LE TROU NOIR EST OUVERT', 2.6, 'trou');
     else this.say('T-I-T-A-N', 'CHAMP D’ASTÉROÏDES OUVERT', 2.4, 'meteores');
     this.sound('ready');
   }
@@ -121,7 +139,6 @@ export class Game extends ByShots(Base, HATCH) {
     this.add(50000);
     this.sound('step', n);
     this.waves.add(n);
-    for (let i = 1; i < this.hits; i++) this.waves.add([1, 2, 3].find((k) => !this.waves.has(k)) ?? n);
     if (this.waves.size < 3) return this.say('BIP BIP', `ENCORE ${3 - this.waves.size}`, 1.2, 'robot');
     this.waves.clear();
     this.boost = Math.max(this.now, this.boost) + 25;
@@ -141,7 +158,7 @@ export class Game extends ByShots(Base, HATCH) {
     super.search(b);
   }
   place() { return this.open ? 'ouvert' : null; }
-  where() { return this.nested && (this.open || this.offer) ? (this.open ? 'TOMBEZ DANS LA PLANÈTE' : 'CHOISISSEZ VOTRE BONUS') : this.now < this.boost ? `MOTEURS À FOND · ${Math.ceil(this.boost - this.now)} s` : this.nested ? `${this.left} BALISES ORANGE${this.soute ? ` · ${this.soute} SUR 3` : ''}` : this.lockLit ? `TROU NOIR OUVERT · ${this.soute} SUR 3` : this.soute ? 'T-I-T-A-N ROUVRE LE TROU' : null; }
+  where() { return this.now < this.boost ? `MOTEURS À FOND · ${Math.ceil(this.boost - this.now)} s` : this.lockLit ? `TROU NOIR OUVERT · ${this.soute} SUR 3` : this.soute ? 'T-I-T-A-N ROUVRE LE TROU' : null; }
   wants(shot) {
     if (shot === 'titan') return !this.lockLit && !this.multi;
     if (this.multi) return null;

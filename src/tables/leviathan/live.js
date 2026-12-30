@@ -2,18 +2,18 @@
 import * as THREE from 'three/webgpu';
 import { texture, uniform, uv } from 'three/tsl';
 import { signs } from '../../view/bonus.js';
-import { hatchway, lanterns } from '../../view/window.js';
+import { hatchway, markers } from '../../view/window.js';
 import { AXIS } from '../../kit/cabinet.js';
 import { beamMaterial, eyeMaterial, lampMaterial, portMaterial } from '../../view/materials.js';
-import { V, arc, box, plate, tube, turned } from '../../view/geo.js';
+import { V, arc, box, plate, tube, turned, slab } from '../../view/geo.js';
 import { CABIN, CHEST_DOOR, CRANE, DEEP, HATCH_R, MAW, PORT, RAMPS, SEAL, TENTACLES } from './plan.js';
 import { LIGHTHOUSE, SUB, krakenHead } from './look.js';
 
 /** Harpon en relief sur les cibles tombantes. */
 export function dropFace(stage, g, s, w) {
   const { ivory, dark, mire } = stage;
-  stage.add(new THREE.BoxGeometry(w, 0.028, 0.003).translate(0, 0.014, 0), ivory, g);
-  stage.add(new THREE.BoxGeometry(0.0016, 0.018, 0.0008).translate(0, 0.0115, 0.0018), dark, g);
+  stage.add(slab(w, 0.028, 0.003).translate(0, 0.014, 0), ivory, g);
+  stage.add(slab(0.0016, 0.018, 0.0008).translate(0, 0.0115, 0.0018), dark, g);
   stage.add(new THREE.ConeGeometry(0.0042, 0.0085, 4).scale(1, 1, 0.25).translate(0, 0.0215, 0.0018), mire, g);
   return true;
 }
@@ -40,14 +40,13 @@ function seal() {
 }
 /** Un fanal orange par grand tir : [tir, x, y]. */
 const FANALS = [['orbite-g', 0.034, 0.672], ['machoire', RAMPS.machoire[0][0], 0.634], ['cabine', CABIN.x, 0.636], ['abime', RAMPS.abime[0][0], 0.634], ['orbite-d', 0.5265, 0.672]];
-const FANAL = [[0.006, 0.037], [0.0115, 0.0385], [0.0128, 0.045], [0.0128, 0.055], [0.0115, 0.0615], [0.006, 0.063]];
 
 /** Et la nuit : les petits tirs. */
 const NIGHT = [['captif', AXIS - 0.1935, 0.66, 0, 0.018], ['tourniquet', 0.034, 0.745, 0.021, 0.004], ['passe', AXIS + 0.08, 0.7], ['cible-d', AXIS + 0.188, 0.652, 0, 0.006], ['harpon', 0.0165, 0.495, 0, 0.012]];
 export const live = (stage) => {
   const o = new Beasts(stage), heat = uniform(0), [map, ember] = seal();
   const open = hatchway(stage, SEAL, { need: 5, hub: 0.015, mats: [stage.mat('#fff', { rough: 0.55, deep: true, map, glow: texture(ember, uv()).rgb.mul(heat) })], rim: stage.mat([0.9, 0.55, 0.17], { metal: true, rough: 0.25, deep: true }) });
-  const light = lanterns(stage, FANALS, FANAL, NIGHT), choose = signs(stage, [[RAMPS.machoire[0][0] - 0.024, 0.66, 0.112], [AXIS - 0.02, 0.7, 0.135], [RAMPS.abime[0][0] + 0.004, 0.66, 0.112]], 0.86);
+  const light = markers(stage, [...FANALS, ...NIGHT, ...[['tentacule', AXIS, 0.68, 0, 0.03], ['gueule', AXIS, 0.72, 0, 0.012], ['perle', AXIS, 0.52, 0, -0.07]]]), choose = signs(stage, [[RAMPS.machoire[0][0] - 0.024, 0.66, 0.112], [AXIS - 0.02, 0.7, 0.135], [RAMPS.abime[0][0] + 0.004, 0.66, 0.112]], 0.86);
   return (game, dt) => {
     o.update(game, dt);
     open(game, dt);
@@ -123,7 +122,7 @@ class Beasts {
     const pearl = mat([0.95, 0.9, 0.86], { rough: 0.08, deep: true });
     this.pearls = t.pearls.map((s) => {
       const g = group(V((s.a[0] + s.b[0]) / 2, s.a[1], s.base));
-      add(new THREE.BoxGeometry(s.b[0] - s.a[0] + 0.002, 0.028, 0.003).translate(0, 0.014, 0), deepRed, g);
+      add(slab(s.b[0] - s.a[0] + 0.002, 0.028, 0.003).translate(0, 0.014, 0), deepRed, g);
       add(new THREE.SphereGeometry(0.0068, 24, 16).scale(1, 1, 0.6).translate(0, 0.0155, 0.002), pearl, g);
       add(new THREE.TorusGeometry(0.0078, 0.001, 8, 26).translate(0, 0.0155, 0.0018), deepBrass, g);
       return { s, g };
@@ -132,8 +131,8 @@ class Beasts {
     // Coffre et sa porte.
     const [a, b] = CHEST_DOOR;
     this.door = group(V(AXIS, a[1], DEEP.z));
-    add(new THREE.BoxGeometry(b[0] - a[0] - 0.003, 0.028, 0.0026).translate(0, 0.014, 0), deepBrass, this.door);
-    for (let i = -2; i <= 2; i++) add(new THREE.BoxGeometry(0.0022, 0.026, 0.0036).translate(i * 0.0095, 0.014, 0), mat([0.35, 0.17, 0.07], { rough: 0.4, deep: true }), this.door);
+    add(slab(b[0] - a[0] - 0.003, 0.028, 0.0026).translate(0, 0.014, 0), deepBrass, this.door);
+    for (let i = -2; i <= 2; i++) add(slab(0.0022, 0.026, 0.0036).translate(i * 0.0095, 0.014, 0), mat([0.35, 0.17, 0.07], { rough: 0.4, deep: true }), this.door);
     this.lid = group(V(AXIS, 0.584, DEEP.z + 0.045));
     add(new THREE.CylinderGeometry(0.011, 0.011, 0.052, 24, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).rotateX(Math.PI / 2).translate(0, 0, 0.011), mat([0.35, 0.17, 0.07], { rough: 0.4, deep: true }), this.lid);
     this.gold = uniform(0);
@@ -143,7 +142,7 @@ class Beasts {
     // Aiguillage de la rampe Abîme et verrou du quai.
     const end = RAMPS.abime.at(-1);
     this.switch = group(V(end[0], end[1], end[2]));
-    add(new THREE.BoxGeometry(0.03, 0.012, 0.0012).translate(-0.012, 0.012, 0), brass, this.switch);
+    add(slab(0.03, 0.012, 0.0012).translate(-0.012, 0.012, 0), brass, this.switch);
     add(new THREE.CylinderGeometry(0.0022, 0.0022, 0.03, 12).translate(0.002, 0.004, 0), steel, this.switch);
     // Sous-marin : hélice et hublots, un par bille amarrée.
     this.propeller = group(V(SUB.x + 0.095, SUB.y, SUB.z));
@@ -223,7 +222,7 @@ class Beasts {
   poseHead(game, t, dt, ease) {
     const now = this.time;
     const angry = game.now < (game.anger ?? 0) ? 1 : 0;
-    const fight = game.multi?.kind === 'kraken' || game.mode?.final;
+    const fight = (game.nested && game.phase === 2 && !game.offer && !game.open) || game.multi?.kind === 'kraken' || game.mode?.final;
     this.anger.value += ((angry || fight ? 1 : 0) - this.anger.value) * (1 - Math.exp(-dt * 7));
     ease('rise', fight ? 1 : angry * 0.8, 6);
     const sway = t.tentacles.reduce((a, s) => a + s.sway[0], 0);

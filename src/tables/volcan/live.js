@@ -3,9 +3,9 @@ import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { AXIS, LANE, LEFT } from '../../kit/cabinet.js';
 import { beamMaterial, lavaMaterial } from '../../view/materials.js';
-import { V, ball3, box, fuse, roughen, standing, tube, turned } from '../../view/geo.js';
+import { V, ball3, box, fuse, roughen, standing, tube, turned, slab } from '../../view/geo.js';
 import { signs } from '../../view/bonus.js';
-import { hatchway, lanterns, printed } from '../../view/window.js';
+import { hatchway, markers, printed } from '../../view/window.js';
 import { sun } from './art.js';
 import { CONE, RAMPS, SERPENT, SUN, TEMPLE } from './plan.js';
 import { TORCHES, radius } from './look.js';
@@ -15,7 +15,7 @@ const O = AXIS;
 export function face(stage, g, s) {
   const w = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
   if (!['lune', 'soleil', 'jaguar'].includes(s.name)) return false;
-  stage.add(new THREE.BoxGeometry(w, 0.026, 0.003), stage.mat({ lune: '#1a2c5c', soleil: '#a8321a', jaguar: '#0f7a6a' }[s.name], { rough: 0.22 }), g);
+  stage.add(slab(w, 0.026, 0.003), stage.mat({ lune: '#1a2c5c', soleil: '#a8321a', jaguar: '#0f7a6a' }[s.name], { rough: 0.22 }), g);
   const gold = s.name === 'lune' ? stage.steel : stage.brass, put = (geo, m = gold) => (stage.add(geo, m, g).position.z = 0.0018);
   if (s.name === 'lune') { const pts = []; for (let i = 0; i <= 14; i++) { const a = -1.9 + (3.8 * i) / 14; pts.push([O - 0.0015 + 0.0082 * Math.cos(a + Math.PI), 0.0082 * Math.sin(a + Math.PI)]); } for (let i = 14; i >= 0; i--) { const a = -1.6 + (3.2 * i) / 14; pts.push([O + 0.0016 + 0.0064 * Math.cos(a + Math.PI), 0.0072 * Math.sin(a + Math.PI)]); } put(fuse(standing(pts, -0.0012, 0.0012, { bevel: 0.0003 }))); }
   else if (s.name === 'soleil') put(fuse(standing(Array.from({ length: 24 }, (_, i) => { const a = (i * Math.PI) / 12, r = i % 2 ? 0.0058 : 0.0095; return [O + r * Math.cos(a), r * Math.sin(a)]; }), -0.0012, 0.0012, { bevel: 0.0003 }), ball3(O, -0.0008, 0, 0.0042, { sy: 0.5, n: 20 })));
@@ -28,7 +28,7 @@ export function face(stage, g, s) {
 /** Masques maudits : bois peint, yeux creux, dents. */
 export function dropFace(stage, g, s, w) {
   const c = ['#a8321a', '#0f7a6a', '#c8862a'][s.index];
-  stage.add(new THREE.BoxGeometry(w, 0.028, 0.0028).translate(0, 0.014, 0), stage.mat('#3a2010', { rough: 0.5 }), g);
+  stage.add(slab(w, 0.028, 0.0028).translate(0, 0.014, 0), stage.mat('#3a2010', { rough: 0.5 }), g);
   const shield = [[-0.0115, 0.0245], [-0.0065, 0.027], [0.0065, 0.027], [0.0115, 0.0245], [0.0095, 0.0085], [0.004, 0.002], [-0.004, 0.002], [-0.0095, 0.0085]].map(([a, h]) => [O + a, h]);
   const lift = (geo, m) => (stage.add(geo, m, g).position.z = 0.0014);
   lift(fuse(standing(shield, -0.003, 0.003, { bevel: 0.001 })), stage.mat(c, { rough: 0.3 }));
@@ -55,7 +55,6 @@ function dusk(c, W, H) {
 
 /** Une torche orange par grand tir : [tir, x, y, demi-largeur de l'arceau]. */
 const FIRES = [['orbite-g', 0.034, 0.672], ['liane', RAMPS.liane[0][0], 0.634], ['temple', TEMPLE.x, 0.66, 0.036], ['volcan', RAMPS.volcan[0][0], 0.634], ['orbite-d', 0.5265, 0.672]];
-const FIRE = [[0.0035, 0.036], [0.0095, 0.0405], [0.0118, 0.047], [0.0092, 0.0545], [0.005, 0.0615], [0.0016, 0.0685]];
 
 /** Et la nuit : les petits tirs. */
 const NIGHT = [['captif', AXIS - 0.1935, 0.66, 0, 0.018], ['lune', AXIS - 0.096, 0.684, 0, 0.006], ['soleil', AXIS - 0.063, 0.7, 0, 0.006], ['jaguar', AXIS + 0.1925, 0.662, 0, 0.018], ['masque', 0.0165, 0.495, 0, 0.012]];
@@ -67,7 +66,7 @@ export function live(stage) {
 
   // Pont-levis : dalle de pierre à glyphes, charnière au ras du plateau, deux chaînes.
   const T = TEMPLE, half = T.half - 0.0015, H = 0.0345, bridge = stage.group(V(T.x, T.front, 0.0008));
-  stage.add(roughen(new THREE.BoxGeometry(half * 2, H, 0.0032, 30, 16, 2).translate(0, H / 2, 0), 0.00035, 260, 3), paint('#a48c62', 0.75), bridge);
+  stage.add(roughen(slab(half * 2, H, 0.0032, 30, 16, 2).translate(0, H / 2, 0), 0.00035, 260, 3), paint('#a48c62', 0.75), bridge);
   stage.add(fuse(...[0.004, 0.0305].map((h) => box(O - half, -0.0022, h - 0.0011, O + half, -0.0014, h + 0.0011)), ...[-1, 1].map((s) => box(O + s * (half - 0.004) - 0.0011, -0.0022, 0.004, O + s * (half - 0.004) + 0.0011, -0.0014, 0.0305)), ...[-1, 1].map((s) => turned([[0.0024, 0], [0.0024, 0.0012], [0, 0.0016]], null, 16).rotateX(Math.PI / 2).translate(s * (half - 0.004), 0.0305, 0.0016))), brass, bridge);
   const step = (a, h, s) => tube([[O + a, -0.0019, h], [O + a, -0.0019, h + 3 * s], [O + a + 3 * s, -0.0019, h + 3 * s], [O + a + 3 * s, -0.0019, h + s], [O + a + 1.6 * s, -0.0019, h + s]], 0.0008, { step: 0.0006, sides: 6 });
   stage.add(fuse(...[-0.0215, -0.0125, 0.0045, 0.0135].map((a) => step(a, 0.0115, 0.0026)), ball3(O, -0.0018, 0.0172, 0.0042, { sy: 0.4, n: 18 })), metal('#c98a34'), bridge);
@@ -103,7 +102,7 @@ export function live(stage) {
   void dark; void LANE;
 
   // Dans la descente : le soleil du médaillon se fend, et la nuit de Titan luit entre les quartiers.
-  const print = printed(stage, SUN, 4, sun, ['#1c0a52', '#7a4cff']), open = hatchway(stage, SUN, { need: 4, hub: 0.0125, mats: print.mats }), light = lanterns(stage, FIRES, FIRE, NIGHT);
+  const print = printed(stage, SUN, 4, sun, ['#1c0a52', '#7a4cff']), open = hatchway(stage, SUN, { need: 4, hub: 0.0125, mats: print.mats }), light = markers(stage, [...FIRES, ...NIGHT, ...[['porte', AXIS, 0.69, 0, 0.012]]]);
   const choose = signs(stage, [[RAMPS.liane[0][0] - 0.004, 0.66, 0.112], [O, 0.7, 0.135], [RAMPS.volcan[0][0] + 0.004, 0.66, 0.112]], 0.86);
 
   return (game, dt) => {

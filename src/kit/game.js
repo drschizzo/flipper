@@ -32,8 +32,6 @@ export class Game {
   get now() { return this.world.time; }
   /** Billes en jeu : ni la captive, ni celles mises de côté. */
   get playing() { return this.world.balls.filter((b) => !b.captive && !b.locked); }
-  /** Ce que vaut un coup porté : deux avec le bonus « double ». */
-  get hits() { return this.boon?.hits ?? 1; }
   get multiball() { return !!this.multi; }
 
   say(text, sub = '', time = 2, scene = null) {
@@ -173,7 +171,7 @@ export class Game {
     if (!m || m.final) return false;
     if (m.by ? m.by !== name : !this.modeShots().includes(name)) return false;
     m.hit.add(name);
-    m.count = Math.min(m.need, m.count + this.hits);
+    m.count = Math.min(m.need, m.count + 1);
     const won = m.need > 12 ? 100000 : 400000 + 200000 * m.count;
     m.total += won;
     this.add(won);
@@ -339,6 +337,7 @@ export class Game {
     if (this.endAt) return this.ending(now);
 
     for (const b of [...world.balls]) {
+      if (b.locked || b.held) b.mark = b.lair = null; // portée par un mécanisme, elle peut ressortir où elle est entrée
       if (b.captive || b.locked || b.held) continue;
       const lost = b.y < DRAIN || !Number.isFinite(b.x) || (!b.deep && b.z < -0.05) || b.y > 1.25 || b.x < -0.05 || b.x > 0.65 || b.z < -0.2;
       if (!lost) {
@@ -358,9 +357,11 @@ export class Game {
       this.gone?.(b);
       if (!this.tilted && this.saveUntil !== Infinity && (now < this.saveUntil || !lost || this.open)) { // fenêtre ouverte : la chute est acquise
         this.serve(true);
+        if (lost) this.boon?.saved();
         if (!this.multi) (this.say('BILLE SAUVÉE', '', 1.8, this.rules.intro), (this.saveUntil = lost ? Math.min(this.saveUntil, now + 3) : this.saveUntil));
         continue;
       }
+      if (lost && !this.tilted && this.playing.length && this.boon?.relay()) { this.serve(true); this.say('LA RELÈVE', 'ELLE REVIENT', 1.4); }
       const left = this.playing.length + this.queue.length;
       if (left === 1 && this.multi) this.calm();
       if (left) continue;

@@ -3,9 +3,9 @@ import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { AXIS, LANE, LEFT } from '../../kit/cabinet.js';
 import { beamMaterial } from '../../view/materials.js';
-import { V, ball3, box, cyl, fuse, hoop, plate, standing, tube, turned } from '../../view/geo.js';
+import { V, ball3, box, cyl, fuse, hoop, plate, standing, tube, turned, slab } from '../../view/geo.js';
 import { signs } from '../../view/bonus.js';
-import { hatchway, lanterns, printed } from '../../view/window.js';
+import { hatchway, markers, printed } from '../../view/window.js';
 import { FONT, orrery } from './art.js';
 import { PLANET, ROBOT, ROCKET, well } from './look.js';
 import { ORB, PAD, RAMPS, WELL } from './plan.js';
@@ -15,7 +15,7 @@ const O = AXIS;
 export function face(stage, g, s) {
   if (!/^(signal|radio)/.test(s.name)) return false;
   const w = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), radio = s.name.startsWith('radio');
-  stage.add(new THREE.BoxGeometry(w, 0.026, 0.003), stage.mat(radio ? '#0f6f78' : '#e8601c', { rough: 0.2 }), g);
+  stage.add(slab(w, 0.026, 0.003), stage.mat(radio ? '#0f6f78' : '#e8601c', { rough: 0.2 }), g);
   const rim = stage.add(turned([[0.0078, 0], [0.0078, 0.0012], [0.0068, 0.0012], [0.004, -0.0002 + 0.0006], [0, 0.0006]], null, 28).rotateX(Math.PI / 2), stage.steel, g);
   rim.position.z = 0.0015;
   stage.add(new THREE.SphereGeometry(0.0021, 12, 8), radio ? stage.brass : stage.ivory, g).position.z = 0.0036;
@@ -23,7 +23,7 @@ export function face(stage, g, s) {
 }
 /** Lettres T-I-T-A-N, éclairées de derrière. */
 export function dropFace(stage, g, s, w) {
-  stage.add(new THREE.BoxGeometry(w, 0.028, 0.003).translate(0, 0.014, 0), stage.mat('#132a52', { rough: 0.2 }), g);
+  stage.add(slab(w, 0.028, 0.003).translate(0, 0.014, 0), stage.mat('#132a52', { rough: 0.2 }), g);
   const p = stage.panel(w - 0.003, 0.025, (c, W, H) => {
     c.fillStyle = '#e8601c'; c.fillRect(0, 0, W, H);
     c.fillStyle = '#f6ecd2'; c.fillRect(W * 0.06, H * 0.06, W * 0.88, H * 0.88);
@@ -46,10 +46,9 @@ function heaven(c, W, H) {
 
 /** Une balise orange par grand tir : [tir, x, y, demi-largeur de l'arceau]. */
 const BEACONS = [['orbite-g', 0.034, 0.672], ['fusee', PAD.x, 0.688, 0.031], ['saturne', RAMPS.saturne[0][0], 0.634], ['trou', RAMPS.trou[0][0], 0.634], ['orbite-d', 0.5265, 0.672]];
-const BEACON = [[0.003, 0.0365], [0.0085, 0.039], [0.0112, 0.0445], [0.0112, 0.0505], [0.0078, 0.0585], [0.0022, 0.067]];
 
 /** Et la nuit : les petits tirs. */
-const NIGHT = [['titan', AXIS - 0.158, 0.7, 0, 0.012], ['signal', AXIS - 0.006, 0.664, 0, 0.014], ['passe', AXIS + 0.081, 0.7, 0.024], ['captif', AXIS + 0.1935, 0.66, 0, 0.018], ['radio', 0.5445, 0.495, 0, 0.012]];
+const NIGHT = [['titan', AXIS - 0.158, 0.655, 0, 0.012], ['signal', AXIS - 0.006, 0.664, 0, 0.014], ['passe', AXIS + 0.081, 0.7, 0.024], ['captif', AXIS + 0.1935, 0.66, 0, 0.018], ['radio', 0.5445, 0.495, 0, 0.012]];
 export function live(stage) {
   const t = stage.table, { steel, dark, ivory } = stage;
   const paint = (c, rough = 0.18) => stage.mat(c, { rough }), metal = (c, rough = 0.22) => stage.mat(c, { metal: true, rough });
@@ -114,7 +113,7 @@ export function live(stage) {
   void ivory;
   // Dans la descente : la planète du médaillon s'ouvre, et c'est un néon de café qui luit entre les quartiers.
   const night = (d) => { d.disc(ORB.x, ORB.y, 0.06).fill('#0a1c3e'); orrery(d); };
-  const print = printed(stage, ORB, 6, night, ['#4a0806', '#ff3a20']), open = hatchway(stage, ORB, { need: 6, hub: 0.0125, mats: print.mats, rim: steel }), light = lanterns(stage, BEACONS, BEACON, NIGHT);
+  const print = printed(stage, ORB, 6, night, ['#4a0806', '#ff3a20']), open = hatchway(stage, ORB, { need: 6, hub: 0.0125, mats: print.mats, rim: steel }), light = markers(stage, [...BEACONS, ...NIGHT, ...[['tourniquet', 0.034, 0.745], ['tourniquet', 0.5265, 0.745]]]);
   const choose = signs(stage, [[PAD.x - 0.014, 0.672, 0.118], [RAMPS.saturne[0][0] - 0.002, 0.672, 0.118], [RAMPS.trou[0][0] + 0.007, 0.672, 0.118]], 0.8);
 
   return (game, dt) => {

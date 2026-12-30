@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { AXIS, LANE, LEFT, X } from '../../kit/cabinet.js';
 import { arrow, bottomInserts, lamps, ringOf, rowOf, spot } from '../../kit/look.js';
-import { at3, ball3, box, cyl, hoop, plate, roughen, standing, tube, turned } from '../../view/geo.js';
+import { at3, ball3, box, cyl, hoop, plate, roughen, standing, tube, turned, slab } from '../../view/geo.js';
 import { BUMPERS, CAPTIVE, CONE, RAMPS, SERPENT, TEMPLE, build } from './plan.js';
 
 export { build };
@@ -115,7 +115,7 @@ function den(k) {
 
 /** Palme : lame effilée, cintrée. */
 const frond = (l, w, droop) => {
-  const g = new THREE.BoxGeometry(w, 0.0008, l, 4, 1, 14).translate(0, 0, l / 2), p = g.attributes.position;
+  const g = slab(w, 0.0008, l, 4, 1, 14).translate(0, 0, l / 2), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const t = p.getZ(i) / l, u = p.getX(i), edge = Math.sin(Math.PI * (0.08 + 0.92 * t) ** 0.7); p.setXYZ(i, u * edge * (1 + 0.16 * Math.sin(t * 70)), p.getY(i) + l * (0.42 * t - droop * t * t) - Math.abs(u) * 0.55 * edge, l * (t - 0.1 * t * t)); }
   g.computeVertexNormals();
   return g;

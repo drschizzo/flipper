@@ -1,17 +1,17 @@
 // Pièces mobiles de l'Automate : balancier, aiguilles, rouages, cœur, et l'écrivain lui-même.
 import * as THREE from 'three/webgpu';
 import { AXIS } from '../../kit/cabinet.js';
-import { V, ball3, box, cyl, fuse, gearOutline, hoop, plate, tube, turned } from '../../view/geo.js';
+import { V, ball3, box, cyl, fuse, gearOutline, hoop, plate, tube, turned, slab } from '../../view/geo.js';
 import { FIGURE } from './look.js';
 import { signs } from '../../view/bonus.js';
-import { hatchway, lanterns } from '../../view/window.js';
+import { hatchway, markers } from '../../view/window.js';
 import { CLOCK, GEAR, HEART, PENDULUM, RAMPS } from './plan.js';
 
 const O = AXIS;
 /** Cloche en relief sur les cibles de l'étage. */
 export function face(stage, g, s) {
   if (!s.name.startsWith('cloche')) return false;
-  stage.add(new THREE.BoxGeometry(0.025, 0.026, 0.003), stage.mat('#0d4a3a', { rough: 0.2 }), g);
+  stage.add(slab(0.025, 0.026, 0.003), stage.mat('#0d4a3a', { rough: 0.2 }), g);
   const bell = stage.add(turned([[0.0088, -0.0085], [0.0076, -0.0055], [0.0058, 0.002], [0.003, 0.0065], [0, 0.0072]], null, 24), stage.brass, g);
   bell.position.z = 0.005;
   stage.add(new THREE.SphereGeometry(0.002, 12, 8).translate(0, -0.0095, 0.005), stage.steel, g);
@@ -20,7 +20,7 @@ export function face(stage, g, s) {
 /** Tête de goupille, ou petit rouage. */
 export function dropFace(stage, g, s, w) {
   const wood = (stage.oak ??= stage.mat('#6a3218', { rough: 0.35 }));
-  stage.add(new THREE.BoxGeometry(w, 0.028, 0.003).translate(0, 0.014, 0), s.bank === 'goupille' ? wood : stage.ivory, g);
+  stage.add(slab(w, 0.028, 0.003).translate(0, 0.014, 0), s.bank === 'goupille' ? wood : stage.ivory, g);
   if (s.bank === 'goupille') stage.add(new THREE.SphereGeometry(0.0068, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.6).translate(0, 0.0165, 0.0014), stage.brass, g);
   else stage.add(plate(gearOutline(O, 0, 0.0082, 11, 0.0019), 0, 0.0012, { bevel: 0.0002, holes: [{ x: O, y: 0, r: 0.0024 }] }).rotateX(Math.PI / 2).translate(0, 0.016, 0.0014), stage.brass, g);
   return true;
@@ -50,7 +50,6 @@ function dial() {
 }
 /** Un globe orange par grand tir : [tir, x, y, demi-largeur de l'arceau]. */
 const GLOBES = [['orbite-g', 0.034, 0.672], ['escalier', RAMPS.escalier[0][0], 0.634], ['coeur', O, 0.69, 0.045], ['chaine', RAMPS.chaine[0][0], 0.634], ['orbite-d', 0.5265, 0.672]];
-const GLOBE = Array.from({ length: 11 }, (_, i) => { const a = -1.25 + (i * 2.5) / 10; return [0.0128 * Math.cos(a), 0.0495 + 0.0128 * Math.sin(a)]; });
 
 /** Et la nuit : les petits tirs. */
 const NIGHT = [['cible-g', AXIS - 0.188, 0.652, 0, 0.006], ['goupille', AXIS - 0.095, 0.765, 0.04], ['passe', AXIS + 0.08, 0.7], ['captif', AXIS + 0.1935, 0.66, 0, 0.018], ['rouage', 0.0165, 0.495, 0, 0.012]];
@@ -76,7 +75,7 @@ export function live(stage) {
   const pin = stage.group(at.clone());
   stage.add(turned([[0.0055, 0.0005], [0.005, 0.0009], [0, 0.001]], null, 24), brass, pin);
   // Dans la descente : le cadran s'ouvre par quarts d'heure sur la table du dessous.
-  const open = hatchway(stage, CLOCK, { hub: 0.0175, mats: [stage.mat('#f3ead0', { rough: 0.16, map: dial() })] }), light = lanterns(stage, GLOBES, GLOBE, NIGHT);
+  const open = hatchway(stage, CLOCK, { hub: 0.0175, mats: [stage.mat('#f3ead0', { rough: 0.16, map: dial() })] }), light = markers(stage, [...GLOBES, ...NIGHT, ...[['cloche', AXIS - 0.0935, 1.02, 0, 0.088]]]);
   const choose = signs(stage, [[RAMPS.escalier[0][0] - 0.004, 0.66, 0.112], [O, 0.7, 0.135], [RAMPS.chaine[0][0] + 0.004, 0.66, 0.112]], 0.86);
 
   // Engrenage à fleur de plateau, et rouages du fond et du flanc.
@@ -120,7 +119,7 @@ export function live(stage) {
     stage.add(new THREE.SphereGeometry(0.0048, 16, 12).scale(0.5, 1, 0.8).translate(s * 0.018, 0.022, 0.0005), wax, head);
     stage.add(new THREE.SphereGeometry(0.0055, 16, 12).scale(0.5, 1.6, 1).translate(s * 0.0168, 0.0305, 0.0002), black, head);
   }
-  const jaw = stage.add(new THREE.BoxGeometry(0.0085, 0.003, 0.004).translate(0, 0.0078, 0.0168), paint('#a34a3e', 0.4), head);
+  const jaw = stage.add(slab(0.0085, 0.003, 0.004).translate(0, 0.0078, 0.0168), paint('#a34a3e', 0.4), head);
   const hat = stage.group(new THREE.Vector3(0, 0.038, 0), head);
   stage.add(fuse(turned([[0.0285, 0], [0.029, 0.001], [0.0282, 0.002], [0.0186, 0.0025], [0.0178, 0.012], [0.0186, 0.034], [0.0192, 0.037], [0.0182, 0.0378], [0, 0.0378]], null, 44)), black, hat);
   stage.add(turned([[0.0186, 0.003], [0.01825, 0.0085]], null, 44), paint('#8c1f22'), hat);

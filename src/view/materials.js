@@ -2,9 +2,10 @@
 // en jeu, d'où une cadence stable et un éclairage qui rebondit vraiment. Le brillant vient des reflets.
 
 import * as THREE from 'three/webgpu';
-import { Fn, Loop, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, length, max, min, mix, normalLocal, normalWorld, normalize, positionLocal, positionWorld, pmremTexture, pow, reflect, reflector, screenUV, select, sin, smoothstep, step, texture, cubeTexture, uniform, uniformArray, uv, vec2, vec3, vec4, faceDirection, varying, modelWorldMatrix, atan } from 'three/tsl';
+import { Fn, Loop, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, length, max, min, mix, normalLocal, normalWorld, normalize, positionGeometry, positionLocal, positionWorld, pmremTexture, pow, reflect, reflector, screenUV, select, sin, smoothstep, step, texture, cubeTexture, uniform, uniformArray, uv, vec2, vec3, vec4, faceDirection, varying, modelWorldMatrix, atan } from 'three/tsl';
 import { surface, timber } from './bakery.js';
-import { AXIS, H, W } from '../kit/cabinet.js';
+import { tremor } from './shake.js';
+import { AXIS, H, LANE, W } from '../kit/cabinet.js';
 
 /** Le thème de la table en jeu : à fixer avant de créer la moindre matière. */
 let theme = null;
@@ -52,24 +53,55 @@ const shade = Fn(([p]) => {
   return open;
 });
 
+/** Usure, selon la matière : `use`, les arêtes frottées ; `g`, le grain de la surface. Elle change teinte, poli et vernis. */
+const WORN = {
+  peinture: ({ a, shine, gloss, use }) => { a.assign(mix(a, a.mul(0.45).add(vec3(0.42, 0.37, 0.3)), use.mul(0.75))); gloss.mulAssign(use.mul(0.7).oneMinus()); shine.assign(mix(shine, float(0.5), use)); },
+  laiton: ({ a, shine, edge, g }) => { const fine = texture(surface(), planar(positionGeometry, normalLocal).yx.mul(27).add(0.31)), dull = smoothstep(0.38, 0.85, g.a.mul(0.45).add(fine.a.mul(0.55))).mul(edge.oneMinus()); a.assign(mix(a, a.mul(vec3(0.74, 0.64, 0.52)), dull.mul(0.6))); shine.assign(mix(shine.add(dull.mul(0.1)).add(fine.b.mul(0.08)), float(0.12), edge.mul(0.7))); },
+  acier: ({ a, shine, edge, g }) => { a.mulAssign(g.a.sub(0.5).mul(0.3).add(1)); shine.addAssign(g.b.mul(0.14).mul(edge.oneMinus())); },
+  bois: ({ a, gloss, use }) => { a.assign(mix(a, a.mul(1.5).add(vec3(0.05, 0.03, 0.015)), use)); gloss.mulAssign(use.mul(0.6).oneMinus()); },
+  gomme: ({ a, shine, g }) => { const band = smoothstep(0.007, 0.011, positionGeometry.y).mul(smoothstep(0.02, 0.016, positionGeometry.y)).mul(smoothstep(0.25, 0.6, g.a)); a.mulAssign(band.mul(0.5).oneMinus()); shine.assign(mix(shine, float(0.75), band)); },
+  encre: ({ a, shine, edge, g }) => { a.assign(mix(a, vec3(0.75, 0.73, 0.68), edge.mul(0.28))); shine.addAssign(g.b.mul(0.16)); },
+};
+/** Usure et vibration de la matière en cours de création ; voir `staticMaterial`. */
+let finish = {};
+const FINISH = {
+  brass: ['laiton', 'plaque'], copper: ['laiton', 'plaque'], steel: ['acier', 'plaque'], chrome: [null, 'rampe'], printed: ['encre', 'plaque'], rubber: ['gomme', 'elastique'],
+  cabinet: ['bois'], walnut: ['bois'], apron: ['laiton'], cream: ['peinture', 'plaque'], red: ['peinture', 'plaque'], paint: ['peinture', 'plaque'], matte: ['peinture', 'plaque'],
+  metal: ['laiton', 'plaque'], aged: ['laiton', 'plaque'], wood: ['bois', 'plaque'], stone: [null, 'plaque'], glow: [null, 'plaque'], eye: [null, 'plaque'], sea1: [null, 'plaque'], sea2: [null, 'plaque'],
+};
+
 /** Matière à lumière précalculée : `albedo` diffus, reflet d'environnement par-dessus. */
 function lit({ albedo, rough = 0.5, f0 = 0.04, metal = false, range, normal = normalWorld, coat = 0, extra = null, shadow = false }) {
   const m = new THREE.MeshBasicNodeMaterial();
-  const E = vertexLight(range);
+  const E = vertexLight(range), { wear, shake } = finish;
+  let lean = vec3(0);
+  if (shake) {
+    const { move, tilt } = tremor(shake);
+    m.positionNode = positionGeometry.add(move);
+    if (tilt) lean = varying(tilt);
+  }
   const build = Fn(() => {
     const e = E.toVar();
     if (shadow) e.mulAssign(shade(positionWorld));
     const v = toEye().toVar();
-    const n = normalize(normal).toVar();
+    const n = normalize(vec3(normal).add(lean)).toVar();
     const nv = clamp(dot(n, v), 0.02, 1).toVar();
     const r = reflect(v.negate(), n).toVar();
     const a = vec3(albedo).toVar();
+    // Arête : là où la normale tourne vite. Plus petite que le pixel, elle scintillerait : le reflet s'y étale.
+    const turn = length(fwidth(normalWorld)).toVar();
+    const shine = float(rough).toVar(), gloss = float(coat).toVar();
+    if (wear) {
+      const g = grainOf(), edge = smoothstep(320, 900, turn.div(length(fwidth(positionWorld)).max(1e-6)));
+      WORN[wear]({ a, shine, gloss, use: edge.mul(smoothstep(0.32, 0.62, g.a.add(g.b.mul(0.25)))).toVar(), edge, g });
+    }
+    shine.assign(max(shine, min(0.5, turn.mul(0.22))));
     // Un creux sombre ne reflète pas la salle : le reflet suit la lumière reçue.
     const seen = clamp(lum(e).mul(1.5).add(0.06), 0, 1).toVar();
     const out = vec3(0).toVar();
-    if (metal) out.assign(pmremTexture(env.texture, r, float(rough)).rgb.mul(mix(a, vec3(1), pow(nv.oneMinus(), 5))).mul(seen).add(a.mul(e).mul(0.11)));
-    else out.assign(a.mul(e).div(Math.PI).add(pmremTexture(env.texture, r, float(rough)).rgb.mul(schlick(nv, float(f0))).mul(seen).mul(float(1).sub(float(rough).mul(0.6)))));
-    if (coat) out.addAssign(pmremTexture(env.texture, r, float(0.08)).rgb.mul(schlick(nv, float(0.04))).mul(seen).mul(coat));
+    if (metal) out.assign(pmremTexture(env.texture, r, shine).rgb.mul(mix(a, vec3(1), pow(nv.oneMinus(), 5))).mul(seen).add(a.mul(e).mul(0.11)));
+    else out.assign(a.mul(e).div(Math.PI).add(pmremTexture(env.texture, r, shine).rgb.mul(schlick(nv, float(f0))).mul(seen).mul(float(1).sub(shine.mul(0.6)))));
+    if (coat) out.addAssign(pmremTexture(env.texture, r, float(0.08)).rgb.mul(schlick(nv, float(0.04))).mul(seen).mul(gloss));
     if (extra) out.addAssign(extra({ e, n, v, nv }));
     return out;
   });
@@ -82,7 +114,7 @@ const planar = (p, n) => {
   const a = abs(n);
   return select(a.y.greaterThan(a.x).and(a.y.greaterThan(a.z)), p.zx, select(a.x.greaterThan(a.z), p.zy, p.xy));
 };
-const grainOf = () => texture(surface(), planar(positionLocal, normalLocal).mul(9));
+const grainOf = () => texture(surface(), planar(positionGeometry, normalLocal).mul(9));
 /** Micro-relief d'un métal : la normale tremble un peu, et des rayures l'éraillent. */
 const brushed = (amount) => {
   const t = grainOf();
@@ -90,7 +122,7 @@ const brushed = (amount) => {
 };
 
 const woodAt = (color, { across = false } = {}) => {
-  const q = planar(positionLocal, normalLocal);
+  const q = planar(positionGeometry, normalLocal);
   const t = texture(timber(), (across ? q.yx : q).mul(vec2(2.2, 8.5)).add(vec2(0.13, 0.37)));
   const c = vec3(...color);
   return mix(c.mul(c).mul(1.9).add(c.mul(0.12)), c.mul(1.25), smoothstep(0.35, 1.1, t.r.mul(1.4))).mul(t.r.mul(0.7).add(0.5)).mul(t.g.mul(0.25).add(0.75));
@@ -121,6 +153,8 @@ const printed = () => {
 };
 
 export function staticMaterial(kind, range, maps) {
+  const [wear, shake] = FINISH[kind.split(/[#:]/)[0]] ?? [];
+  finish = { wear, shake };
   const metal = (albedo, rough, jitter = 0.05) => {
     const t = grainOf();
     return lit({ albedo: vec3(...albedo).mul(t.a.mul(0.16).add(0.88)), rough: float(rough).add(t.a.sub(0.5).mul(0.08)).add(t.b.mul(0.08)).clamp(0.05, 1), metal: true, range, normal: brushed(jitter) });
@@ -130,7 +164,7 @@ export function staticMaterial(kind, range, maps) {
   if (hex) {
     const c = new THREE.Color(`#${hex}`), tint = vec3(c.r, c.g, c.b);
     if (sort === 'paint') return lit({ albedo: tint, rough: 0.22, coat: 0.75, range });
-    if (sort === 'matte') return lit({ albedo: tint.mul(texture(surface(), planar(positionLocal, normalLocal).mul(11)).a.mul(0.35).add(0.82)), rough: 0.75, range });
+    if (sort === 'matte') return lit({ albedo: tint.mul(texture(surface(), planar(positionGeometry, normalLocal).mul(11)).a.mul(0.35).add(0.82)), rough: 0.75, range });
     if (sort === 'metal') return metal([c.r, c.g, c.b], 0.22, 0.025);
     if (sort === 'aged') {
       const t = grainOf(), worn = smoothstep(0.45, 0.72, t.a);
@@ -138,7 +172,7 @@ export function staticMaterial(kind, range, maps) {
     }
     if (sort === 'wood') return lit({ albedo: woodAt([c.r, c.g, c.b]), rough: 0.42, coat: 0.45, range });
     if (sort === 'stone') {
-      const q = planar(positionLocal, normalLocal), t = texture(surface(), q.mul(7)), u = texture(surface(), q.mul(23).add(0.3));
+      const q = planar(positionGeometry, normalLocal), t = texture(surface(), q.mul(7)), u = texture(surface(), q.mul(23).add(0.3));
       const k = t.a.mul(0.7).add(u.a.mul(0.5));
       return lit({ albedo: tint.mul(k.mul(1.5).add(0.15)), rough: 0.8, range, normal: normalize(normalWorld.add(vec3(t.r.sub(0.5), u.g.sub(0.5), t.g.sub(0.5)).mul(0.5))) });
     }
@@ -148,7 +182,7 @@ export function staticMaterial(kind, range, maps) {
     }
   }
   switch (kind) {
-    case 'card': return lit({ albedo: texture(maps.cards, vec2(positionLocal.x.add(AXIS), positionLocal.z.negate().add(0.05)).div(vec2(0.56, 0.1))).rgb, rough: 0.35, coat: 0.4, range });
+    case 'card': return lit({ albedo: texture(maps.cards, vec2(positionGeometry.x.add(AXIS), positionGeometry.z.negate().add(0.05)).div(vec2(0.56, 0.1))).rgb, rough: 0.35, coat: 0.4, range });
     case 'brass': return metal([0.9, 0.55, 0.17], 0.2, 0.03);
     case 'copper': {
       const t = grainOf();
@@ -164,29 +198,29 @@ export function staticMaterial(kind, range, maps) {
     case 'wall': return lit({ albedo: vec3(0.05, 0.05, 0.06), rough: 0.7, range });
     case 'felt': return lit({ albedo: vec3(0.05, 0.17, 0.11), rough: 0.95, range });
     case 'sand': {
-      const p = positionLocal.xz.mul(100);
+      const p = positionGeometry.xz.mul(100);
       const w = sin(p.y.mul(7).add(sin(p.x.mul(1.1)).mul(1.6)).add(sin(p.x.mul(3.1).add(p.y)).mul(0.5)));
       return lit({ albedo: mix(vec3(0.5, 0.4, 0.23), vec3(0.3, 0.27, 0.18), smoothstep(-0.2, 0.9, w)), rough: 0.16, coat: 0.5, range, shadow: true });
     }
     case 'reef': {
-      const t = texture(surface(), planar(positionLocal, normalLocal).mul(14));
+      const t = texture(surface(), planar(positionGeometry, normalLocal).mul(14));
       return lit({ albedo: mix(vec3(0.02, 0.12, 0.15), vec3(0.1, 0.34, 0.32), smoothstep(0.35, 0.75, t.a)), rough: 0.7, range });
     }
     case 'cream': return lit({ albedo: vec3(0.86, 0.77, 0.56), rough: 0.25, coat: 0.7, range });
     case 'red': return lit({ albedo: vec3(0.62, 0.045, 0.025), rough: 0.25, coat: 0.8, range });
     case 'printed': {
-      const ink = maps.plastics ? texture(maps.plastics, vec2(positionLocal.x.add(AXIS).div(W), positionLocal.z.negate().div(H))).rgb : printed();
+      const ink = maps.plastics ? texture(maps.plastics, vec2(positionGeometry.x.add(AXIS).div(W), positionGeometry.z.negate().div(H))).rgb : printed();
       const glow = underGlow();
       return lit({ albedo: ink, rough: 0.12, coat: 0.6, range, extra: () => ink.add(0.02).mul(vec3(1, 0.72, 0.42)).mul(glow).mul(levels.element(1)).mul(2.6) });
     }
     case 'apron': {
-      const cut = texture(maps.apron, vec2(positionLocal.x.add(AXIS - 0.011).div(0.538), positionLocal.z.negate().add(0.044).div(0.156))).r;
+      const cut = texture(maps.apron, vec2(positionGeometry.x.add(AXIS - 0.011).div(0.538), positionGeometry.z.negate().add(0.044).div(0.156))).r;
       const groove = smoothstep(0.35, 0.15, cut);
       const t = grainOf();
       return lit({ albedo: mix(vec3(0.85, 0.52, 0.18), vec3(0.03, 0.02, 0.012), groove), rough: float(0.27).add(t.a.mul(0.05)).add(groove.mul(0.4)), metal: true, range, normal: brushed(0.025) });
     }
     case 'sea1': case 'sea2': {
-      const w = sin(positionLocal.y.mul(1100).add(sin(positionLocal.x.mul(60)).mul(3)));
+      const w = sin(positionGeometry.y.mul(1100).add(sin(positionGeometry.x.mul(60)).mul(3)));
       const c = kind === 'sea1' ? vec3(0.035, 0.2, 0.24) : vec3(0.07, 0.33, 0.35);
       return lit({ albedo: mix(c, c.mul(0.4), smoothstep(0.2, 0.7, w)), rough: 0.4, coat: 0.5, range });
     }
@@ -210,10 +244,11 @@ export function staticMaterial(kind, range, maps) {
 /** Plastique moulé : on voit au travers de face, il se charge de reflets et de lumière en rasant. */
 function clearPlastic(edge, range) {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, forceSinglePass: true });
-  const E = vertexLight(range);
+  const E = vertexLight(range), { move, tilt } = tremor('rampe'), lean = varying(tilt);
+  m.positionNode = positionGeometry.add(move);
   m.outputNode = Fn(() => {
     const v = toEye().toVar();
-    const n = normalize(normalWorld).mul(faceDirection).toVar();
+    const n = normalize(normalWorld.add(lean)).mul(faceDirection).toVar();
     const nv = abs(dot(n, v)).toVar();
     const f = schlick(nv, float(0.05)).toVar();
     const shine = pmremTexture(env.texture, reflect(v.negate(), n), float(0.06)).rgb.min(5).mul(f).mul(1.2);
@@ -227,17 +262,23 @@ function clearPlastic(edge, range) {
 }
 
 /** Plateau : bois illustré sous vernis. Le vernis renvoie l'image exacte des pièces (rendu miroir). */
-export function playfieldMaterial(art, lights, { mirror = null } = {}) {
+export function playfieldMaterial(art, lights, { mirror = null, tracks = null } = {}) {
   const m = new THREE.MeshBasicNodeMaterial();
   m.colorNode = Fn(() => {
     const at = vec2(positionWorld.x.add(AXIS).div(W), positionWorld.z.negate().div(H)).toVar();
     const e = vec3(0).toVar();
     lights.forEach((map, g) => e.addAssign(texture(map, at).rgb.mul(levels.element(g))));
-    const c = texture(art, at).rgb;
+    const c = texture(art, at).rgb.toVar(), worn = float(0).toVar();
+    if (tracks) {
+      // Là où les billes passent, le vernis se dépolit et l'encre s'éclaircit à peine : la bille doit rester ce qu'on voit d'abord.
+      const g = texture(surface(), positionWorld.xz.mul(9)), fine = texture(surface(), positionWorld.xz.mul(31).add(0.4));
+      worn.assign(smoothstep(0.42, 0.85, texture(tracks, at).r.add(g.a.sub(0.5).mul(0.7)).add(fine.b.mul(0.12))));
+      c.assign(mix(c, c.mul(0.82).add(vec3(0.16, 0.115, 0.07)), worn.mul(0.42)).mul(worn.mul(fine.b).mul(0.35).oneMinus()));
+    }
     const out = c.mul(e).mul(shade(positionWorld)).div(Math.PI).toVar();
     if (mirror) {
       const nv = clamp(dot(vec3(0, 1, 0), toEye()), 0, 1);
-      out.addAssign(mirror.rgb.min(5).mul(schlick(nv, float(0.045))).mul(1.15));
+      out.addAssign(mirror.rgb.min(5).mul(schlick(nv, float(0.045))).mul(worn.mul(0.5).oneMinus()).mul(1.15));
     }
     return out;
   })();
@@ -309,6 +350,7 @@ export function ballMaterial(map, center, tint) {
 
 /** Pièces mobiles : pas de lumière précalculée, elles prennent celle du plateau sous elles et la salle au-dessus. */
 export function movingMaterial(albedo, { rough = 0.3, metal = false, lights, glow = null, deep = false, map = null }) {
+  const tone = uniform(new THREE.Vector3(...albedo)); // une valeur, pas une constante : les couleurs partagent le même programme
   const m = new THREE.MeshBasicNodeMaterial();
   m.colorNode = Fn(() => {
     const v = toEye().toVar();
@@ -323,7 +365,7 @@ export function movingMaterial(albedo, { rough = 0.3, metal = false, lights, glo
     e.assign(e.div(lum(e).mul(0.45).add(1)).mul(1.25)); // au ras d'une ampoule, la carte du plateau dépasse de loin ce que reçoit la pièce
     const side = n.y.mul(0.42).add(0.58);
     const foot = deep || map ? float(1) : smoothstep(-0.004, 0.018, positionWorld.y).mul(0.6).add(0.4);
-    const a = map ? texture(map, uv()).rgb : vec3(...albedo);
+    const a = map ? texture(map, uv()).rgb : tone;
     const image = pmremTexture(env.texture, reflect(v.negate(), n), float(rough)).rgb;
     const out = metal ? image.mul(a).add(a.mul(e).mul(0.09)) : a.mul(e).mul(side).div(Math.PI).mul(1.15).add(image.mul(schlick(nv, float(0.045))));
     return out.mul(foot).add(glow ? glow : vec3(0));
@@ -454,3 +496,25 @@ export function beamMaterial(level, color = [1, 0.82, 0.5]) {
   return m;
 }
 void envAt; void floor; void step; void faceDirection;
+
+/** Passages usés du plateau, dessinés d'après le plan de la table : une petite image, lue avec le grain. */
+export function trackMap(table, { SLINGS = [] } = {}) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), w = (c.width = 256), h = (c.height = 512);
+  g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  g.setTransform(w / W, 0, 0, -h / H, 0, h);
+  g.globalCompositeOperation = 'lighter';
+  const spot = (x, y, r, k) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(255,255,255,${k})`); q.addColorStop(0.55, `rgba(255,255,255,${k * 0.55})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
+  const path = (points, r, k) => { for (let i = 1; i < points.length; i++) { const [a, b] = [points[i - 1], points[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (r * 0.35)); for (let j = 0; j < n; j++) spot(a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n, r, k); } };
+  // Devant chaque batteur : l'arc que balaie la bille renvoyée, et sa roulée au repos.
+  for (const f of table.flippers) if (Math.abs(f.z0) < 0.01) for (let a = -0.55; a <= 0.6; a += 0.12) for (const q of [0.55, 0.85, 1.1]) spot(f.px + f.side * f.length * q * Math.cos(a), f.py + f.length * q * Math.sin(a) + 0.018, 0.026, 0.1);
+  for (const [x, y] of SLINGS) spot(x, y, 0.05, 0.2);
+  for (const b of table.bumpers) if ((b.z ?? 0) === 0) for (let i = 0; i < 12; i++) spot(b.ax + 0.041 * Math.cos((i * Math.PI) / 6), b.ay + 0.041 * Math.sin((i * Math.PI) / 6), 0.022, 0.2);
+  for (const q of table.holes) if (!q.deck) for (let i = 0; i < 9; i++) spot(q.x + (q.r + 0.006) * Math.cos(i * 0.7), q.y + (q.r + 0.006) * Math.sin(i * 0.7), 0.016, 0.22);
+  for (const t of table.tracks) path([[t.p[0], t.p[1] - 0.1], [t.p[0], t.p[1]]], 0.024, 0.13);
+  for (const s of [...table.targets, ...table.drops]) if (!((s.base ?? 0) < -0.01)) spot((s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2, 0.03, 0.3);
+  path([[LANE.x, 0.05], [LANE.x, LANE.top]], 0.014, 0.16);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.NoColorSpace;
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  return t;
+}

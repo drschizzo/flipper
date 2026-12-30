@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { ARCH, AXIS, BACK, H, LANE, LEFT, W, mirror } from '../kit/cabinet.js';
 import { SLING } from '../kit/plan.js';
 import { WIRE } from '../physics/track.js';
-import { Parts, V, arc, box, fence, flatFrames, hull, line, plate, ring, sweep, tube, turned } from './geo.js';
+import { Parts, V, arc, box, dense, fence, flatFrames, hull, line, plate, ring, sweep, tube, turned } from './geo.js';
 
 const area = (o) => o.reduce((t, [x, y], i) => { const q = o[(i + 1) % o.length]; return t + x * q[1] - q[0] * y; }, 0);
 export const ccw = (o) => (area(o) > 0 ? o : [...o].reverse());
@@ -23,7 +23,7 @@ export const post = (k, x, y, top = 0.03, band = 'rubber') => {
 };
 /** Plaque imprimée vissée sur colonnettes. */
 export const cover = (k, o, screws, z = 0.036) => {
-  k.add('printed', plate(ccw(o), z, 0.003, { bevel: 0.0005 }));
+  k.add('printed', plate(ccw(o), z, 0.003, { bevel: 0.001 }));
   for (const [x, y] of screws) {
     k.add('steel', turned([[0.003, 0], [0.003, z]], [x, y, 0], 14));
     screw(k, x, y, z + 0.0032);
@@ -47,8 +47,8 @@ export function staticParts(theme) {
   }
   for (const a of table.arcs) k.add('steel', fence(arc(a.center, a.radius, a.a0, a.a1), a.kind === 'arch' ? 0.046 : a.h ?? 0.034, 0.001, a.z ?? 0));
   for (const [a, b, c] of table.shoulders) {
-    k.add('walnut', plate(ccw([a, c, b]), 0, 0.028, { bevel: 0.001 }));
-    k.add('printed', plate(ccw([[a[0], a[1] + Math.sign(a[1] - c[1]) * 0.004], [c[0], c[1] - Math.sign(a[1] - c[1]) * 0.004], [b[0] + Math.sign(b[0] - a[0]) * 0.003, b[1]]]), 0.034, 0.0022, { bevel: 0.0004 }));
+    k.add('walnut', plate(ccw([a, c, b]), 0, 0.028, { bevel: 0.0016 }));
+    k.add('printed', plate(ccw([[a[0], a[1] + Math.sign(a[1] - c[1]) * 0.004], [c[0], c[1] - Math.sign(a[1] - c[1]) * 0.004], [b[0] + Math.sign(b[0] - a[0]) * 0.003, b[1]]]), 0.034, 0.0022, { bevel: 0.0008 }));
     k.add('steel', turned([[0, 0.004], [0.003, 0.0034], [0.0045, 0.001], [0.0045, 0]], [(a[0] * 0.6 + b[0] * 0.4), b[1], 0.0362], 18));
   }
   for (const [x, y, top] of table.posts) post(k, x, y, top);
@@ -86,13 +86,13 @@ function cabinet(k) {
 function slings(k) {
   for (const side of [1, -1]) {
     const P = SLING.map(([x, y]) => [side > 0 ? x : mirror(x), y]);
-    const loop = hull((side > 0 ? P : [...P].reverse()).map((p) => [...p, 0.0028]), 0.004);
+    const loop = dense(hull((side > 0 ? P : [...P].reverse()).map((p) => [...p, 0.0028]), 0.004));
     k.add('rubber', sweep(flatFrames(loop, 0.0135, true).concat(flatFrames(loop, 0.0135, true)[0]), [ring(0.0025, 10)]));
     for (const [x, y] of P) {
       k.add('steel', turned([[0.0042, 0], [0.0042, 0.003], [0.0028, 0.004], [0.0028, 0.036]], [x, y, 0], 18));
       screw(k, x, y, 0.0392);
     }
-    k.add('printed', plate(slingPlate(side), 0.036, 0.003, { bevel: 0.0005 }));
+    k.add('printed', plate(slingPlate(side), 0.036, 0.003, { bevel: 0.001 }));
   }
 }
 
@@ -200,7 +200,7 @@ function custom(list, a, b, n) {
   return g;
 }
 function lip(list, up, t) {
-  return sweep(list.map((f) => ({ p: f.p.clone().addScaledVector(f.u, up(f)), s: f.s, u: f.u })), [{ points: t > 0 ? [[t, 0], [0, 0]] : [[0, 0], [t, 0]] }]);
+  return sweep(list.map((f) => ({ p: f.p.clone().addScaledVector(f.u, up(f)), s: f.s, u: f.u })), [ring(Math.abs(t) / 2, 4, [t / 2, 0], 0, Math.PI)]);
 }
 function floor(list, track, v, n) {
   return sweep(list.map((f) => ({ p: f.p.clone().addScaledVector(f.u, v), s: f.s.clone().multiplyScalar(track.halfAt(f.i)), u: f.u })), [{ points: [[1, 0], [0.5, 0], [0, 0], [-0.5, 0], [-1, 0]].map((p) => (n > 0 ? p : p)).sort((p, q) => (q[0] - p[0]) * n) }]);
@@ -226,7 +226,7 @@ export const domes = (table) => {
 export const CARDS = [[0.05, -0.03, 0.17, 0.04], [0.395, -0.03, 0.515, 0.04]];
 function apron(k, table) {
   const z = 0.036;
-  k.add('apron', plate([[LEFT + 0.001, -0.044], [LANE.wall - 0.004, -0.044], [LANE.wall - 0.004, 0.112], [AXIS + 0.075, 0.048], [AXIS - 0.075, 0.048], [LEFT + 0.001, 0.112]], z, 0.003, { bevel: 0.0008 }));
+  k.add('apron', plate([[LEFT + 0.001, -0.044], [LANE.wall - 0.004, -0.044], [LANE.wall - 0.004, 0.112], [AXIS + 0.075, 0.048], [AXIS - 0.075, 0.048], [LEFT + 0.001, 0.112]], z, 0.003, { bevel: 0.0014 }));
   k.add('walnut', box(LANE.wall + 0.003, -0.044, 0.02, LANE.right, 0.0, 0.036));
   for (const [x0, y0, x1, y1] of CARDS) k.add('card', plate([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z + 0.003, 0.0009, { bevel: 0.0002 }));
   for (const [x, y] of [[LEFT + 0.012, 0.09], [LANE.wall - 0.015, 0.09], [LEFT + 0.012, -0.03], [LANE.wall - 0.015, -0.03], [AXIS - 0.08, 0.036], [AXIS + 0.08, 0.036]]) k.add('steel', turned([[0.0042, 0], [0.0042, 0.001], [0.003, 0.0024], [0, 0.003]], [x, y, z + 0.003], 18));

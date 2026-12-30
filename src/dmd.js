@@ -48,7 +48,7 @@ export class Dmd {
     const scene = game.scene && now < game.scene.until ? game.scene : null;
     const idle = game.over && !scene ? this.idle[Math.floor(now / 3.2) % this.idle.length] : null;
     const text = this.lines(game, now);
-    const key = text.join('|');
+    const gauge = game.gauge, key = text.join('|') + (gauge ? gauge.map((q) => Math.round(q.k * 60)).join() : '');
     if (!scene && !idle && key === this.key) return;
     this.key = scene || idle ? '' : key;
     g.fillStyle = '#000';
@@ -69,7 +69,19 @@ export class Dmd {
       g.fillStyle = '#fff';
       g.fillText(t, COLS / 2, y);
     };
-    text[1] ? (put(text[0], 11, 18), put(text[1], 26, 9)) : put(text[0], 17, 22);
+    const up = gauge ? 1.5 : 0;
+    text[1] ? (put(text[0], 11 - up, 18 - up), put(text[1], 26 - up, 9)) : put(text[0], 17 - up, 22);
+    // Résistance de la fenêtre : trois segments, un par phase, qui fondent.
+    if (gauge) {
+      let x = 2;
+      g.fillStyle = '#000'; g.fillRect(0, 29, COLS, 3);
+      for (const { w, k } of gauge) {
+        const long = Math.round(w * (COLS - 8));
+        g.fillStyle = D; g.fillRect(x, 30, long, 2);
+        g.fillStyle = W; g.fillRect(x, 30, Math.ceil(long * k), 2);
+        x += long + 2;
+      }
+    }
     // Gris → plasma orange, en huit niveaux.
     const image = g.getImageData(0, 0, COLS, ROWS), d = image.data;
     for (let i = 0; i < d.length; i += 4) {

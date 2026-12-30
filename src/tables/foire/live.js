@@ -2,10 +2,10 @@
 import * as THREE from 'three/webgpu';
 import { AXIS, X } from '../../kit/cabinet.js';
 import { glassMaterial } from '../../view/materials.js';
-import { V, ball3, box, cyl, fuse, hoop, plate, sector, standing, tube, turned } from '../../view/geo.js';
+import { V, ball3, box, cyl, fuse, hoop, plate, sector, standing, tube, turned, slab } from '../../view/geo.js';
 import { CAROUSEL, STRIKER } from './look.js';
 import { signs } from '../../view/bonus.js';
-import { hatchway, lanterns } from '../../view/window.js';
+import { hatchway, markers } from '../../view/window.js';
 import { FLOOR_DISC, RAMPS, WHEEL } from './plan.js';
 import { uniform } from 'three/tsl';
 
@@ -14,8 +14,8 @@ const O = AXIS; // les pièces d'un groupe sont tracées autour de (AXIS, 0, 0)
 /** Pomme d'amour sur chaque cible tombante. */
 export function dropFace(stage, g, s, w) {
   const f = (stage.apple ??= { card: stage.mat('#f3e3bb', { rough: 0.25 }), red: stage.mat('#c4101c', { rough: 0.06 }), stick: stage.mat('#b98445', { rough: 0.6 }) });
-  stage.add(new THREE.BoxGeometry(w, 0.028, 0.003).translate(0, 0.014, 0), f.card, g);
-  stage.add(new THREE.BoxGeometry(0.002, 0.012, 0.0012).translate(0, 0.0065, 0.0018), f.stick, g);
+  stage.add(slab(w, 0.028, 0.003).translate(0, 0.014, 0), f.card, g);
+  stage.add(slab(0.002, 0.012, 0.0012).translate(0, 0.0065, 0.0018), f.stick, g);
   stage.add(new THREE.SphereGeometry(0.0072, 24, 16).scale(1, 0.95, 0.45).translate(0, 0.0175, 0.0018), f.red, g);
   return true;
 }
@@ -78,7 +78,7 @@ export function live(stage) {
   const star = Array.from({ length: 16 }, (_, i) => { const a = (i * Math.PI) / 8, r = i % 2 ? 0.0075 : 0.018; return [O + r * Math.cos(a), r * Math.sin(a)]; });
   stage.add(plate(star, 0.0005, 0.0004, { bevel: 0.0001 }), gold, whole);
   // Dans la descente, le moyeu est un œil de verre, et les quartiers s'ouvrent sur la table du dessous.
-  const open = hatchway(stage, FLOOR_DISC, { hub: 0.019, mats: [red, cream], parent: disc }), light = lanterns(stage, LANTERNS, undefined, NIGHT);
+  const open = hatchway(stage, FLOOR_DISC, { hub: 0.019, mats: [red, cream], parent: disc }), light = markers(stage, [...LANTERNS, ...NIGHT]);
   const choose = signs(stage, [[RAMPS.russes[0][0] - 0.004, 0.66, 0.112], [AXIS - 0.004, 0.72, 0.135], [RAMPS.tour[0][0] + 0.004, 0.66, 0.112]], 0.86);
 
   // Manège du fond : douze chevaux qui montent et descendent.

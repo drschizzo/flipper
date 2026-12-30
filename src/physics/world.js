@@ -42,6 +42,7 @@ export class World {
   constructor(table) {
     Object.assign(this, { table, width: table.width, height: table.height, time: 0, balls: [], events: [], nextId: 1 });
     this.setSlope(table.slope ?? 6.5);
+    Object.assign(this, { gx: 0, ease: 1 }); // roulis, et part de la pente qui agit encore
     this.shapes = table.shapes;
     this.tracks = table.tracks;
     this.sensors = table.sensors;
@@ -169,8 +170,8 @@ export class World {
   }
 
   stepBall(b, ax, ay) {
-    b.vx -= ax * DT;
-    b.vy += (this.gy - ay) * DT;
+    b.vx += (this.gx - ax) * DT;
+    b.vy += (this.gy * this.ease - ay) * DT;
     b.vz += this.gz * DT;
     for (const m of this.magnets) {
       // Aimant sous le plateau : fort au-dessus de lui, presque rien à trois centimètres.
@@ -409,7 +410,7 @@ export class World {
     }
     if (c.shape === null || c.material === 'playfield') b.floor = true;
     const hard = -c.vn0;
-    if (hard > 0.06) this.emit('hit', { ball: b, shape: c.shape, material: c.material, strength: hard, x: c.px, y: c.py, z: b.z - RADIUS * c.nz });
+    if (hard > 0.06) this.emit('hit', { ball: b, shape: c.shape, material: c.material, strength: hard, x: c.px, y: c.py, z: b.z - RADIUS * c.nz, nx: c.nx, ny: c.ny, nz: c.nz });
     c.shape?.onHit?.(b, c, hard, this);
   }
 

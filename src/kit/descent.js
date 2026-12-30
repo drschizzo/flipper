@@ -7,7 +7,7 @@ import { money } from './game.js';
 
 export const DIVE = 2.4, AGAIN = 1.7, RISE = 2.6; // (s) première plongée, suivantes, remontée
 const BALLS = 3, PITCH = 6.5, STEEPER = 0.5, STEEPEST = 8; // (°) pente du plateau, ce qu'un tour y ajoute, et la limite
-const HELD = ['docile', 'ralenti', 'ressort', 'double', 'jumelle']; // bonus d'une partie d'essai
+const HELD = ['foudre', 'masse', 'fronde', 'renvoi', 'arc', 'jumelle', 'elan', 'foudre', 'ressort', 'serie', 'grace']; // bonus d'une partie d'essai
 const LOOP = 50e6; // points d'un tour bouclé
 /** Ce que l'afficheur annonce pendant la chute vers chaque étage. */
 const FLOORS = [{ title: 'LE COMPTOIR, ENCORE ?', scene: 'zinc' }, { title: 'MINUIT À LA FOIRE', scene: 'huit' }, { title: 'LE GRAND AUTOMATE', scene: 'rouages' }, { title: 'LE LÉVIATHAN', scene: 'plongee' }, { title: 'LE TEMPLE DU VOLCAN', scene: 'volcan' }, { title: 'CAP SUR TITAN', scene: 'fusee' }];
@@ -63,7 +63,7 @@ export class Descent {
     if (this.tour > 1) return this.skip();
     Object.assign(this, { level: 0, lap: 0, state: 'jeu', hurry: 1 });
     const [g] = this.games;
-    g.boon = null;
+    Object.assign(g, { boon: null, lap: 0 });
     g.world.setSlope(g.table.slope ?? PITCH);
     this.dusk();
     g.start();
@@ -106,17 +106,16 @@ export class Descent {
     this.crowd = Math.min(2, from.playing.filter((o) => o !== b && o.x < LANE.wall).length);
     from.world.removeBall(b);
     w.open = false;
-    const { score, ball } = from;
+    const { score } = from;
     from.over = true;
     from.queue = [];
-    to.boon = null;
+    Object.assign(to, { boon: null, lap: this.lap + (wrap ? 1 : 0) });
     to.world.setSlope(Math.min(STEEPEST, (to.table.slope ?? PITCH) + STEEPER * (this.lap + (wrap ? 1 : 0))));
     to.start();
     const ids = [...(from.boon?.ids ?? []), from.chosen].filter(Boolean), boon = (to.boon = ids.length ? new Boon(ids, to) : null);
     this.ball.tint = boon?.tint;
-    // Une bille rendue aux deux premières plongées et à chaque tour bouclé ; sinon, on garde ce que l'on a, et la bille est
-    // protégée de moins en moins longtemps.
-    Object.assign(to, { queue: [], score: score + (wrap ? LOOP : 0), ball: depth < 2 || wrap ? Math.max(1, ball - 1) : ball, saveUntil: to.now + this.span + Math.max(5, 14 - 2 * depth), skill: null });
+    // Trois billes par acte ; la première est protégée de moins en moins longtemps.
+    Object.assign(to, { queue: [], score: score + (wrap ? LOOP : 0), saveUntil: to.now + this.span + Math.max(5, 14 - 2 * depth), skill: null });
     to.sounds.length = 0;
     to.say(boon?.name ?? 'VOUS TOMBEZ…', boon?.text ?? floor.title, this.span + 2.4, floor.scene);
     to.sound('dive');

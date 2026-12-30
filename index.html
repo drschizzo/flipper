@@ -18,7 +18,19 @@
   #dmd[data-etage="4"] { box-shadow: 0 0 0 4px #04151a, 0 0 0 6px #b9803a, 0 0 0 10px #04151a, 0 0 0 12px #d9b26a, 0 0 0 16px #04151a, 0 0 0 18px #3fa8a0, 0 0 50px rgba(60, 200, 190, .35); }
   #dmd[data-etage="3"] { box-shadow: 0 0 0 4px #1a0d06, 0 0 0 6px #b9803a, 0 0 0 10px #1a0d06, 0 0 0 12px #d9b26a, 0 0 46px rgba(255, 150, 60, .35); }
   #dmd[data-etage="2"] { box-shadow: 0 0 0 4px #1a0d06, 0 0 0 6px #b9803a, 0 0 46px rgba(255, 120, 30, .3); }
-  #keys { position: fixed; left: 24px; bottom: 20px; color: #a8997a; font-size: 14px; }
+  #quest { position: fixed; left: 12px; width: 300px; padding: 14px 16px 12px; border: 1px solid #7a5a2c; border-radius: 6px; background: linear-gradient(#1a100bf0, #0b0706f0); box-shadow: inset 0 0 0 3px #0b0706, inset 0 0 0 4px #4b3520; }
+  #quest small { display: block; color: #c08a4a; font-size: 12px; letter-spacing: .14em; }
+  #quest h2 { margin: 0 0 8px; font-size: 19px; line-height: 1.2; font-weight: normal; color: #f3dfae; }
+  #quest ol { list-style: none; margin: 0; padding: 0; }
+  #quest li { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; color: #75694f; font-size: 14px; line-height: 1.25; }
+  #quest li::before { content: "○"; flex: none; width: 14px; }
+  #quest li.past { color: #8fae7a; } #quest li.past::before { content: "✓"; }
+  #quest li.now { color: #fff1cc; font-size: 16px; } #quest li.now::before { content: "▶"; color: #ffc21c; font-size: 12px; }
+  #quest li b { margin-left: auto; font-weight: normal; white-space: nowrap; font-variant-numeric: tabular-nums; } #quest li.now b { color: #ffc21c; }
+  #quest p { margin: 4px 0; color: #fff1cc; }
+  #quest .twist { margin: 10px 0 2px; padding: 7px 10px; border-left: 3px solid #ff6a2c; background: #3a160a; color: #ffd9b8; font-size: 14px; line-height: 1.3; } #quest .twist strong { display: flex; justify-content: space-between; color: #ff9a5c; font-weight: normal; letter-spacing: .05em; }
+  #quest .jauge { margin-top: 10px; font-size: 12px; color: #a8997a; } #quest .jauge i { display: block; height: 7px; margin-top: 4px; border: 1px solid #5c4a2c; border-radius: 4px; overflow: hidden; } #quest .jauge u { display: block; height: 100%; background: linear-gradient(90deg, #b3541e, #ffd24a); transition: width .2s; }
+  #keys { position: fixed; left: 12px; bottom: 12px; padding: 6px 14px; border: 1px solid #4b3520; border-radius: 6px; background: #0b0706e6; color: #a8997a; font-size: 14px; }
   #keys b { color: #e9d9b4; font-weight: normal; border: 1px solid #5c4a2c; border-radius: 4px; padding: 0 6px; }
   #keys p { margin: 6px 0; }
   #stats { position: fixed; right: 20px; top: 16px; color: #8b8068; font: 12px/1.6 ui-monospace, Menlo, monospace; text-align: right; white-space: pre; }
@@ -39,13 +51,15 @@
   #menu small { display: block; color: #c08a4a; margin-bottom: 8px; }
   #menu span { color: #b8a888; font-size: 14px; }
   [hidden] { display: none !important; }
-  @media (max-aspect-ratio: 11/10) { #keys { display: none; } #dmd { left: 50%; top: 10px; transform: translateX(-50%); } }
+  body.quete #keys { display: none; } /* le Comptoir les a montrées */
+  @media (max-aspect-ratio: 11/10) { #keys, #quest { display: none; } #dmd { left: 50%; top: 10px; transform: translateX(-50%); } }
 </style>
 </head>
 <body>
 <main id="menu" hidden><h1>Le Salon des flippers</h1><p>Choisissez une machine, ou laissez-vous tomber.</p><ul></ul></main>
 <canvas id="view"></canvas>
 <div id="dmd" role="img" aria-label="Afficheur du score"><canvas></canvas><i></i></div>
+<div id="quest" hidden></div>
 <div id="keys">
   <p><b>Maj gauche</b> <b>Maj droite</b> ou <b>←</b> <b>→</b> batteurs</p>
   <p><b>Espace</b> tenir puis lâcher : lancer</p>

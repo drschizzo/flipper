@@ -5,13 +5,16 @@ import { uniform } from 'three/tsl';
 import { AXIS, LANE } from '../kit/cabinet.js';
 import { RADIUS } from '../physics/world.js';
 import { MAX_BALLS, ballMaterial, ballSpots, flipperSpots, lampMaterial, movingMaterial, translite } from './materials.js';
-import { V, hull, plate, tube, turned } from './geo.js';
+import { Shake } from './shake.js';
+import { playthings } from './toys.js';
+import { V, hull, plate, tube, turned, slab } from './geo.js';
 
 const WHITE = [1, 1, 1];
 const linear = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 export class Stage {
   constructor(scene, world, lights, theme) {
     Object.assign(this, { scene, world, lights, theme, time: 0, uTime: uniform(0), show: {} });
+    this.shake = new Shake(this);
     const t = (this.table = world.table);
     const look = { cap: '#f1e8cd', band: '#cf2415', hub: 'brass', ...theme.FLIPPER };
     const steel = (this.steel = this.mat([0.74, 0.74, 0.74], { metal: true, rough: 0.2 }));
@@ -53,7 +56,7 @@ export class Stage {
       const g = group(V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z0 + 0.0135));
       g.rotation.y = Math.atan2(b[1] - a[1], b[0] - a[0]);
       if (theme.face?.(this, g, s)) return g;
-      add(new THREE.BoxGeometry(Math.hypot(b[0] - a[0], b[1] - a[1]), 0.026, 0.003), s.look?.color ? this.mat(linear(s.look.color), { rough: 0.2 }) : ivory, g);
+      add(slab(Math.hypot(b[0] - a[0], b[1] - a[1]), 0.026, 0.003), s.look?.color ? this.mat(linear(s.look.color), { rough: 0.2 }) : ivory, g);
       add(new THREE.CylinderGeometry(0.0085, 0.0085, 0.0008, 28).rotateX(Math.PI / 2).translate(0, 0, 0.0018), eyeRed, g);
       add(new THREE.CylinderGeometry(0.0045, 0.0045, 0.0011, 24).rotateX(Math.PI / 2).translate(0, 0, 0.0019), ivory, g);
       return g;
@@ -65,7 +68,7 @@ export class Stage {
       const g = group(V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, s.base));
       g.rotation.y = s.look?.flip ? turn + Math.PI : turn;
       if (!theme.dropFace?.(this, g, s, w)) {
-        add(new THREE.BoxGeometry(w, 0.028, 0.003).translate(0, 0.014, 0), s.look?.color ? this.mat(linear(s.look.color), { rough: 0.2, deep: s.base < -0.01 }) : ivory, g);
+        add(slab(w, 0.028, 0.003).translate(0, 0.014, 0), s.look?.color ? this.mat(linear(s.look.color), { rough: 0.2, deep: s.base < -0.01 }) : ivory, g);
         add(new THREE.CylinderGeometry(0.0065, 0.0065, 0.001, 24).rotateX(Math.PI / 2).translate(0, 0.0155, 0.0016), eyeRed, g);
       }
       return { s, g, base: s.base };
@@ -76,7 +79,7 @@ export class Stage {
       const m = [0, 1].map((i) => s.a[i] + s.u[i] / 2);
       const g = group(V(m[0], m[1], 0.0135));
       g.rotation.y = Math.atan2(s.u[1], s.u[0]);
-      add(new THREE.BoxGeometry(0.014, 0.005, 0.0035), ivory, g);
+      add(slab(0.014, 0.005, 0.0035), ivory, g);
       const n = m[0] < AXIS ? 1 : -1, l = Math.hypot(s.u[0], s.u[1]);
       g.userData = { home: g.position.clone(), out: new THREE.Vector3((-s.u[1] / l) * n, 0, (-s.u[0] / l) * n) };
       if (g.userData.out.x * n < 0) g.userData.out.negate();
@@ -97,8 +100,8 @@ export class Stage {
     this.spinners = t.spinners.map((q) => {
       const g = group(V(q.x, q.y, 0.0385));
       add(new THREE.CylinderGeometry(0.0009, 0.0009, q.half * 2, 8).rotateZ(Math.PI / 2), steel, g);
-      add(new THREE.BoxGeometry(0.036, 0.026, 0.0012), enamel, g);
-      for (const s of [1, -1]) for (const h of [-0.0072, 0, 0.0072]) add(new THREE.BoxGeometry(0.031, 0.0026, 0.0004).translate(0, h, s * 0.0008), brass, g);
+      add(slab(0.036, 0.026, 0.0012), enamel, g);
+      for (const s of [1, -1]) for (const h of [-0.0072, 0, 0.0072]) add(slab(0.031, 0.0026, 0.0004).translate(0, h, s * 0.0008), brass, g);
       return g;
     });
 
@@ -125,6 +128,7 @@ export class Stage {
     const coil = Array.from({ length: 180 }, (_, i) => [LANE.x + 0.0068 * Math.cos(i * 0.5), -0.002 + (i / 180) * 0.036, 0.0135 + 0.0068 * Math.sin(i * 0.5)]);
     this.spring = add(tube(coil, 0.0008, { sides: 6 }), steel);
     this.live = theme.live?.(this) ?? (() => {});
+    this.play = playthings(this, theme.id);
   }
   mat(color, o) { return movingMaterial(typeof color === 'string' ? linear(color) : color, { ...o, lights: this.lights }); }
   add(geometry, material, parent = this.scene) {
@@ -139,6 +143,8 @@ export class Stage {
     parent.add(g);
     return g;
   }
+  /** Pièce qui se balance quand un choc passe près d'elle. */
+  loose(g, o) { return this.shake.loose(g, o); }
   /** Panneau peint ou écran, éclairé de derrière ; `draw(g, w, h)` le dessine. Rend { mesh, level, redraw }. */
   panel(w, h, draw, { px = 512, parent, level = 1 } = {}) {
     const c = document.createElement('canvas');
@@ -167,6 +173,7 @@ export class Stage {
     this.time += dt;
     this.uTime.value = this.time % 1000;
     this.scene.position.set(cab.x, 0, -cab.y);
+    this.scene.rotation.z = -0.045 * (t.toys?.sway ?? 0); // le roulis se voit comme il se sent
     let spot = 0;
     world.flippers.forEach((f, i) => {
       const g = this.flippers[i];
@@ -194,13 +201,32 @@ export class Stage {
       o.mesh.quaternion.set(b.q[0], b.q[2], -b.q[1], b.q[3]);
       ballSpots.array[i].set(o.mesh.position.x, o.mesh.position.y, o.mesh.position.z, RADIUS * (b.size ?? 1));
     });
-    t.targets.forEach((s, i) => (this.targets[i].rotation.x = -0.22 * Math.sin(Math.PI * Math.min(1, s.fire)) * s.fire));
-    for (const d of this.drops) d.g.position.y = d.base - 0.0285 * d.s.drop;
+    // Cibles : la plaque plie sur son pied, et vibre encore après le coup.
+    const spring = (s, f, damp) => this.shake.spring(s, f, damp).x;
+    t.targets.forEach((s, i) => {
+      const g = this.targets[i], a = -spring(s, 16, 0.1), h = (g.userData.home ??= g.position.clone());
+      g.rotation.set(a, g.rotation.y, 0, 'YXZ');
+      g.position.set(h.x + Math.sin(g.rotation.y) * Math.sin(a) * 0.0135, h.y - (1 - Math.cos(a)) * 0.0135, h.z + Math.cos(g.rotation.y) * Math.sin(a) * 0.0135);
+    });
+    for (const d of this.drops) {
+      if (d.was > 0.5 && d.s.drop <= 0.5) this.shake.spring(d.s, 9, 0.2).kick(-0.12); // relevée, elle dépasse et tremble
+      d.was = d.s.drop;
+      d.g.position.y = d.base - 0.0285 * d.s.drop + 0.004 * Math.max(0, -spring(d.s, 9, 0.2)) / 0.12 * 0.5;
+      d.g.rotation.set(-spring(d.s, 9, 0.2), d.g.rotation.y, 0, 'YXZ');
+    }
     t.slings.forEach((s, i) => {
       const { home, out } = this.arms[i].userData;
       this.arms[i].position.copy(home).addScaledVector(out, -0.007 + 0.011 * Math.sin(Math.PI * s.fire));
     });
-    t.bumpers.forEach((s, i) => (this.rims[i].position.y = s.z - 0.011 * Math.sin(Math.PI * s.fire)));
+    t.bumpers.forEach((s, i) => {
+      this.rims[i].position.y = s.z - 0.011 * Math.sin(Math.PI * s.fire);
+      // Le dôme s'écrase et rebondit, gélatine d'une demi-seconde.
+      const k = spring(s, 14, 0.13), dome = this.domes?.[i], c = V(s.ax, s.ay, s.z + 0.0445);
+      this.rims[i].scale.set(1 + 0.05 * k, 1, 1 + 0.05 * k);
+      if (!dome) return;
+      dome.scale.set(1 + 0.09 * k, 1 - 0.24 * k, 1 + 0.09 * k);
+      dome.position.set(c.x * (1 - dome.scale.x), c.y * (1 - dome.scale.y), c.z * (1 - dome.scale.z));
+    });
     t.spinners.forEach((q, i) => (this.spinners[i].rotation.x = -q.angle));
     for (const { h, g } of this.kickers) g.position.y = (h.z ?? 0) - 0.062 + 0.05 * Math.sin(Math.PI * Math.min(1, h.fire));
     for (const o of this.gates) { o.k += ((o.q.gate.closed ? 1 : 0) - o.k) * (1 - Math.exp(-dt * 25)); o.g.position.y = o.y - 0.032 * (1 - o.k); }
@@ -208,6 +234,8 @@ export class Stage {
     this.plunger.position.copy(V(p.x, p.y, 0));
     this.spring.scale.z = 1 - (p.y0 - p.y) / 0.05;
     this.live(game, dt);
+    this.play(game, dt);
+    this.shake.update(dt);
   }
 
   /** Reflets : une bille à la fois. Celles qui roulent passent d'abord ; les autres de temps en temps.

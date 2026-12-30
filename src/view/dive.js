@@ -17,7 +17,7 @@ const RAW = new THREE.Vector2(), P = new THREE.Vector3();
 class Passage {
   constructor(renderer, [top, low], play, full, deeper) {
     Object.assign(this, { renderer, top, low, play, full, deeper, lit: 0 });
-    this.small = target(320, 320); // en jeu : la seule fenêtre
+    this.small = target(448, 448); // en jeu : la seule fenêtre
     this.eye = new THREE.PerspectiveCamera(30, 1, 0.05, 40);
     this.over = new THREE.PerspectiveCamera(30, 1, 0.05, 30);
     const veil = (this.veil = veilMaterial());
@@ -74,28 +74,33 @@ class Passage {
     const [x, y, w, h] = this.box(), near = moving;
     renderer.getDrawingBufferSize(RAW);
     const image = near ? this.full : this.small;
+    // En jeu, la fenêtre se redessine une image sur deux : elle est petite et lointaine, et le regard bouge à peine.
+    const skip = !near && this.drawn && (this.odd = !this.odd);
+    this.drawn = !near;
     if (near && (image.width !== RAW.x || image.height !== RAW.y)) image.setSize(RAW.x, RAW.y);
     if (near) portal.box.value.set(0, 0, 1, 1);
-    else {
+    else if (!skip) {
       eye.setViewOffset(RAW.x, RAW.y, x * RAW.x, y * RAW.y, w * RAW.x, h * RAW.y);
       portal.box.value.set(x, y, w, h);
     }
     eye.updateProjectionMatrix();
     // La table du dessous, sans les plafonniers, qui passeraient entre elle et nous.
     if (near) low.reflect(2); // deux tables à la fois : chacune sa part
-    low.wear();
-    low.playfield.material = near ? low.glossy : low.matte;
-    for (const o of low.room.children) if (o.userData.ceiling) o.visible = false;
-    renderer.setRenderTarget(image);
-    renderer.render(low.scene, eye);
-    renderer.setRenderTarget(null);
-    for (const o of low.room.children) if (o.userData.ceiling) o.visible = true;
+    if (!skip) {
+      low.wear();
+      low.playfield.material = near ? low.glossy : low.matte;
+      for (const o of low.room.children) if (o.userData.ceiling) o.visible = false;
+      renderer.setRenderTarget(image);
+      renderer.render(low.scene, eye);
+      renderer.setRenderTarget(null);
+      for (const o of low.room.children) if (o.userData.ceiling) o.visible = true;
+    }
     portal.map.value = image.texture;
     veil.gain.value = 1 + 0.9 * (1 - e) ** 2;
     portal.gain.value = veil.gain.value * this.lit; // vue de loin, elle doit briller assez pour attirer l'œil
     // Le bord de la fenêtre sort du cadre : le voile prend le relais, et couvre tout avant l'arrivée.
     const open = Math.max(0, (e - 0.42) / 0.4), veiled = moving && open > 0;
-    if (!veiled) top.reflect(moving ? 2 : 3);
+    if (!veiled) top.reflect(2);
     top.wear();
     top.playfield.material = veiled ? top.matte : top.glossy;
     veil.mesh.visible = veiled;
@@ -108,7 +113,7 @@ class Passage {
     veil.mesh.visible = false;
   }
   /** Sa fenêtre noircit, et ne tient plus l'image commune, où l'on va dessiner. */
-  dark() { this.top.moving.portal.map.value = this.small.texture; this.top.moving.portal.gain.value = 0; }
+  dark() { this.drawn = false; this.top.moving.portal.map.value = this.small.texture; this.top.moving.portal.gain.value = 0; }
 }
 
 /** Le puits entier : une table par étage, un passage entre deux. */

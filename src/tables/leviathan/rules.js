@@ -1,6 +1,6 @@
 // Le Léviathan : missions, combat du kraken, amarrage au quai, plongée dans les Abysses, grue du port.
 import { Game as Base, allDown, money } from '../../kit/game.js';
-import { ByShots } from '../../kit/hatch.js';
+import { ByMissions } from '../../kit/act.js';
 
 const MAIN = ['orbite-g', 'machoire', 'cabine', 'abime', 'orbite-d'];
 const modes = [
@@ -29,10 +29,27 @@ export const RULES = {
   final: { name: 'LE RÉVEIL DU LÉVIATHAN', sub: 'IL EST LÀ. TOUS LES TIRS !', shot: 'kraken', scene: 'kraken', balls: 4, lit: ['IL SE RÉVEILLE…', 'ENTREZ DANS LA CABINE'], last: 'VISEZ LA GUEULE !', win: 'LE LÉVIATHAN SALUE', winSub: 'CAPITAINE ! 50 000 000', lost: ['IL SE RENDORT…', 'RETOUR À LA CABINE'] },
 };
 
-/** Dans la descente (`nested`) : cinq fanaux orange fendent le sceau du fond. */
-const HATCH = { need: 5, keys: MAIN, dark: ['captif', 'tourniquet', 'passe', 'cible-d', 'harpon'], choices: ['machoire', 'cabine', 'abime'], to: 'volcan', opens: 'LE SCEAU SE FEND', what: 'FANAUX ORANGE', pick: 'UN FANAL, UN BONUS', scene: 'plongee' };
+/** Dans la descente (`nested`) : deux de ces quatre missions, puis le kraken. */
+const ACT = {
+  need: 5, full: 16, guard: 9, main: MAIN, choices: ['machoire', 'cabine', 'abime'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE HUBLOT', scene: 'plongee',
+  arrows: { kraken: ['tentacule', 'gueule'] },
+  missions: [
+    { name: 'TEMPÊTE EN VUE', scene: 'tempete', steps: [
+      { shots: ['cible-d'], text: 'PRÉVENEZ LA VIGIE' }, { shots: ['machoire', 'abime'], twist: 'tempete', text: 'LES DEUX RAMPES, DANS LA TEMPÊTE' }, { shots: ['orbite-g', 'orbite-d'], need: 2, text: 'RALLIEZ LE PHARE' }] },
+    { name: 'LES ABYSSES', scene: 'plongee', steps: [
+      { shots: ['harpon'], need: 3, text: 'LANCEZ LES TROIS HARPONS' }, { shots: ['cabine'], own: true, do: 'hatchOpen', text: 'PLONGEZ PAR LA CABINE' }, { shots: ['perle'], need: 2, own: true, deep: true, text: 'RAMASSEZ DEUX PERLES' }, { shots: ['machoire'], text: 'RAPPORTEZ-LES PAR LA MÂCHOIRE' }] },
+    { name: 'LES CRABES', scene: 'caisses', steps: [
+      { shots: ['passe'], text: 'SECOUEZ LE BANC AUX BOUÉES' }, { shots: ['proie'], need: 5, twist: 'proies', text: 'CHASSEZ LES CRABES' }, { shots: ['captif'], text: 'SONNEZ LA CLOCHE DE PLONGÉE' }, { shots: ['cabine'], text: 'FAITES VOTRE RAPPORT' }] },
+    { name: 'LE CÂBLE COUPÉ', scene: 'cable', steps: [
+      { shots: ['tourniquet'], need: 10, text: 'DÉROULEZ LE CÂBLE' }, { shots: ['machoire', 'orbite-d', 'abime'], order: true, text: 'RACCORDEZ-LE DANS L’ORDRE' }, { shots: ['cabine'], text: 'APPELEZ LA SURFACE' }] },
+  ],
+  boss: { name: 'LE KRAKEN', scene: 'kraken', steps: [
+    { shots: ['tentacule'], need: 3, do: 'guard', text: 'FRAPPEZ SES TENTACULES' }, { shots: ['gueule'], own: true, do: 'gape', text: 'SA GUEULE EST OUVERTE' },
+    { shots: ['machoire', 'abime', 'orbite-g', 'orbite-d', 'tentacule'], need: 6, do: 'wake', text: 'IL ENRAGE : JACKPOTS' }, { shots: ['gueule'], own: true, do: 'gape', text: 'ACHEVEZ-LE : LA GUEULE !' }] },
+  twists: { proies: ['LES CRABES', 'TOUCHEZ-EN TROIS'], tempete: ['TEMPÊTE !', 'DEUX GRANDS TIRS MALGRÉ LE ROULIS'], griffe: ['UN TENTACULE VOUS GUETTE', 'ARRACHEZ-LUI LA BILLE'] },
+};
 
-export class Game extends ByShots(Base, HATCH) {
+export class Game extends ByMissions(Base, ACT) {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();
@@ -42,6 +59,7 @@ export class Game extends ByShots(Base, HATCH) {
     this.table.crane.balls = [];
   }
   ready() {
+    super.ready();
     this.table.well.since = 0;
     this.raise();
     this.raiseBank('harpon');
@@ -67,13 +85,13 @@ export class Game extends ByShots(Base, HATCH) {
   }
   special(name) {
     if (name === 'kraken') return false;
-    if (name === 'cible-d' && !this.mode && !this.multi) this.choice = (this.choice + 1) % RULES.modes.length;
+    if (name === 'cible-d' && !this.nested && !this.mode && !this.multi) this.choice = (this.choice + 1) % RULES.modes.length;
     if ((name === 'abime' || name === 'machoire') && !this.mode?.final && !this.modeShots().includes(name)) return this.rampForLock();
     return false;
   }
   rampForLock() {
-    if (this.multi || this.lockLit || this.locks >= 3) return false;
-    if ((this.rampHits += this.hits) < 2 + Math.min(2, this.locks)) return false;
+    if (this.nested || this.multi || this.lockLit || this.locks >= 3) return false;
+    if (++this.rampHits < 2 + Math.min(2, this.locks)) return false;
     this.rampHits = 0;
     this.lockLit = true;
     this.table.ramps.abime.route = 1;
@@ -110,14 +128,15 @@ export class Game extends ByShots(Base, HATCH) {
   tentacle(e) {
     const i = e.index;
     if (this.lives[i] <= 0) return;
-    this.lives[i] = Math.max(0, this.lives[i] - this.hits);
+    this.lives[i] = Math.max(0, this.lives[i] - 1);
     this.add(150000);
     this.sound('groan', i);
     this.anger = this.now + 0.8;
     if (this.multi?.kind === 'kraken') this.win('JACKPOT', 1000000 * (1 + this.jackpots), null, 'kraken');
     if (this.lives[i] <= 0) this.table.tentacles[i].wanted = 0;
     const left = this.lives.reduce((a, b) => a + b, 0);
-    if (left) return void (this.multi?.kind !== 'kraken' && this.say('TOUCHÉ !', left > 1 ? `ENCORE ${left} COUPS` : 'ENCORE UN COUP', 1.6, 'kraken'));
+    if (left) return void (!this.nested && this.multi?.kind !== 'kraken' && this.say('TOUCHÉ !', left > 1 ? `ENCORE ${left} COUPS` : 'ENCORE UN COUP', 1.6, 'kraken'));
+    if (this.nested) { if (this.phase === 2 && this.multi) this.after(1.5, () => this.phase === 2 && !this.task.own && ((this.lives = [1, 1, 1]), this.raise())); return; }
     this.say('LA GUEULE EST OUVERTE', 'PLONGEZ-Y LA BILLE', 3, 'kraken');
     this.sound('ready');
   }
@@ -135,7 +154,7 @@ export class Game extends ByShots(Base, HATCH) {
           this.extraLit = true;
         } else this.win('SUPER JACKPOT', 4000000 * this.jackpots, null, 'kraken');
         wait = 2;
-      } else if (!this.multi && this.mouth) {
+      } else if (!this.nested && !this.multi && this.mouth) {
         this.fight++;
         this.jackpots = 0;
         this.begin('kraken');
@@ -147,6 +166,7 @@ export class Game extends ByShots(Base, HATCH) {
   }
   /** Les tentacules reviennent, plus coriaces à chaque combat gagné. */
   rearm() {
+    if (this.nested) return void (!this.multi && (this.lives = this.task.shots.includes('tentacule') ? [1, 1, 1] : [0, 0, 0], this.raise()));
     const n = this.multi ? 1 : Math.min(3, 1 + this.fight);
     this.lives = [n, n, n];
     this.raise();
@@ -186,19 +206,20 @@ export class Game extends ByShots(Base, HATCH) {
     if (e.type === 'hole') return (e.name === 'cabine' ? this.cabin(e.ball) : e.name === 'gueule' ? this.maw(e.ball) : 0), true;
     return e.type === 'sensor' && this.passage(e);
   }
-  /** Bonus « à quai » : deux billes sont déjà amarrées, et le sous-marin attend la troisième. */
-  aboard() {
-    const { quai, abime } = this.table.ramps;
-    for (const u of [0.95, 0.82]) {
-      const [x, y, z] = quai.point(Math.round(u * (quai.n - 1)));
-      Object.assign(this.world.addBall(x, y, z + 0.0137), { branch: quai, locked: true, known: true });
-    }
-    Object.assign(this, { locks: 2, lockLit: true, rampHits: 0 });
-    abime.route = 1;
+  /** Le kraken enrage : trois billes contre lui, et l'aimant du gardien. */
+  wake() { this.begin('kraken'); this.lives = [1, 1, 1]; this.raise(); }
+  guard() { this.fight = 0; this.lives = [1, 1, 1]; this.raise(); }
+  /** Plus rien ne barre sa gueule. */
+  gape() { this.lives = [0, 0, 0]; this.raise(); }
+  /** La cabine mène aux Abysses. */
+  hatchOpen() { this.abyssLit = !this.inAbyss; if (this.inAbyss) this.hit('cabine', null, true); }
+  /** Remonté sans ses perles : il faut replonger. */
+  tick(now) {
+    super.tick(now);
+    if (this.nested && !this.offer && !this.open && this.task.deep && !this.inAbyss) { this.step--; this.begins(true); this.say('ENCORE UNE PLONGÉE', this.task.text, 2.4); }
   }
   drop(e) {
     this.add(75000);
-    if (this.hits > 1) { const o = (e.name.startsWith('perle') ? this.table.pearls : this.bank('harpon')).find((d) => !d.down); if (o) o.down = true; }
     this.sound('drop');
     if (e.name.startsWith('perle')) {
       if (allDown(this.table.pearls)) {
@@ -213,7 +234,7 @@ export class Game extends ByShots(Base, HATCH) {
     this.progress('harpon');
     if (!allDown(this.table.drops)) return;
     this.dropsAt = this.now + 0.7;
-    if (!this.abyssLit && !this.inAbyss) {
+    if (!this.nested && !this.abyssLit && !this.inAbyss) {
       this.abyssLit = true;
       this.say('TROIS HARPONS', 'LA CABINE MÈNE AUX ABYSSES', 2.6, 'plongee');
       this.sound('ready');
@@ -239,7 +260,7 @@ export class Game extends ByShots(Base, HATCH) {
       this.table.door.wanted = 0;
       this.table.crane.take(b);
       if (this.treasures === 2) this.extraLit = true;
-      if (!this.multi) this.begin('tresor');
+      if (!this.multi && !this.nested) this.begin('tresor');
       return true;
     }
     if (n === 'fond') {
@@ -263,8 +284,7 @@ export class Game extends ByShots(Base, HATCH) {
   away() { return this.inAbyss; }
   place() { return this.open ? 'ouvert' : this.inAbyss ? 'abysses' : null; }
   where() {
-    if (this.nested && (this.open || this.offer)) return this.open ? 'TOMBEZ DANS LE HUBLOT' : 'CHOISISSEZ VOTRE BONUS';
-    return this.inAbyss ? 'LES ABYSSES' : this.nested ? `${this.left} FANAUX ORANGE` : null;
+    return this.inAbyss ? 'LES ABYSSES' : null;
   }
 
   wants(shot) {

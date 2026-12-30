@@ -6,13 +6,14 @@ import { World } from './physics/world.js';
 import { AXIS, BACK, H, W } from './kit/cabinet.js';
 import { domes, openings, signature, staticParts } from './view/parts.js';
 import { apronArt, cardsArt } from './view/draw.js';
-import { ballSpots, domeMaterial, env, flipperSpots, insertLevels, insertMaterial, levels, moonlight, playfieldMaterial, staticMaterial, translite, useTheme, varnishMirror } from './view/materials.js';
+import { ballSpots, domeMaterial, env, flipperSpots, insertLevels, insertMaterial, levels, moonlight, playfieldMaterial, staticMaterial, trackMap, translite, useTheme, varnishMirror } from './view/materials.js';
 import { Stage } from './view/stage.js';
 import { buildRoom } from './view/room.js';
 import { V } from './view/geo.js';
 
 const themes = import.meta.glob('./tables/*/index.js');
-const ORANGE = new THREE.Vector3(1, 0.13, 0.002);
+const GOLD = new THREE.Vector3(1, 0.55, 0.04);
+const CLOSE = 0.74; // champ de la vue de jeu, par rapport à la table entière
 const copy = (list) => list.map((v) => v.clone?.() ?? v);
 const canvasMap = (c, aniso = 16) => {
   const t = new THREE.CanvasTexture(c);
@@ -81,7 +82,7 @@ class Machine {
     for (const { x, y, r } of openings(table)) outline.holes.push(new THREE.Path().absarc(x - AXIS, y, r, 0, Math.PI * 2, true));
     const mirror = varnishMirror();
     board.add(mirror.target);
-    const glossy = (this.glossy = playfieldMaterial(maps.art, lights, { mirror }));
+    const glossy = (this.glossy = playfieldMaterial(maps.art, lights, { mirror, tracks: trackMap(table, { SLINGS: [1, -1].map((s) => [AXIS + s * 0.145, 0.27]) }) }));
     this.matte = playfieldMaterial(maps.art, lights);
     const playfield = this.playfield = new THREE.Mesh(new THREE.ShapeGeometry(outline, 48).rotateX(-Math.PI / 2), glossy);
     board.add(playfield);
@@ -139,8 +140,9 @@ class Machine {
       const m = new THREE.Mesh(g, domeMaterial(this.flashes[i], this.tints[i]));
       m.renderOrder = 3;
       board.add(m);
+      (this.domes ??= [])[i] = m;
     }
-    this.moving = new Stage(board, this.world, lights, theme);
+    this.moving = Object.assign(new Stage(board, this.world, lights, theme), { domes: this.domes });
 
     // Caméra : la table entière, vue du joueur
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.05, 30);
@@ -153,7 +155,7 @@ class Machine {
     /** Point de vue rapproché que la table impose par moments (étage du dessous, plateau du haut). */
     this.PEEK = theme.PEEK ?? { eye: [AXIS, 0, 0.5], look: [AXIS, 0.4, 0], fov: 35, when: () => false };
     this.frame = [[-0.018, -0.07, 0.07], [0.6205, -0.07, 0.07], [-0.018, -0.045, 0.1], [0.6205, -0.045, 0.1], ...theme.TOP];
-    Object.assign(this, { peek: 0, widest: 45, tilt: 0, follow: new THREE.Vector2() });
+    Object.assign(this, { peek: 0, widest: 45, tilt: 0, close: 0, pan: 0, half: 0.3, follow: new THREE.Vector2() });
   }
 
   /** Matières, lampes et ombres sont communes aux tables : on y met les valeurs de celle-ci. */
@@ -163,6 +165,7 @@ class Machine {
     ballSpots.array = looks.balls;
     flipperSpots.array = looks.flippers;
     insertLevels.array = looks.inserts;
+    this.moving?.shake.wear();
     moonlight.value = this.dusk.value;
     env.texture = (this.game?.night && this.moon ? this.moon : this.sky).texture;
     useTheme(this.theme);
@@ -211,10 +214,10 @@ class Machine {
     ease(3, off * (game.mood?.(now) ?? 1) * (1 + 0.9 * this.dusk.value), k);
     back.value += ((game.tilted ? 0.05 : 0.95 + 0.25 * Math.sin(now * 1.7) ** 8) - back.value) * k;
     table.bumpers.forEach((b, i) => (flashes[i].value += ((b.fire > 0 ? 1 : 0.06 * off) - flashes[i].value) * (1 - Math.exp(-dt * 45))));
-    // Bouées orange du Comptoir, la nuit.
+    // Bouées demandées par la mission.
     if (game.glows) table.bumpers.forEach((b, i) => {
       const on = off && game.glows(i);
-      this.tints[i].value.lerp(on ? ORANGE : this.hues[i], k);
+      this.tints[i].value.lerp(on ? GOLD : this.hues[i], k);
       if (on && !(b.fire > 0)) flashes[i].value += (0.5 + 0.22 * Math.sin(now * 5) - flashes[i].value) * k;
     });
     INSERTS.forEach((q, i) => (looks.inserts[i] += (game.light(q.name) - looks.inserts[i]) * (1 - Math.exp(-dt * 30))));
@@ -224,15 +227,19 @@ class Machine {
     camera.aspect = aspect;
     const v = VIEWS[view % VIEWS.length];
     const b = game.playing.reduce((m, o) => (!m || o.y < m.y ? o : m), null);
-    const goal = b && !v.fov ? [(b.x - AXIS) * 0.05, (b.y - 0.45) * 0.045] : [0, 0];
-    const k = 1 - Math.exp(-dt * 2.2);
+    // La première vue suit la bille de plus près ; la seconde montre toute la table. Pour choisir un bonus, on recule.
+    const hunt = view % VIEWS.length === 0 && !v.fov, near = hunt && b && !game.offer && !game.over ? (game.playing.length > 1 ? 0.55 : 1) : 0;
+    this.close += (near - this.close) * (1 - Math.exp(-dt * (near < this.close ? 3 : 1.8)));
+    const tight = 1 - (1 - (aspect < 1 ? 0.88 : CLOSE)) * this.close;
+    const goal = !b || v.fov ? [0, 0] : hunt ? [Math.max(-0.26, Math.min(0.26, b.x - AXIS)) * (0.05 + 1.05 * (1 - tight)), 0] : [(b.x - AXIS) * 0.05, (b.y - 0.45) * 0.045];
+    const k = 1 - Math.exp(-dt * (hunt ? 3 : 2.2));
     follow.x += (goal[0] - follow.x) * k;
     follow.y += (goal[1] - follow.y) * k;
     const under = PEEK.when(game);
     this.peek += ((under ? 1 : 0) - this.peek) * (1 - Math.exp(-dt * 3.2));
     const w = this.peek * this.peek * (3 - 2 * this.peek), blend = (p, q) => p + (q - p) * w;
     camera.position.copy(V(blend(v.eye[0] + follow.x, PEEK.eye[0]), blend(v.eye[1] + follow.y, PEEK.eye[1]), blend(v.eye[2], PEEK.eye[2])));
-    camera.lookAt(V(blend(v.look[0] + follow.x * 0.6, PEEK.look[0]), blend(v.look[1] + follow.y, PEEK.look[1]), blend(v.look[2], PEEK.look[2])));
+    camera.lookAt(V(blend(v.look[0] + follow.x * (hunt ? 1 : 0.6), PEEK.look[0]), blend(v.look[1] + follow.y, PEEK.look[1]), blend(v.look[2], PEEK.look[2])));
     if (v.fov) camera.fov = v.fov;
     else {
       // Champ : tout le jeu dans la fenêtre, centré en hauteur, quelle que soit sa forme.
@@ -251,9 +258,20 @@ class Machine {
             tan = Math.max(tan, Math.abs(p.y / p.z), Math.abs(p.x / p.z) / camera.aspect);
           }
           if (turn === 0) camera.rotateX(this.tilt = (low + high) / 2);
+          this.half = (high - low) / 2;
         }
         wide = this.widest = (2 * Math.atan(tan * 1.012) * 180) / Math.PI;
       } else camera.rotateX(this.tilt * (1 - w));
+      if (hunt) {
+        // Le cadre glisse vers la bille sans jamais sortir de la table ; en descente il la devance, pour montrer les batteurs à temps.
+        const tan = Math.tan((wide * Math.PI) / 360) * tight, room = Math.max(0, this.half - Math.atan(tan));
+        camera.updateMatrixWorld();
+        const p = b ? V(b.x, Math.max(0, b.y + Math.min(0, b.vy) * 0.18), b.z).applyMatrix4(camera.matrixWorldInverse) : null, to = p ? Math.max(-room, Math.min(room * 0.9, 1.15 * Math.atan2(p.y, -p.z))) : 0;
+        this.pan += (to - this.pan) * (1 - Math.exp(-dt * (to < this.pan ? 6.5 : 2.6)));
+        this.pan = Math.max(-room, Math.min(room, this.pan));
+        camera.rotateX(this.pan * (1 - w));
+        wide = (Math.atan(tan) * 360) / Math.PI;
+      }
       camera.fov = blend(wide, PEEK.fov);
     }
     camera.updateProjectionMatrix();

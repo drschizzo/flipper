@@ -1,6 +1,7 @@
-// La fenêtre vers la table du dessous. Une seule règle à tous les étages : ce qui brille orange l'ouvre, un quartier par
-// tir ; pour le dernier, trois tirs proposent chacun un bonus, et celui que l'on touche fait tomber.
+// La fenêtre vers la table du dessous, et le choix du bonus : trois tirs en proposent chacun un, et celui que l'on touche
+// fait tomber. Au Comptoir, trois cibles l'ouvrent ; plus bas, ce sont les missions d'un acte (`act.js`).
 import { draw, named } from './bonus.js';
+import { toys } from './toys.js';
 
 const FALL = 0.3; // (s) du plateau à une fenêtre percée au fond
 const STILL = { step() {} }; // la descente emmène la bille : plus rien ici ne la touche
@@ -8,6 +9,7 @@ const STILL = { step() {} }; // la descente emmène la bille : plus rien ici ne 
  *  `top` : au-delà, les couloirs la plaqueraient contre une paroi ; la pente la ramène d'elle-même.
  *  `z`, `mouth` : fenêtre percée dans un plateau inférieur, et ouverture par laquelle on y tombe d'en haut. */
 export function well(p, { top = Infinity, z = 0, mouth = null, ...window }) {
+  toys(p);
   const w = (p.well = { ...window, z, mouth, open: false, since: 0 });
   // Par l'ouverture, une vraie chute : elle garde son élan et finit dans la fenêtre du fond.
   const drop = { step(b, dt, world) {
@@ -39,7 +41,7 @@ export function well(p, { top = Infinity, z = 0, mouth = null, ...window }) {
 
 /**
  * Règles de la fenêtre. `hatch` décrit celle de la table :
- *  need : quartiers ; keys : tirs orange ; dark : ceux des tours de nuit (`night`) ; choices : les trois tirs du choix, de gauche à droite ; to : table du dessous ; opens, what, pick : textes
+ *  need : quartiers ; keys : tirs orange ; choices : les trois tirs du choix, de gauche à droite ; opens, what, pick, fall : textes
  */
 export const Hatched = (Base, hatch) => class extends Base {
   /** Un quartier ouvert le reste jusqu'à la fin de la partie, même si la bille est perdue. */
@@ -49,17 +51,14 @@ export const Hatched = (Base, hatch) => class extends Base {
     Object.assign(this.table.well, { open: false, since: 0 });
   }
   get hatch() { return hatch; }
-  /** Les tirs orange de ce tour. */
-  get keys() { return (this.night && hatch.dark) || hatch.keys; }
+  get keys() { return hatch.keys; }
   get open() { return this.table.well.open; }
   /** Quartiers ouverts. `ajar` : la descente repasse par cette fenêtre, en remontant. */
-  get panels() { return this.open || this.ajar ? hatch.need : (this.blades.size * (hatch.need - 1)) / this.asked; }
-  /** Tirs orange à réussir avant le choix : la nuit, `asks`, chacun pour une part de fenêtre. */
-  get asked() { return (this.night && hatch.asks) || hatch.need - 1; }
-  /** Ce qu'il en reste, choix compris. */
-  get left() { return this.asked + 1 - this.blades.size; }
+  get panels() { return this.open || this.ajar ? hatch.need : this.blades.size; }
+  /** Tirs orange qui restent, choix compris. */
+  get left() { return hatch.need - this.blades.size; }
   /** Ce tir brille-t-il orange ? */
-  isOrange(key) { return !this.open && (this.offer ? hatch.choices.includes(key) : this.keys.includes(key) && !this.blades.has(key)); }
+  isOrange(key) { return !this.open && !this.chosen && (this.offer ? hatch.choices.includes(key) : this.keys.includes(key) && !this.blades.has(key)); }
   /** Niveau qu'aurait le bonus `id` si on le prenait. */
   rank(id) { return (this.boon?.count(id) ?? 0) + 1; }
   /** Un tir orange a été réussi. Vrai s'il a compté. */
@@ -72,11 +71,13 @@ export const Hatched = (Base, hatch) => class extends Base {
     this.sound('step', this.blades.size * 2);
     const { left } = this;
     if (left > 1) return this.say(hatch.opens, `ENCORE ${left} ${(this.night && hatch.whatDark) || hatch.what}`, 2.4, hatch.scene), true;
-    // Un seul quartier : trois tirs se rallument, chacun avec son bonus.
-    Object.assign(this, { offer: draw(this.now * 200 + this.score / 1000, hatch.to, this.boon?.ids), offerAt: this.now + 0.7, told: -1 });
+    return this.propose(), true;
+  }
+  /** Trois tirs se rallument, chacun avec son bonus. */
+  propose() {
+    Object.assign(this, { offer: draw(this.now * 200 + this.score / 1000, this.boon?.ids), offerAt: this.now + 0.7, told: -1 });
     this.say('CHOISISSEZ !', hatch.pick, 1.5, hatch.scene);
     this.sound('ready');
-    return true;
   }
   /** Le tir touché donne son bonus et ouvre le dernier quartier. */
   choose(i) {
@@ -94,23 +95,10 @@ export const Hatched = (Base, hatch) => class extends Base {
   }
   /** L'afficheur présente chaque bonus, de gauche à droite, tant qu'on n'a pas choisi. */
   present(now) {
-    if (!this.offer || this.open || now < this.offerAt + 0.8) return;
+    if (!this.offer || this.chosen || this.open || now < this.offerAt + 0.8) return;
     const i = Math.floor((now - this.offerAt - 0.8) / 2) % 3;
     if (i === this.told) return;
     this.told = i;
     this.say(...named(this.offer[i], this.rank(this.offer[i])), 2.05);
   }
-};
-
-/** Fenêtre ouverte par les grands tirs, et seulement dans la descente (`nested`). */
-export const ByShots = (Base, hatch) => class extends Hatched(Base, hatch) {
-  on(e) {
-    this.made = null;
-    super.on(e);
-    if (!this.nested || this.over || this.tilted) return;
-    // Après le tir : le message de la fenêtre passe devant. La nuit comptent aussi cibles, rangées et canards.
-    const small = e.type === 'drop' ? e.shape.bank : e.type === 'target' ? e.name.replace(/-\d$/, '') : e.type === 'duck' ? 'canard' : e.type === 'spin' ? 'tourniquet' : null;
-    if (!(this.made && this.orange(this.made)) && small && this.night) this.orange(small);
-  }
-  chain(name) { super.chain(name); this.made = name; }
 };

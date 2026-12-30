@@ -51,12 +51,12 @@ export function sweep(frames, polys) {
 /** Remet chaque triangle dans le sens de ses normales. */
 export function orient(g) {
   const p = g.attributes.position, n = g.attributes.normal, ix = g.index.array;
-  const [a, b, c, m] = [0, 0, 0, 0].map(() => new THREE.Vector3());
+  const [a, b, c, m, e] = [0, 0, 0, 0, 0].map(() => new THREE.Vector3());
   for (let i = 0; i < ix.length; i += 3) {
     a.fromBufferAttribute(p, ix[i]);
     b.fromBufferAttribute(p, ix[i + 1]).sub(a);
     c.fromBufferAttribute(p, ix[i + 2]).sub(a);
-    m.fromBufferAttribute(n, ix[i]);
+    m.fromBufferAttribute(n, ix[i]).add(e.fromBufferAttribute(n, ix[i + 1])).add(e.fromBufferAttribute(n, ix[i + 2]));
     if (b.cross(c).dot(m) < 0) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]];
   }
   return g;
@@ -91,8 +91,13 @@ export const arc = (c, r, a0, a1, step = 0.006) => {
 /** Tôle debout, au bord supérieur arrondi. */
 export function fence(points, h, r = 0.001, z = 0) {
   const side = (x) => ({ points: Array.from({ length: 4 }, (_, i) => [x, ((h - r) * i) / 3]) });
-  const g = sweep(flatFrames(points, z), [side(r), { points: side(-r).points.reverse() }, ring(r, 5, [0, h - r], 0, Math.PI)]);
-  return g;
+  const frames = flatFrames(points, z), body = sweep(frames, [side(r), { points: side(-r).points.reverse() }, ring(r, 5, [0, h - r], 0, Math.PI)]);
+  // Bouts fermés par un demi-tour : sans eux, la tôle montre sa tranche vide.
+  const ends = [[frames[0], frames[1]], [frames.at(-1), frames.at(-2)]].map(([f, q]) => {
+    const out = f.p.clone().sub(q.p).normalize();
+    return sweep(Array.from({ length: 5 }, (_, i) => { const t = (i * Math.PI) / 4; return { p: f.p, u: f.u, s: f.s.clone().multiplyScalar(Math.cos(t)).addScaledVector(out, Math.sin(t)) }; }), [{ points: [[r, 0], [r, h - r]] }, ring(r, 2, [0, h - r], 0, Math.PI / 2)]);
+  });
+  return mergeGeometries([body, ...ends]);
 }
 
 /** Jonc rond le long de points de l'espace (table). */
@@ -119,31 +124,73 @@ export function tube(points, r, { sides = 10, closed = false, step = 0 } = {}) {
   return g;
 }
 
-/** Pièce tournée : profil [rayon, hauteur], posée en (x, y, z). */
-export function turned(profile, at, segments = 28) {
-  const g = new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), segments);
-  // Arêtes vives : LatheGeometry les arrondit, on sépare donc les facettes.
-  const hard = g.toNonIndexed();
-  hard.computeVertexNormals();
-  smoothAround(hard, at ? 0 : 0);
-  const v = V(...(at ?? [AXIS, 0, 0]));
-  hard.translate(v.x, v.y, v.z);
-  return index(hard);
+/** Coupe chaque angle saillant d'un profil : [points, normale de chaque bord de facette]. Un biseau reprend les normales
+ *  de ses deux voisines : l'arête s'arrondit sans un sommet de plus. */
+function chamfer(profile, size) {
+  const out = [], up = Math.sign(profile.at(-1)[1] - profile[0][1]) || 1, n = profile.length;
+  const seg = (i) => { const [a, b] = [profile[i], profile[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return { l, t: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }; };
+  for (let i = 0; i < n; i++) {
+    const P = profile[i], a = i ? seg(i - 1) : null, b = i < n - 1 ? seg(i) : null;
+    const turn = a && b ? Math.atan2(a.t[0] * b.t[1] - a.t[1] * b.t[0], a.t[0] * b.t[0] + a.t[1] * b.t[1]) * up : 0;
+    if (turn < 0.6) { out.push(P); continue; }
+    const [d, e] = [Math.min(size, a.l * 0.3), Math.min(size, b.l * 0.3)];
+    out.push([P[0] - a.t[0] * d, P[1] - a.t[1] * d, 'coupe'], [P[0] + b.t[0] * e, P[1] + b.t[1] * e]);
+  }
+  return out;
 }
-function smoothAround(g) {
-  // Normale lissée autour de l'axe seulement (rayon constant dans la facette d'un même anneau).
-  const p = g.attributes.position, n = g.attributes.normal;
-  for (let i = 0; i < p.count; i += 3) {
-    const nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i);
-    let cx = 0, cz = 0;
-    for (let k = 0; k < 3; k++) (cx += p.getX(i + k)), (cz += p.getZ(i + k));
-    const radial = Math.hypot(nx, nz) * Math.sign(nx * cx + nz * cz || 1);
-    for (let k = 0; k < 3; k++) {
-      const x = p.getX(i + k), z = p.getZ(i + k), l = Math.hypot(x, z);
-      const [ux, uz] = l > 1e-7 ? [x / l, z / l] : [cx, cz].map((c) => c / (Math.hypot(cx, cz) || 1));
-      n.setXYZ(i + k, ux * radial, ny, uz * radial);
+/** Pièce tournée : profil [rayon, hauteur], posée en (x, y, z). Facettes franches, angles biseautés. */
+export function turned(profile, at, segments = 28, bevel = 0.0009) {
+  const P = chamfer(profile, bevel), flat = P.slice(1).map((b, i) => { const a = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; });
+  const pos = [], nor = [], uv = [], idx = [], c = V(...(at ?? [AXIS, 0, 0]));
+  flat.forEach((own, k) => {
+    const cut = P[k][2], base = pos.length / 3;
+    for (const [j, N] of [[k, cut ? flat[k - 1] : own], [k + 1, cut ? flat[k + 1] : own]]) for (let i = 0; i <= segments; i++) {
+      const a = (i / segments) * 2 * Math.PI, sn = Math.sin(a), cs = Math.cos(a), r = P[j][0];
+      pos.push(c.x + r * sn, c.y + P[j][1], c.z + r * cs);
+      nor.push(N[0] * sn, N[1], N[0] * cs);
+      uv.push(i / segments, j / (P.length - 1));
+    }
+    for (let i = 0; i < segments; i++) {
+      const [a, b] = [base + i, base + i + segments + 1];
+      if (P[k][0] > 1e-7) idx.push(a, a + 1, b);
+      if (P[k + 1][0] > 1e-7) idx.push(a + 1, b + 1, b);
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return orient(g);
+}
+/** Pavé aux arêtes biseautées, centré ; mêmes arguments que BoxGeometry. */
+export function slab(w, h, d, nw = 1, nh = 1, nd = 1, bevel = Math.min(0.0012, 0.22 * Math.min(w, h, d))) {
+  const size = [w, h, d], n = [nw, nh, nd], pos = [], nor = [], idx = [];
+  /** Point : demi-côté `s` par axe, `i` rang le long des axes libres, posé sur la face `f`. */
+  const put = (f, sign, along) => {
+    const p = [0, 1, 2].map((k) => (k === f ? (sign * size[k]) / 2 : along[k] * (size[k] / 2 - bevel)));
+    pos.push(...p); nor.push(...[0, 1, 2].map((k) => (k === f ? sign : 0)));
+    return pos.length / 3 - 1;
+  };
+  const at = (k, i) => -1 + (2 * i) / n[k];
+  for (let f = 0; f < 3; f++) for (const s of [1, -1]) {
+    const [a, b] = [(f + 1) % 3, (f + 2) % 3], rows = [];
+    for (let i = 0; i <= n[a]; i++) rows.push(Array.from({ length: n[b] + 1 }, (_, j) => { const q = [0, 0, 0]; q[a] = at(a, i); q[b] = at(b, j); return put(f, s, q); }));
+    for (let i = 0; i < n[a]; i++) for (let j = 0; j < n[b]; j++) idx.push(rows[i][j], rows[i + 1][j], rows[i][j + 1], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]);
+    // Bande vers la face suivante, le long de l'axe restant.
+    for (const t of [1, -1]) {
+      const A = [], B = [];
+      for (let j = 0; j <= n[b]; j++) { const q = [0, 0, 0]; q[b] = at(b, j); A.push(put(f, s, Object.assign([...q], { [a]: t }))); B.push(put(a, t, Object.assign([...q], { [f]: s }))); }
+      for (let j = 0; j < n[b]; j++) idx.push(A[j], A[j + 1], B[j], A[j + 1], B[j + 1], B[j]);
     }
   }
+  for (const x of [1, -1]) for (const y of [1, -1]) for (const z of [1, -1]) idx.push(put(0, x, [0, y, z]), put(1, y, [x, 0, z]), put(2, z, [x, y, 0]));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  g.setIndex(idx);
+  return mergeVertices(orient(g), 1e-6);
 }
 function index(g) {
   g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
@@ -181,10 +228,13 @@ export function hull(nodes, step = 0.003) {
   return out;
 }
 
+/** Contour fermé, avec un point au moins tous les `step` : les brins droits d'un élastique doivent pouvoir plier. */
+export const dense = (loop, step = 0.004) => loop.flatMap((a, i) => line(a, loop[(i + 1) % loop.length], step).slice(0, -1));
+
 export function box(x0, y0, z0, x1, y1, z1, step = 0.03) {
   const [w, h, d] = [x1 - x0, z1 - z0, y1 - y0];
   const s = (v) => Math.min(60, Math.max(1, Math.round(v / step)));
-  const g = new THREE.BoxGeometry(w, h, d, s(w), s(h), s(d));
+  const g = slab(w, h, d, s(w), s(h), s(d));
   const c = V((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
   return g.translate(c.x, c.y, c.z);
 }
@@ -236,7 +286,7 @@ export const cyl = (x, y, z, r0, r1, h, { axis = 'z', n = 24, open = false } = {
 };
 export const cone3 = (x, y, z, r, h, n = 16) => at3(new THREE.ConeGeometry(r, h, n), x, y, z + h / 2);
 /** Silhouette découpée debout, face au joueur : points [x, z], épaisseur `t` vers le fond depuis y. */
-export const standing = (points, y, t = 0.003, { bevel = 0.0005, holes = [] } = {}) => {
+export const standing = (points, y, t = 0.003, { bevel = Math.min(0.0009, t / 3), holes = [] } = {}) => {
   const s = new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x - AXIS, z)));
   for (const [x, z, r] of holes) s.holes.push(new THREE.Path().absarc(x - AXIS, z, r, 0, Math.PI * 2, true));
   const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: 20 });

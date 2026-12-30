@@ -11,6 +11,7 @@ import { load } from './machine.js';
 import { Dive } from './view/dive.js';
 import { Sound } from './audio.js';
 import { Dmd } from './dmd.js';
+import { Quest } from './quest.js';
 import { DESCENT, TABLES } from './tables/list.js';
 
 const $ = (id) => document.getElementById(id);
@@ -134,11 +135,12 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => {
 
 // ── Boucle
 const dmds = machines.map((m) => new Dmd($('dmd'), m.theme));
+const quest = new Quest($('quest'), $('dmd'));
 let shown = 0, framed = 1;
 const meter = { times: [], phys: 0, cpu: 0, n: 0, since: 0 };
 let last = 0;
 /** Chaque événement s'entend une fois, dès qu'il existe. */
-const heard = (events, g) => { if (g && g !== play.game && play.state !== 'plonge') return; for (const e of events) if (!e.heard) (e.heard = true), sound.event(e); };
+const heard = (events, g) => { const { shake } = machines[g ? games.indexOf(g) : 0].moving; for (const e of events) if (!e.felt) (e.felt = true), shake.feel(e); if (g && g !== play.game && play.state !== 'plonge') return; for (const e of events) if (!e.heard) (e.heard = true), sound.event(e); };
 function simulate(now) {
   // L'image montre l'instant présent ; après une pause ou un blocage, le temps perdu n'est pas rattrapé.
   if (now - at0.real > 100 || !at0.real) at0.real = now;
@@ -173,6 +175,7 @@ function frame(now) {
   if (heardAt !== shown) (shown = heardAt), (dmds[shown].key = '');
   if (floor !== framed) $('dmd').dataset.etage = Math.min(7, (framed = floor)); // un cadre de plus par étage
   dmds[shown].draw(game, now);
+  quest.draw(game);
   frameNo.value = (frameNo.value + 7) % 997;
   if (dive) dive.draw(post, scenePass);
   else {
