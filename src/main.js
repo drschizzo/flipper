@@ -381,5 +381,18 @@ probe.fromScene(scene, 0, 0.01, 20, { size: 256, position: V(AXIS, 0.56, 0.22), 
 playfield.material = glossy;
 
 globalThis.jeu = { theme, world, game, table, camera, renderer, moving, sound, peek: () => peek, playfield, exposure, DT, setView: (v) => (view = v), scene, VIEWS };
+// Répétition derrière le rideau : tout est dessiné une fois, même ce qui est caché ou hors champ, et l'on attend la
+// carte graphique. Sans cela, elle prépare ses programmes pendant la partie et l'image se fige à la première visite.
+const drawn = () => renderer.backend.device?.queue.onSubmittedWorkDone();
+{
+  const put = [];
+  scene.traverse((o) => { put.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+  post.render();
+  for (const [o, visible, culled] of put) Object.assign(o, { visible, frustumCulled: culled });
+  await drawn();
+  for (let i = 0; i < 3; i++) { frame(performance.now()); await drawn(); }
+  Object.assign(meter, { times: [], phys: 0, cpu: 0, n: 0, since: performance.now() });
+  last = at0.real = 0;
+}
 renderer.setAnimationLoop(frame);
 $('wait').classList.add('done');
