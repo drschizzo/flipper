@@ -36,3 +36,7 @@ Chaque table : six missions, un final, des multibilles, enchaînements ×2 à ×
 | `tools/endurance.mjs <id> [s]` | Parties d'un robot : billes coincées, durée, coût |
 
 Toucher : `Flipper` dans `src/physics/shapes.js`, pente dans `src/kit/plan.js`. `?qualite=basse|moyenne|haute` règle la résolution.
+
+## Licence
+
+[MIT](LICENSE)
