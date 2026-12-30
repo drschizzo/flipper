@@ -103,7 +103,7 @@ export function live(stage) {
 
   // Dans la descente : le soleil du médaillon se fend, et la nuit de Titan luit entre les quartiers.
   const print = printed(stage, SUN, 4, sun, ['#1c0a52', '#7a4cff']), open = hatchway(stage, SUN, { need: 4, hub: 0.0125, mats: print.mats }), light = markers(stage, [...FIRES, ...NIGHT, ...[['porte', AXIS, 0.69, 0, 0.012]]]);
-  const choose = signs(stage, [[RAMPS.liane[0][0] - 0.004, 0.66, 0.112], [O, 0.7, 0.135], [RAMPS.volcan[0][0] + 0.004, 0.66, 0.112]], 0.86);
+  const choose = signs(stage, [[RAMPS.liane[0][0], 0.607], [O, 0.607], [RAMPS.volcan[0][0], 0.607]]);
 
   return (game, dt) => {
     open(game, dt);

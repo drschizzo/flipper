@@ -123,9 +123,34 @@ const mirrors = () => ({
   },
 });
 
+/** Colosse : une figure mécanique qui va et vient devant les tirs, encaisse, chancelle, et accélère à chaque coup. */
+function colossus() {
+  const s = new Mover({ x: AXIS, y: 0.565, r: 0.0185, z1: 0.055, material: 'target', name: 'colosse', rise: 0, out: false, hits: 0, t: 0, hurt: -9, dazed: 0, dir: [0, 1] });
+  s.box = FIELD.map((v, k) => v + (k < 2 ? -0.03 : 0.03));
+  s.on = false;
+  s.step = (dt, world) => {
+    if (!s.out && !s.rise) return;
+    s.dazed = Math.max(0, s.dazed - dt);
+    if (s.out && !s.dazed) s.t += dt * (0.75 + 0.22 * Math.min(4, s.hits));
+    const under = world.balls.some((b) => !b.held && b.z < 0.06 && Math.hypot(s.x - b.x, s.y - b.y) < 0.036);
+    if (!s.out || s.rise > 0 || !under) s.rise = toward(s.rise, s.out ? 1 : 0, dt / 0.45);
+    s.on = s.out && s.rise > 0.6;
+    const goal = AXIS + 0.115 * Math.sin(s.t);
+    s.vx = clamp((goal - s.x) / dt, -0.4, 0.4); s.vy = 0;
+    s.x += s.vx * dt;
+  };
+  s.onHit = (b, c, hard, world) => {
+    if (!s.on || hard < 0.2 || world.time < s.hurt + 0.25) return;
+    s.hits++;
+    Object.assign(s, { hurt: world.time, dazed: 0.7, dir: [-c.nx, -c.ny] });
+    world.emit('colosse', { name: 'colosse', shape: s, strength: hard, x: s.x, y: s.y });
+  };
+  return s;
+}
+
 /** Pose ces mécanismes dans le plan `p`. */
 export function toys(p) {
-  const t = (p.toys = { prey: Array.from({ length: 5 }, (_, i) => p.add(prey(i))), gun: gun(), claw: claw(), mirrors: mirrors(), storm: 0, float: 0 });
+  const t = (p.toys = { prey: Array.from({ length: 5 }, (_, i) => p.add(prey(i))), colossus: p.add(colossus()), gun: gun(), claw: claw(), mirrors: mirrors(), storm: 0, float: 0 });
   p.device((dt, world) => {
     for (const k of ['gun', 'claw', 'mirrors']) t[k].tend(dt, world);
     // Tempête : le meuble roule. Apesanteur : la pente s'efface presque.
@@ -138,6 +163,7 @@ export function toys(p) {
   /** Tout rentre sous le plateau ; une bille tenue repart. */
   t.clear = (world) => {
     for (const s of t.prey) s.out = false;
+    t.colossus.out = false;
     if (t.gun.ball) t.gun.fire(world);
     if (t.claw.ball) (Object.assign(t.claw.ball, { held: null, vy: 0.4 }), (t.claw.ball = null));
     Object.assign(t, { storm: 0, float: 0 });

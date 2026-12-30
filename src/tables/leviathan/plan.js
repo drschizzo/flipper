@@ -120,8 +120,8 @@ export function build() {
   p.ramps.abime.branches = [p.ramps.retour, p.ramps.quai];
   p.ramps.retour.branchOf = p.ramps.quai.branchOf = p.ramps.abime;
 
-  p.makeHole({ name: 'cabine', ...CABIN, out: [0.42, -1.25] });
-  p.makeHole({ name: 'gueule', ...MAW, out: [0.05, -1.5] });
+  p.makeHole({ name: 'cabine', ...CABIN, out: [0.26, -0.59] });
+  p.makeHole({ name: 'gueule', ...MAW, out: [-0.13, -1.24] });
   // Arrivée des Abysses, et cale du port, d'où la grue remonte une bille : deux trous que l'on ne voit pas.
   p.makeHole({ name: 'arrivee', hidden: true, x: X(0.083), y: 0.47, deep: true, z: DEEP.z, out: [-0.35, 0.55], open: false });
   // La grue du port dépose la bille sur le rail de la Mâchoire.

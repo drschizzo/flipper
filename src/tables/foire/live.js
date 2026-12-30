@@ -79,7 +79,7 @@ export function live(stage) {
   stage.add(plate(star, 0.0005, 0.0004, { bevel: 0.0001 }), gold, whole);
   // Dans la descente, le moyeu est un œil de verre, et les quartiers s'ouvrent sur la table du dessous.
   const open = hatchway(stage, FLOOR_DISC, { hub: 0.019, mats: [red, cream], parent: disc }), light = markers(stage, [...LANTERNS, ...NIGHT]);
-  const choose = signs(stage, [[RAMPS.russes[0][0] - 0.004, 0.66, 0.112], [AXIS - 0.004, 0.72, 0.135], [RAMPS.tour[0][0] + 0.004, 0.66, 0.112]], 0.86);
+  const choose = signs(stage, [[RAMPS.russes[0][0], 0.607], [WHEEL.x, 0.607], [RAMPS.tour[0][0], 0.607]]);
 
   // Manège du fond : douze chevaux qui montent et descendent.
   const C = CAROUSEL, ride = stage.group(V(C.x, C.y, C.z));

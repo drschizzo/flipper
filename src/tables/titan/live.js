@@ -114,7 +114,7 @@ export function live(stage) {
   // Dans la descente : la planète du médaillon s'ouvre, et c'est un néon de café qui luit entre les quartiers.
   const night = (d) => { d.disc(ORB.x, ORB.y, 0.06).fill('#0a1c3e'); orrery(d); };
   const print = printed(stage, ORB, 6, night, ['#4a0806', '#ff3a20']), open = hatchway(stage, ORB, { need: 6, hub: 0.0125, mats: print.mats, rim: steel }), light = markers(stage, [...BEACONS, ...NIGHT, ...[['tourniquet', 0.034, 0.745], ['tourniquet', 0.5265, 0.745]]]);
-  const choose = signs(stage, [[PAD.x - 0.014, 0.672, 0.118], [RAMPS.saturne[0][0] - 0.002, 0.672, 0.118], [RAMPS.trou[0][0] + 0.007, 0.672, 0.118]], 0.8);
+  const choose = signs(stage, [[PAD.x, 0.607], [RAMPS.saturne[0][0], 0.607], [RAMPS.trou[0][0], 0.607]]);
 
   return (game, dt) => {
     open(game, dt);

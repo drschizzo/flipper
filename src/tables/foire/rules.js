@@ -26,7 +26,7 @@ export const RULES = {
 
 /** Dans la descente (`nested`) : deux de ces quatre missions, puis la grande roue. */
 const ACT = {
-  need: 4, full: 6, guard: 14, main: MAIN, choices: ['russes', 'roue', 'tour'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE MANÈGE', scene: 'chevaux',
+  dare: 'roue', need: 4, full: 6, guard: 14, main: MAIN, choices: ['russes', 'roue', 'tour'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE MANÈGE', scene: 'chevaux',
   missions: [
     { name: 'LES CHEVAUX S’ÉCHAPPENT', scene: 'chevaux', steps: [
       { shots: ['passe'], text: 'OUVREZ LES MANÈGES', sub: 'LE COULOIR DES BOUÉES' }, { shots: ['proie'], need: 4, twist: 'proies', text: 'RATTRAPEZ LES CHEVAUX' }, { shots: ['russes', 'tour'], need: 1, text: 'RAMENEZ-LES PAR UNE RAMPE' }] },
@@ -40,7 +40,7 @@ const ACT = {
   boss: { name: 'LA GRANDE ROUE', scene: 'roue', steps: [
     { shots: ['russes', 'tour'], need: 2, text: 'DEUX RAMPES : UN TICKET' }, { shots: ['roue'], own: true, do: 'wake', text: 'MONTEZ DANS LA ROUE', sub: 'ELLE VOUS ATTEND' },
     { shots: ['russes', 'tour', 'orbite-g', 'orbite-d'], need: 3, text: 'ELLE S’EMBALLE : JACKPOTS' }, { shots: ['roue'], own: true, text: 'ARRÊTEZ LA ROUE !' }] },
-  twists: { proies: ['LES CHEVAUX S’ÉCHAPPENT', 'TOUCHEZ-EN TROIS'], canon: ['L’HOMME-CANON', 'ENTREZ DANS LE CANON'], miroirs: ['LE PALAIS DES GLACES', 'TRAVERSEZ DEUX FOIS UN MIROIR'] },
+  twists: { proies: ['LES CHEVAUX S’ÉCHAPPENT', 'TOUCHEZ-EN TROIS'], canon: ['L’HOMME-CANON', 'ENTREZ DANS LE CANON'], miroirs: ['LE PALAIS DES GLACES', 'TRAVERSEZ DEUX FOIS UN MIROIR'], colosse: ['MONSIEUR LOYAL', 'FRAPPEZ-LE TROIS FOIS'] },
 };
 
 export class Game extends ByMissions(Base, ACT) {

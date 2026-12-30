@@ -3,8 +3,8 @@ import * as THREE from 'three/webgpu';
 import { AXIS } from '../kit/cabinet.js';
 import { texture, uniform, uv } from 'three/tsl';
 import { Draw } from './draw.js';
-import { portalMaterial } from './materials.js';
-import { V, standing, turned } from './geo.js';
+import { poolMaterial, portalMaterial } from './materials.js';
+import { V, turned } from './geo.js';
 
 /** Quartier : un secteur plat, en `mats` matières alternées. Ouvert, il a glissé tout entier sous la jante, dessin compris. */
 function quarter(from, span, r0, r1, mats) {
@@ -77,17 +77,19 @@ export function hatchway(stage, { x, y, r, z = 0 }, { hub, mats, parent, rim = s
   };
 }
 
-/** Flèche dressée, pointe en bas, à `z` du plateau ; `m` : marge. */
-const arrow = (z, m = 0) => standing([[AXIS, z - 1.5 * m], [AXIS + 0.0125 + 1.5 * m, z + 0.0135 + 0.4 * m], [AXIS + 0.0052 + m, z + 0.0135 + 0.4 * m], [AXIS + 0.0052 + m, z + 0.027 + m], [AXIS - 0.0052 - m, z + 0.027 + m], [AXIS - 0.0052 - m, z + 0.0135 + 0.4 * m], [AXIS - 0.0125 - 1.5 * m, z + 0.0135 + 0.4 * m]], 0, m ? 0.0028 : 0.004);
-/** Repères des tirs demandés : une flèche flotte au-dessus de chacun, et de rien d'autre. `spots` : [tir, x, y, , hauteur]. */
+/** Repères des tirs demandés : un petit projecteur éclaire le plateau à leur pied, et de rien d'autre. `spots` : [tir, x, y, , hauteur]. */
 export function markers(stage, spots) {
   const { bumpers } = stage.world.table, mid = (k) => bumpers.reduce((a, b) => a + b[k], 0) / (bumpers.length || 1);
   const all = [...spots, ...(bumpers.length ? [['bouee', mid('ax'), mid('ay'), 0, 0.03]] : [])];
-  const glass = arrow(0.034), frame = arrow(0.034, 0.0022), ink = stage.mat('#1a0d08', { rough: 0.3 });
+  const disc = new THREE.CircleGeometry(0.036, 40).rotateX(-Math.PI / 2);
   const list = all.map(([key, x, y, , lift = 0]) => {
-    const g = stage.group(V(Math.max(0.034, Math.min(0.5265, x)), y, lift));
-    stage.add(frame, ink, g).position.z = -0.0012;
-    return { key, g, lift, x, lamp: stage.lamp(glass, [1, 0.6, 0.02], g, 0.3).level };
+    // Le sol sous le repère : le plateau, l'étage du dessous (-0.07) ou celui du haut (0.088).
+    const u = Math.max(0.034, Math.min(0.5265, x)), floor = Math.abs(lift) > 0.05 ? lift : 0, wall = u < 0.05 || u > 0.51;
+    const g = stage.group(V(u, key === 'bouee' ? y : y - 0.012, floor + 0.0016)), lamp = uniform(0);
+    const pool = stage.add(disc, poolMaterial(lamp), g);
+    pool.renderOrder = 4;
+    if (wall) pool.scale.set(0.72, 1, 1.25);
+    return { key, g, lift, x, lamp, pool };
   });
   // Éclairs : un ruban brisé, du choc à la lumière frappée, le temps de quatre images.
   const N = 9, bolts = Array.from({ length: 5 }, () => {
@@ -139,10 +141,8 @@ export function markers(stage, spots) {
       g.visible = o.up > 0.03;
       if (!g.visible) continue;
       const beat = Math.sin(stage.time * 5 + o.x * 9);
-      g.scale.setScalar(1.25 * o.up * (1 + 0.5 * o.jolt));
-      g.position.y = o.lift + 0.004 + 0.005 * beat;
-      g.rotation.x = -0.35;
-      lamp.value = 0.3 + 0.1 * beat + o.jolt;
+      g.scale.setScalar(0.8 + 0.2 * o.up + 0.05 * beat + 0.4 * o.jolt);
+      lamp.value = o.up * (key === 'bouee' ? 0.25 : 0.85 + 0.4 * beat) + 1.5 * o.jolt;
     }
     wounds(game);
   };

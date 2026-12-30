@@ -76,7 +76,7 @@ export function live(stage) {
   stage.add(turned([[0.0055, 0.0005], [0.005, 0.0009], [0, 0.001]], null, 24), brass, pin);
   // Dans la descente : le cadran s'ouvre par quarts d'heure sur la table du dessous.
   const open = hatchway(stage, CLOCK, { hub: 0.0175, mats: [stage.mat('#f3ead0', { rough: 0.16, map: dial() })] }), light = markers(stage, [...GLOBES, ...NIGHT, ...[['cloche', AXIS - 0.0935, 1.02, 0, 0.088]]]);
-  const choose = signs(stage, [[RAMPS.escalier[0][0] - 0.004, 0.66, 0.112], [O, 0.7, 0.135], [RAMPS.chaine[0][0] + 0.004, 0.66, 0.112]], 0.86);
+  const choose = signs(stage, [[RAMPS.escalier[0][0], 0.607], [O, 0.607], [RAMPS.chaine[0][0], 0.607]]);
 
   // Engrenage à fleur de plateau, et rouages du fond et du flanc.
   const gear = stage.group(V(GEAR.x, GEAR.y, 0));

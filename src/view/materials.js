@@ -461,6 +461,45 @@ export function portMaterial() {
   })();
   return m;
 }
+/** La vitre du flipper : un reflet d'enseigne et de plafonnier, à peine de la poussière et des traces de doigts. Elle n'ajoute que de la lumière. */
+export function paneMaterial(dusk) {
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
+  m.outputNode = Fn(() => {
+    const p = positionWorld.xz.toVar(), v = toEye().toVar();
+    const f = schlick(clamp(dot(normalize(normalWorld), v), 0, 1), float(0.04)).toVar();
+    // Le reflet glisse avec le regard, comme celui d'un objet lointain.
+    const r = reflect(v.negate(), normalize(normalWorld)).toVar(), q = vec2(r.x.div(r.y.max(0.2)), r.z.div(r.y.max(0.2))).toVar();
+    const bar = (x, y, w, h, soft) => smoothstep(w + soft, w - soft, abs(q.x.sub(x).add(q.y.sub(y).mul(0.12)))).mul(smoothstep(h + soft, h - soft, abs(q.y.sub(y))));
+    const tube = vec3(1, 0.9, 0.74).mul(bar(-0.33, -0.95, 0.05, 0.5, 0.045).add(bar(0.36, -1.25, 0.04, 0.35, 0.05).mul(0.7))).mul(0.9);
+    const sign = vec3(1, 0.32, 0.2).mul(bar(0.02, -1.95, 0.5, 0.09, 0.12)).mul(0.8);
+    const t = texture(surface(), p.mul(2.3)), fine = texture(surface(), p.mul(13).add(0.2));
+    const film = smoothstep(0.5, 0.95, t.a.mul(0.7).add(fine.b.mul(0.5))), dust = smoothstep(0.8, 1, fine.a).mul(0.0022);
+    const side = abs(uv().sub(0.5)).mul(2), hem = smoothstep(1, 0.86, side.x).mul(smoothstep(1, 0.94, side.y));
+    const c = tube.mul(mix(vec3(1), vec3(0.12, 0.16, 0.3), dusk)).add(sign).mul(f).mul(film.mul(0.5).add(0.6)).add(vec3(1, 0.92, 0.8).mul(dust.add(film.mul(0.0016))));
+    return vec4(c.mul(hem), 1);
+  })();
+  return m;
+}
+/** Tache de lumière d'un petit projecteur, posée sur le plateau : le tir demandé, montré par la machine elle-même. */
+export function poolMaterial(level, color = [1, 0.62, 0.16]) {
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  m.outputNode = Fn(() => {
+    const d = length(uv().sub(0.5)).mul(2), core = smoothstep(1, 0.25, d), rim = smoothstep(0.12, 0, abs(d.sub(0.72))).mul(0.55);
+    return vec4(vec3(...color).mul(core.mul(core).mul(0.75).add(rim)).mul(level), 1);
+  })();
+  return m;
+}
+/** Fenêtre de plastique dans le plateau : éteinte, un verre fumé ; allumée, l'image ressort par en dessous. L'ombre de la bille y passe. */
+export function windowMaterial(map, level) {
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+  m.outputNode = Fn(() => {
+    const v = toEye(), t = texture(map, uv().add(vec2(v.x, v.z.negate()).mul(-0.012))), k = shade(positionWorld);
+    const q = abs(uv().sub(0.5)).mul(2), glow = smoothstep(1.25, 0.1, length(q)).mul(0.5).add(0.75);
+    const shine = pmremTexture(env.texture, reflect(v.negate(), vec3(0, 1, 0)), float(0.06)).rgb.mul(0.05);
+    return vec4(t.rgb.mul(level.mul(glow).mul(1.7).add(0.1)).mul(k).add(shine), texture(map, uv()).a);
+  })();
+  return m;
+}
 /** Œil du kraken : verre lumineux fendu, qui suit la bille. */
 export function eyeMaterial(anger, calm = [0.25, 2.1, 1.2], cross = [3.2, 0.35, 0.08]) {
   const m = new THREE.MeshBasicNodeMaterial();

@@ -90,9 +90,11 @@ class Passage {
       low.wear();
       low.playfield.material = near ? low.glossy : low.matte;
       for (const o of low.room.children) if (o.userData.ceiling) o.visible = false;
+      low.pane.visible = false;
       renderer.setRenderTarget(image);
       renderer.render(low.scene, eye);
       renderer.setRenderTarget(null);
+      low.pane.visible = true;
       for (const o of low.room.children) if (o.userData.ceiling) o.visible = true;
     }
     portal.map.value = image.texture;
@@ -104,6 +106,7 @@ class Passage {
     top.wear();
     top.playfield.material = veiled ? top.matte : top.glossy;
     veil.mesh.visible = veiled;
+    top.pane.visible = !veiled;
     veil.map.value = this.full.texture;
     veil.aspect.value = aspect;
     veil.center.value.set(x + w / 2, y + h / 2);
@@ -111,6 +114,7 @@ class Passage {
     Object.assign(scenePass, { scene: top.scene, camera: this.over });
     post.render();
     veil.mesh.visible = false;
+    top.pane.visible = true;
   }
   /** Sa fenêtre noircit, et ne tient plus l'image commune, où l'on va dessiner. */
   dark() { this.drawn = false; this.top.moving.portal.map.value = this.small.texture; this.top.moving.portal.gain.value = 0; }

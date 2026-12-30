@@ -31,7 +31,7 @@ export const RULES = {
 
 /** Dans la descente (`nested`) : deux de ces quatre missions, puis le kraken. */
 const ACT = {
-  need: 5, full: 16, guard: 9, main: MAIN, choices: ['machoire', 'cabine', 'abime'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE HUBLOT', scene: 'plongee',
+  dare: 'cabine', need: 5, full: 16, guard: 9, main: MAIN, choices: ['machoire', 'cabine', 'abime'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE HUBLOT', scene: 'plongee',
   arrows: { kraken: ['tentacule', 'gueule'] },
   missions: [
     { name: 'TEMPÊTE EN VUE', scene: 'tempete', steps: [
@@ -46,7 +46,7 @@ const ACT = {
   boss: { name: 'LE KRAKEN', scene: 'kraken', steps: [
     { shots: ['tentacule'], need: 3, do: 'guard', text: 'FRAPPEZ SES TENTACULES' }, { shots: ['gueule'], own: true, do: 'gape', text: 'SA GUEULE EST OUVERTE' },
     { shots: ['machoire', 'abime', 'orbite-g', 'orbite-d', 'tentacule'], need: 6, do: 'wake', text: 'IL ENRAGE : JACKPOTS' }, { shots: ['gueule'], own: true, do: 'gape', text: 'ACHEVEZ-LE : LA GUEULE !' }] },
-  twists: { proies: ['LES CRABES', 'TOUCHEZ-EN TROIS'], tempete: ['TEMPÊTE !', 'DEUX GRANDS TIRS MALGRÉ LE ROULIS'], griffe: ['UN TENTACULE VOUS GUETTE', 'ARRACHEZ-LUI LA BILLE'] },
+  twists: { proies: ['LES CRABES', 'TOUCHEZ-EN TROIS'], tempete: ['TEMPÊTE !', 'DEUX GRANDS TIRS MALGRÉ LE ROULIS'], griffe: ['UN TENTACULE VOUS GUETTE', 'ARRACHEZ-LUI LA BILLE'], colosse: ['LE SCAPHANDRIER', 'FRAPPEZ-LE TROIS FOIS'] },
 };
 
 export class Game extends ByMissions(Base, ACT) {

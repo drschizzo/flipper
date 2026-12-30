@@ -4,6 +4,7 @@ import { advance, TICK } from './clock.js';
 import { AXIS, LANE } from './cabinet.js';
 import { Boon } from './bonus.js';
 import { money } from './game.js';
+import { LESSONS, lessonFor } from './lessons.js';
 
 export const DIVE = 2.4, AGAIN = 1.7, RISE = 2.6; // (s) première plongée, suivantes, remontée
 const BALLS = 3, PITCH = 6.5, STEEPER = 0.5, STEEPEST = 8; // (°) pente du plateau, ce qu'un tour y ajoute, et la limite
@@ -26,7 +27,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 export class Descent {
   /** `loop` : la dernière table s'ouvre sur la première. `tour` : pour essayer, chaque partie commence en tombant dans ce tour. */
   constructor(games, loop = false, tour = 1) {
-    Object.assign(this, { games, loop, tour: loop && tour >= 2 ? Math.min(9, Math.floor(tour)) : 1, land: LANDING, level: 0, lap: 0, state: 'jeu', t: 0, span: 1, ball: null, dives: 0, hurry: 1, wait: 0, deepest: 0, crowd: 0 });
+    Object.assign(this, { games, loop, tour: loop && tour >= 2 ? Math.min(9, Math.floor(tour)) : 1, land: LANDING, level: 0, lap: 0, state: 'jeu', t: 0, span: 1, ball: null, dives: 0, hurry: 1, wait: 0, deepest: 0, crowd: 0, career: null, entries: [], bilan: null, stage: null });
     games.slice(0, loop ? undefined : -1).forEach((g) => (g.nested = true)); // sans la boucle, la dernière n'a pas de fenêtre
   }
   get game() { return this.games[this.level]; }
@@ -37,6 +38,8 @@ export class Descent {
   get depth() { return this.lap * this.games.length + this.level; }
   get well() { return this.game.table.well; }
   start() {
+    if (this.bilan) return this.answer('d');
+    if (this.stage && this.state === 'jeu') return this.climb(); // de l'entraînement, on repart en carrière quand on veut
     if (this.state !== 'jeu' || !this.game.over) return;
     this.wait = 0;
     this.again();
@@ -61,12 +64,74 @@ export class Descent {
   /** Tout en haut, une partie neuve. */
   again() {
     if (this.tour > 1) return this.skip();
-    Object.assign(this, { level: 0, lap: 0, state: 'jeu', hurry: 1 });
+    Object.assign(this, { level: 0, lap: 0, state: 'jeu', hurry: 1, bilan: null, stage: null });
     const [g] = this.games;
     Object.assign(g, { boon: null, lap: 0 });
     g.world.setSlope(g.table.slope ?? PITCH);
     this.dusk();
     g.start();
+  }
+  id(level = this.level) { return this.entries[level]?.id; }
+  /** Entraînement : la leçon `i` de la table `level`, tout de suite, sans repasser par le haut. */
+  train(level, i) {
+    const g = this.games[level], id = this.id(level), lesson = LESSONS[id][i];
+    for (const o of this.games) if (o !== g) o.over = true;
+    Object.assign(this, { level, lap: 0, state: 'jeu', hurry: 1, bilan: null, stage: { level, i, best: g.best } });
+    Object.assign(g, { boon: null, lap: 0, revenge: null });
+    g.world.setSlope(g.table.slope ?? PITCH);
+    this.dusk();
+    g.start();
+    g.teach(lesson, i, this.career?.of(id).mission ?? null);
+    g.drop = () => { const l = landing(Math.round(g.now * 200)), b = g.world.addBall(l.x, l.y, l.z); b.vx = l.vx; b.vy = l.vy; g.saveUntil = Math.max(Number.isFinite(g.saveUntil) ? g.saveUntil : 0, g.now + 6); };
+    Object.assign(g, { queue: [], skill: null });
+    g.sounds.length = 0;
+    g.drop();
+    g.say(g.lesson.name, `LEÇON ${i + 1} SUR 5`, 3, null);
+  }
+  /** Leçon suivante, sans attendre d'avoir réussi celle-ci. */
+  skipLesson() { if (this.stage && this.state === 'jeu') this.train(this.stage.level, (this.stage.i + 1) % LESSONS[this.id(this.stage.level)].length); }
+  /** Ce qu'on affiche une fois la partie perdue, ou la leçon finie : à chaque batteur sa réponse. */
+  reckon(won = false) {
+    const g = this.game, id = this.id(), { career, stage } = this, again = { label: 'REPARTIR', go: 'haut' };
+    const done = career.lessons(id), next = (i) => ({ label: `${done[i] ? 'REFAIRE' : 'LEÇON'} ${i + 1} : ${this.lessonName(id, i)}`, go: i });
+    if (stage) {
+      g.best = stage.best; // l'entraînement n'entre pas au tableau des records
+      const to = won ? career.nextLesson(id, stage.i + 1) : stage.i;
+      this.bilan = { at: 0, tag: `Entraînement · ${this.entries[this.level].title}`, title: won ? 'Leçon acquise' : 'L’épreuve vous résiste', name: g.lesson.name, lines: [`Leçons acquises : ${done.filter(Boolean).length} sur 5`, ...(won && g.lesson.boss ? ['Table scellée : un raccourci vers le gardien vous attend en carrière.'] : !won ? [g.lesson.tip] : [])], left: next(to < 0 ? stage.i : to), right: { ...again, label: 'REPARTIR EN CARRIÈRE' } };
+      return;
+    }
+    const r = g.report, i = r?.phase === 2 && done.slice(0, 4).every(Boolean) ? 4 : lessonFor(id, r?.shot, done);
+    career.lose(id, r && r.phase < 2 ? r.mission : -1);
+    const lines = [];
+    if (r) lines.push(`Il manquait : ${r.text.toLowerCase()}${r.need > 1 ? ` (${r.done} sur ${r.need})` : ''}`);
+    if (r?.label && r.tries >= 3) lines.push(`${r.label} : ${r.tries} essais${r.short ? `, ${r.short} trop court${r.short > 1 ? 's' : ''}` : ''}`);
+    if (g.seen?.ways) lines.push(`Billes perdues : ${g.seen.ways}`);
+    if (r && r.phase < 2) lines.push('Cette mission reviendra à votre prochain passage : prenez votre revanche.');
+    this.bilan = { at: 0, tag: `Étage ${this.depth + 1} · ${money(g.score)} points`, title: `${this.entries[this.level].title} vous garde`, name: r?.name ?? '', lines, left: { label: `S’ENTRAÎNER : ${this.lessonName(id, i)}`, go: i }, right: again };
+  }
+  lessonName(id, i) { const l = LESSONS[id][i], act = this.games[this.level].hatch; return l.boss ? 'L’ÉPREUVE' : l.name ?? act.missions[this.career.of(id).mission ?? l.mission].name; }
+  /** `side` : 'g' ou 'd', le batteur pressé. */
+  answer(side) {
+    const b = this.bilan;
+    if (!b || b.at < 1) return false;
+    this.bilan = null;
+    const { go } = side === 'g' ? b.left : b.right;
+    if (go !== 'haut') this.train(this.level, go);
+    else this.climb();
+    return true;
+  }
+  /** On remonte tout en haut, puis une carrière neuve commence. */
+  climb() {
+    const g = this.game;
+    g.over = true;
+    this.stage = null;
+    this.state = 'monte';
+    this.t = 0;
+    this.span = Math.min(4, RISE * (1 + 0.25 * (this.depth - 1)));
+    this.from = this.level + (this.lap ? this.games.length : 0); // de plus bas encore, un tour suffit à l'image
+    this.hurry = 1;
+    this.last = g.score;
+    if (!g.message || g.message.until < g.now + this.span) g.say('ON REMONTE', money(g.score), this.span + 0.5);
   }
   /** Vitesse du temps : 1, ou moins quand un bonus le ralentit. */
   get rate() { return this.state === 'jeu' && this.depth ? this.game.boon?.rate ?? 1 : 1; }
@@ -107,6 +172,7 @@ export class Descent {
     from.world.removeBall(b);
     w.open = false;
     const { score } = from;
+    if (this.level) this.career?.seal(this.id()); // son gardien est battu
     from.over = true;
     from.queue = [];
     Object.assign(to, { boon: null, lap: this.lap + (wrap ? 1 : 0) });
@@ -114,6 +180,7 @@ export class Descent {
     to.start();
     const ids = [...(from.boon?.ids ?? []), from.chosen].filter(Boolean), boon = (to.boon = ids.length ? new Boon(ids, to) : null);
     this.ball.tint = boon?.tint;
+    if (this.career && to.teach) Object.assign(to, { revenge: this.career.revenge(this.id(this.under)), sealed: this.career.sealed(this.id(this.under)) });
     // Trois billes par acte ; la première est protégée de moins en moins longtemps.
     Object.assign(to, { queue: [], score: score + (wrap ? LOOP : 0), saveUntil: to.now + this.span + Math.max(5, 14 - 2 * depth), skill: null });
     to.sounds.length = 0;
@@ -151,14 +218,16 @@ export class Descent {
     const { game: g, depth } = this;
     if (this.state === 'jeu') {
       if (depth) g.boon?.tick(dt);
+      if (this.stage && g.learnt && !g.over && g.now > g.burst + 1.2) {
+        this.career?.learn(this.id(), this.stage.i);
+        if (g.lesson.boss) this.career?.seal(this.id());
+        g.over = true;
+        if (this.career) return this.reckon(true);
+      }
       if (depth && g.over) {
-        this.state = 'monte';
-        this.t = 0;
-        this.span = Math.min(4, RISE * (1 + 0.25 * (depth - 1)));
-        this.from = this.level + (this.lap ? this.games.length : 0); // de plus bas encore, un tour suffit à l'image
-        this.hurry = 1;
-        this.last = g.score;
-        if (!g.message || g.message.until < g.now + this.span) g.say('ON REMONTE', money(g.score), this.span + 0.5);
+        if (!this.career || !g.teach) return this.climb();
+        if (!this.bilan) this.reckon();
+        this.bilan.at += dt;
       } else if (!depth && g.over && g.ball >= BALLS && !g.queue.length) {
         // Perdu dès la première table : la partie suivante repart d'elle-même.
         if ((this.wait += dt) > 2.4) (this.wait = 0), this.again();
@@ -179,6 +248,7 @@ export class Descent {
       this.state = 'jeu';
       if (!this.level) this.lap++;
       this.dusk();
+      if (this.career?.reach(this.id())) low.after(2.2, () => { low.say('TABLE DÉBLOQUÉE', 'JOUEZ-LA QUAND VOUS VOULEZ', 3.2, 'jackpot'); low.sound('fanfare', 0); });
       low.boon?.arrive(land);
       if (!this.level) {
         low.after(2.4, () => low.say(`TOUR ${this.lap + 1}`, this.game.night ? 'LA NUIT TOMBE, LA PENTE MONTE' : 'LE JOUR SE LÈVE, LA PENTE MONTE', 3.5, 'chute'));

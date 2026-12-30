@@ -5,6 +5,8 @@ import { Plan } from '../../kit/plan.js';
 import { well } from '../../kit/hatch.js';
 
 export const WHEEL = { x: X(-0.068), y: 0.802, z: 0.152, radius: 0.09 };
+/** Le trou de la roue, en avant de ses nacelles : visible, et ouvert aux tirs des deux batteurs. */
+export const BOARD = { x: X(-0.068), y: 0.762, r: 0.0205 };
 export const ZORA = { x: X(-0.011), y: 0.672, r: 0.0195 };
 export const TOWER = { x: X(0.135), y: 0.955, r: 0.042, turns: 1.75, top: 0.132, pitch: 0.047 };
 export const CAPTIVE = { x: X(0.1935), y: 0.642, back: 0.742 };
@@ -48,7 +50,7 @@ export function build() {
   p.wall([X(0.022), 0.9], [X(0.022), 1.163]);
   // Couloir de la grande roue, garni au fond.
   p.wall([X(-0.039), 0.7], [X(-0.039), 0.826]);
-  p.wall([X(-0.097), 0.826], [X(-0.039), 0.826], { kind: 'felt' });
+  p.wall([X(-0.097), 0.79], [X(-0.039), 0.79], { kind: 'felt' });
   // Roulotte de Madame Zora, puis comptoir du tir.
   p.wall([X(-0.039), 0.7], [X(0.016), 0.7], { kind: 'felt' });
   p.wall([X(0.016), 0.665], [X(0.016), 0.745]);
@@ -71,8 +73,8 @@ export function build() {
   for (const d of ducks) (d.owner = booth), p.add(d);
 
   // Grande roue : elle tourne toujours ; le trou est juste sous ses nacelles.
-  p.makeHole({ name: 'roue', x: WHEEL.x, y: WHEEL.y, r: 0.0205, out: [0, -1.4] });
-  p.makeHole({ name: 'zora', ...ZORA, out: [0.02, -1.3] });
+  p.makeHole({ name: 'roue', ...BOARD, out: [0.04, -1.25] });
+  p.makeHole({ name: 'zora', ...ZORA, out: [0.19, -1.39] });
   const wheel = new Wheel({ name: 'grande-roue', ...WHEEL, cabins: 8, speed: 0.95, drop: Math.PI, out: [0.03, 0.45, 0] });
   p.device((dt) => wheel.turn(dt));
 

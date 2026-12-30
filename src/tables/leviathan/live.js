@@ -46,7 +46,7 @@ const NIGHT = [['captif', AXIS - 0.1935, 0.66, 0, 0.018], ['tourniquet', 0.034, 
 export const live = (stage) => {
   const o = new Beasts(stage), heat = uniform(0), [map, ember] = seal();
   const open = hatchway(stage, SEAL, { need: 5, hub: 0.015, mats: [stage.mat('#fff', { rough: 0.55, deep: true, map, glow: texture(ember, uv()).rgb.mul(heat) })], rim: stage.mat([0.9, 0.55, 0.17], { metal: true, rough: 0.25, deep: true }) });
-  const light = markers(stage, [...FANALS, ...NIGHT, ...[['tentacule', AXIS, 0.68, 0, 0.03], ['gueule', AXIS, 0.72, 0, 0.012], ['perle', AXIS, 0.52, 0, -0.07]]]), choose = signs(stage, [[RAMPS.machoire[0][0] - 0.024, 0.66, 0.112], [AXIS - 0.02, 0.7, 0.135], [RAMPS.abime[0][0] + 0.004, 0.66, 0.112]], 0.86);
+  const light = markers(stage, [...FANALS, ...NIGHT, ...[['tentacule', AXIS, 0.68, 0, 0.03], ['gueule', AXIS, 0.72, 0, 0.012], ['perle', AXIS, 0.52, 0, -0.07]]]), choose = signs(stage, [[RAMPS.machoire[0][0], 0.607], [CABIN.x, 0.607], [RAMPS.abime[0][0], 0.607]]);
   return (game, dt) => {
     o.update(game, dt);
     open(game, dt);

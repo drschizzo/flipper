@@ -38,6 +38,7 @@ export class Ball {
   }
 }
 
+const HOOD = 260; // (1/s) freinage dans la hotte d'un trou : 3 m/s s'éteignent en un peu plus d'un centimètre
 export class World {
   constructor(table) {
     Object.assign(this, { table, width: table.width, height: table.height, time: 0, balls: [], events: [], nextId: 1 });
@@ -266,6 +267,14 @@ export class World {
       for (const h of this.holes) {
         if (!h.open) continue;
         const dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy);
+        // La hotte : une tôle courbe derrière et au-dessus du trou. Une bille lancée à pleine vitesse s'y casse le nez et
+        // retombe dedans, au lieu de sauter le trou et de rebondir sur le fond.
+        if (h.hood && b.z < 0.03 && dy > -0.55 * h.r && dy < h.r + 0.016 && Math.abs(dx) < h.r + 0.008) {
+          const slow = Math.exp(-HOOD * DT), pull = 9 * DT;
+          b.vx = b.vx * slow - (dx / h.r) * pull;
+          b.vy = b.vy * slow - (dy / h.r) * pull;
+          b.wx *= slow; b.wy *= slow;
+        }
         if (d >= h.r) continue;
         if (b.z < -0.016) {
           b.held = h;

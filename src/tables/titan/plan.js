@@ -7,7 +7,7 @@ import { well } from '../../kit/hatch.js';
 
 /** La planète du médaillon : dans la descente, elle s'ouvre… sur le Comptoir. */
 export const ORB = { x: AXIS, y: 0.415, r: 0.0505 };
-export const PAD = { x: X(-0.052), y: 0.775, r: 0.0205 };
+export const PAD = { x: X(-0.052), y: 0.752, r: 0.0205 };
 export const WELL = { x: X(0.105), y: 0.95, z: 0.09, r0: 0.0185, r1: 0.061, depth: 0.05, rim: 0.034, notch: { angle: -0.78, half: 0.62, rim: 0.013 } };
 export const CAPTIVE = { x: X(0.1935), y: 0.642, back: 0.742 };
 export const BUMPERS = [[X(-0.155), 0.792], [X(-0.19), 0.88], [X(-0.118), 0.88]];
@@ -35,7 +35,7 @@ export function build() {
   p.bank('titan', [X(-0.215), 0.664], [X(-0.092), 0.702], 5);
   // Pas de tir.
   p.wall([X(-0.02), 0.7], [X(-0.02), 0.812]);
-  p.wall([X(-0.085), 0.808], [X(-0.02), 0.808], { kind: 'felt' });
+  p.wall([X(-0.085), 0.781], [X(-0.02), 0.781], { kind: 'felt' });
   p.makeHole({ name: 'fusee', ...PAD, out: [0, 0], exit: { z: LAUNCH.z, at: LAUNCH.at, v: [-0.42, 0.13, 0] } });
   // Entre les rampes : une cible et un couloir.
   p.target('signal', [X(-0.0145), 0.652], [X(0.0025), 0.65]);

@@ -100,6 +100,7 @@ test('expédition ratée : le temps passe, on peut recommencer', () => {
 
 test('trois billes amarrées pour de vrai, puis la plongée', () => {
   const t = setup(), { game, table } = t;
+  game.roused = -99; // sans attraction : la griffe pourrait saisir la bille en route
   for (let n = 1; n <= 3; n++) {
     for (let k = 0; k < 12 && !game.lockLit; k++) t.shoot(k % 2 ? 'machoire' : 'abime');
     assert.equal(table.ramps.abime.route, 1);

@@ -26,7 +26,7 @@ export const RULES = {
 
 /** Dans la descente (`nested`) : deux de ces quatre missions, puis l'idole. */
 const ACT = {
-  need: 4, full: 13, guard: 9, main: MAIN, choices: ['liane', 'temple', 'volcan'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE SOLEIL', scene: 'eclipse',
+  dare: 'temple', need: 4, full: 13, guard: 9, main: MAIN, choices: ['liane', 'temple', 'volcan'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE SOLEIL', scene: 'eclipse',
   arrows: { eclipse: ['lune', 'soleil'], temple: ['porte'] },
   missions: [
     { name: 'LE FEU SACRÉ', scene: 'feu', steps: [
@@ -34,14 +34,14 @@ const ACT = {
     { name: 'LES MASQUES MAUDITS', scene: 'masques', steps: [
       { shots: ['masque'], need: 3, text: 'ABATTEZ LES TROIS MASQUES' }, { shots: ['temple'], text: 'L’IDOLE VEUT UNE BILLE' }, { shots: ['masque'], need: 2, text: 'DEUX MASQUES, AVEC LE SERPENT' }, { shots: ['liane'], text: 'FUYEZ PAR LES LIANES' }] },
     { name: 'L’ÉCLIPSE', scene: 'eclipse', steps: [
-      { shots: ['lune', 'soleil'], text: 'TOUCHEZ LA LUNE ET LE SOLEIL' }, { shots: ['liane', 'volcan'], twist: 'tempete', text: 'LA TERRE TREMBLE : LES RAMPES' }, { shots: ['captif'], text: 'FAITES CÉDER LE ROCHER' }] },
+      { shots: ['lune', 'soleil'], text: 'TOUCHEZ LA LUNE ET LE SOLEIL' }, { shots: ['liane', 'volcan'], need: 1, twist: 'tempete', text: 'LA TERRE TREMBLE : UNE RAMPE' }, { shots: ['captif'], text: 'FAITES CÉDER LE ROCHER' }] },
     { name: 'LES SCARABÉES', scene: 'jungle', steps: [
       { shots: ['passe'], text: 'LE COULOIR DES TAMBOURS' }, { shots: ['proie'], need: 5, twist: 'proies', text: 'ÉCRASEZ LES SCARABÉES' }, { shots: ['liane', 'volcan'], text: 'BRÛLEZ LE NID : LES RAMPES' }] },
   ],
   boss: { name: 'L’IDOLE', scene: 'masques', steps: [
     { shots: ['porte'], need: 3, do: 'guard', text: 'ABATTEZ LE PONT DE PIERRE' }, { shots: ['temple'], text: 'ENTREZ DANS LE TEMPLE' }, { shots: ['volcan', 'liane'], need: 1, own: true, do: 'wake', text: 'UNE RAMPE : NOURRISSEZ LE VOLCAN' },
     { shots: ['liane', 'volcan', 'orbite-g', 'orbite-d'], need: 5, do: 'erupt', text: 'ÉRUPTION : JACKPOTS' }, { shots: ['temple'], own: true, text: 'PRENEZ L’IDOLE D’OR !' }] },
-  twists: { proies: ['LES SCARABÉES', 'TOUCHEZ-EN TROIS'], tempete: ['TREMBLEMENT DE TERRE', 'DEUX GRANDS TIRS SANS TOMBER'], canon: ['LA CATAPULTE', 'ENTREZ DANS LA CATAPULTE'] },
+  twists: { proies: ['LES SCARABÉES', 'TOUCHEZ-EN TROIS'], tempete: ['TREMBLEMENT DE TERRE', 'DEUX GRANDS TIRS SANS TOMBER'], canon: ['LA CATAPULTE', 'ENTREZ DANS LA CATAPULTE'], colosse: ['LE GARDIEN DE PIERRE', 'FRAPPEZ-LE TROIS FOIS'] },
 };
 
 export class Game extends ByMissions(Base, ACT) {

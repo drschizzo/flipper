@@ -3,11 +3,12 @@ import { Mover, Wall } from './shapes.js';
 
 /**
  * Trou du plateau. La bille y tombe, attend au fond, puis un doigt la relève et la chasse (`out` : vitesse de sortie).
+ * `hood` : une hotte y rabat les tirs trop rapides ; `clear` : attend que la voie soit libre avant de rendre la bille.
  * `send` l'envoie par un conduit vers un autre trou, ou à l'étage inférieur.
  */
 export class Hole {
-  constructor({ name, x, y, r = 0.0195, out = [0, -1], open = true, deep = false, z = 0, exit = null }) {
-    Object.assign(this, { name, x, y, r, out, open, deep, z, exit, balls: [], fire: 0 });
+  constructor({ name, x, y, r = 0.0195, out = [0, -1], open = true, deep = false, z = 0, exit = null, hood = true, clear = null }) {
+    Object.assign(this, { name, x, y, r, out, open, deep, z, exit, hood, clear, balls: [], fire: 0 });
   }
   catch(b, world) {
     b.vx = b.vy = b.vz = b.wx = b.wy = b.wz = 0;
@@ -43,6 +44,7 @@ export class Hole {
     } else if (b.phase === 'wait' && b.clock <= 0) {
       // Une seule bille à la fois devant la sortie.
       if (world.balls.some((o) => o !== b && !o.held && o.deep === this.deep && o.z < this.z + 0.04 && Math.hypot(o.x - this.x, o.y - this.y) < 0.034)) return void (b.clock = 0.2);
+      if (this.clear && !this.clear()) return;
       b.phase = 'lift';
       this.fire = 1;
       world.emit('kick', { name: this.name, x: this.x, y: this.y, strength: 1 });

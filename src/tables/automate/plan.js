@@ -76,7 +76,7 @@ export function build() {
 
   p.track('escalier', RAMPS.escalier, { half: 0.0245, wireFrom: 1 });
   p.track('chaine', RAMPS.chaine, { half: 0.0245, wireFrom: 0.27 });
-  p.makeHole({ name: 'coeur', ...HEART, out: [-0.1, -1.35] });
+  p.makeHole({ name: 'coeur', ...HEART, out: [-0.55, -1.12], clear: () => bob.gain < 0.5 || (Math.sin(bob.phase) > 0.6 && Math.cos(bob.phase) > 0) });
   p.spinner('tourniquet', 0.034, 0.79);
   p.sensor('orbite-g', 0.034, 0.86, 0.02, 0.008);
   p.sensor('orbite-d', 0.5265, 0.86, 0.02, 0.008);

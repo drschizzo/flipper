@@ -41,7 +41,7 @@ export class Game extends Hatched(Base, HATCH) {
   get quest() {
     if (!this.nested || this.over) return null;
     const what = this.night ? 'TOUCHEZ LES TROIS BOUÉES' : 'TOUCHEZ LES TROIS CIBLES', done = BLADES - this.left;
-    return { act: 'POUR COMMENCER', title: this.open ? 'LA FENÊTRE EST OUVERTE' : this.offer ? 'CHOISISSEZ UN BONUS' : 'LE COMPTOIR', charge: null, steps: this.open || this.offer ? [] : [{ text: what, need: BLADES, done, now: true }], hint: this.open ? 'Laissez-vous tomber dans la fenêtre' : this.offer ? 'Visez l’une des trois cartes' : null };
+    return { act: 'POUR COMMENCER', title: this.open ? 'LA FENÊTRE EST OUVERTE' : this.offer ? 'CHOISISSEZ UN BONUS' : 'LE COMPTOIR', charge: null, steps: this.open || this.offer ? [] : [{ text: what, need: BLADES, done, now: true }], hint: this.open ? 'Laissez-vous tomber dans la fenêtre' : this.offer ? 'Visez l’une des trois cibles' : null };
   }
   mood(now) { return this.open ? 1 + 0.35 * Math.sin(now * 8) : 0.9 + 0.1 * Math.sin(now * 1.3); }
 }

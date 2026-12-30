@@ -26,7 +26,7 @@ const POCKET = { x0: 0.06, x1: 0.193, y0: 0.692, y1: 0.93 };
 
 /** Dans la descente (`nested`) : deux de ces quatre missions, puis le trou noir, et la boucle est bouclée. */
 const ACT = {
-  need: 6, full: 32, guard: 6, main: MAIN, choices: ['fusee', 'saturne', 'trou'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LA PLANÈTE', scene: 'orbite',
+  dare: 'trou', need: 6, full: 32, guard: 6, main: MAIN, choices: ['fusee', 'saturne', 'trou'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LA PLANÈTE', scene: 'orbite',
   missions: [
     { name: 'PREMIER CONTACT', scene: 'robot', steps: [
       { shots: ['radio'], need: 3, text: 'ÉCOUTEZ LA RADIO' }, { shots: ['signal'], text: 'RÉPONDEZ AU SIGNAL' }, { shots: ['proie'], need: 5, twist: 'proies', text: 'REPOUSSEZ LES SOUCOUPES' }, { shots: ['fusee'], text: 'RETOUR À LA FUSÉE' }] },
@@ -40,7 +40,7 @@ const ACT = {
   boss: { name: 'LE TROU NOIR', scene: 'trou', steps: [
     { shots: ['titan'], need: 3, text: 'TROIS LETTRES LE RÉVEILLENT' }, { shots: ['fusee'], text: 'ARMEZ LA FUSÉE' }, { shots: ['trou'], own: true, do: 'wake', text: 'NOURRISSEZ-LE D’UNE BILLE' },
     { shots: ['saturne', 'fusee', 'orbite-g', 'orbite-d'], need: 6, text: 'HORIZON FRANCHI : JACKPOTS' }, { shots: ['trou'], own: true, text: 'REFERMEZ LE TROU NOIR !' }] },
-  twists: { proies: ['LES SOUCOUPES', 'TOUCHEZ-EN TROIS'], apesanteur: ['APESANTEUR', 'DEUX GRANDS TIRS EN FLOTTANT'], miroirs: ['TROUS DE VER', 'TRAVERSEZ-EN DEUX'], griffe: ['RAYON TRACTEUR', 'ARRACHEZ-LUI LA BILLE'] },
+  twists: { proies: ['LES SOUCOUPES', 'TOUCHEZ-EN TROIS'], apesanteur: ['APESANTEUR', 'DEUX GRANDS TIRS EN FLOTTANT'], miroirs: ['TROUS DE VER', 'TRAVERSEZ-EN DEUX'], griffe: ['RAYON TRACTEUR', 'ARRACHEZ-LUI LA BILLE'], colosse: ['LE ROBOT FOU', 'FRAPPEZ-LE TROIS FOIS'] },
 };
 
 export class Game extends ByMissions(Base, ACT) {
@@ -130,7 +130,7 @@ export class Game extends ByMissions(Base, ACT) {
     this.bankAt = this.now + 14;
     this.flash.set('titan', this.now + 2);
     this.add(500000);
-    if (this.nested) this.bankAt = this.now + 4;
+    if (this.nested) this.bankAt = this.now + 9;
     if (!this.nested && !this.lockLit && !this.multi) (this.lockLit = true), this.say('T-I-T-A-N', 'LE TROU NOIR EST OUVERT', 2.6, 'trou');
     else this.say('T-I-T-A-N', 'CHAMP D’ASTÉROÏDES OUVERT', 2.4, 'meteores');
     this.sound('ready');

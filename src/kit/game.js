@@ -355,6 +355,7 @@ export class Game {
       }
       world.removeBall(b);
       this.gone?.(b);
+      if (this.redo?.(lost)) continue;
       if (!this.tilted && this.saveUntil !== Infinity && (now < this.saveUntil || !lost || this.open)) { // fenêtre ouverte : la chute est acquise
         this.serve(true);
         if (lost) this.boon?.saved();
@@ -365,6 +366,7 @@ export class Game {
       const left = this.playing.length + this.queue.length;
       if (left === 1 && this.multi) this.calm();
       if (left) continue;
+      this.fell?.(b);
       this.sound('drain');
       const won = this.tilted ? 0 : this.bonus * 25000 * this.times;
       this.add(won);

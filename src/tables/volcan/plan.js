@@ -37,7 +37,7 @@ export function build() {
   const T = TEMPLE;
   for (const s of [-1, 1]) p.wall([T.x + s * T.half, T.front], [T.x + s * T.half, T.back]);
   p.wall([T.x - T.half, 0.812], [T.x + T.half, 0.812], { kind: 'felt' });
-  p.makeHole({ name: 'temple', x: T.x, y: T.y, r: T.r, out: [0.04, -1.45] });
+  p.makeHole({ name: 'temple', x: T.x, y: T.y, r: T.r, out: [-0.37, -0.76] });
   const door = p.target('porte', [T.x - T.half + 0.002, T.front], [T.x + T.half - 0.002, T.front]);
   p.targets.pop(); // dessiné par le thème : il bascule
   Object.assign(door, { moving: true, open: 0, wanted: 0 });

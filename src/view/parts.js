@@ -68,13 +68,13 @@ export function staticParts(theme) {
   return { parts: k.merged(), table };
 }
 
-/** Meuble : flancs, fond, façade ; joncs de laiton sur les flancs ; pavés de bois hors de l'arche. */
+/** Meuble : flancs, fond, façade ; joncs d'acier brossé sur les flancs ; pavés de bois hors de l'arche. */
 function cabinet(k) {
   k.add('cabinet', box(LEFT - 0.024, -0.05, -0.09, LEFT - 0.0005, BACK, 0.1), box(LANE.right + 0.0005, -0.05, -0.09, LANE.right + 0.024, BACK, 0.1));
   k.add('cabinet', box(LEFT - 0.024, -0.078, -0.09, LANE.right + 0.024, -0.045, 0.088));
   k.add('cabinet', box(LEFT - 0.024, BACK, -0.09, LANE.right + 0.024, BACK + 0.02, 0.3));
-  for (const x of [LEFT - 0.0125, LANE.right + 0.0125]) k.add('brass', sweep(flatFrames(line([x, -0.05], [x, BACK]), 0.1), [{ points: [[0.0135, -0.006], [0.0135, 0.002]] }, ring(0.0135, 14, [0, -0.0035], 0.42, Math.PI - 0.42), { points: [[-0.0135, 0.002], [-0.0135, -0.006]] }]));
-  k.add('brass', sweep(flatFrames(line([LEFT - 0.026, -0.0615], [LANE.right + 0.026, -0.0615]), 0.088), [{ points: [[0.019, -0.012], [0.019, 0.004]] }, ring(0.03, 16, [0, -0.0195], 0.89, Math.PI - 0.89), { points: [[-0.019, 0.004], [-0.019, -0.012]] }]));
+  for (const x of [LEFT - 0.0125, LANE.right + 0.0125]) k.add('steel', sweep(flatFrames(line([x, -0.05], [x, BACK]), 0.1), [{ points: [[0.0135, -0.006], [0.0135, 0.002]] }, ring(0.0135, 14, [0, -0.0035], 0.42, Math.PI - 0.42), { points: [[-0.0135, 0.002], [-0.0135, -0.006]] }]));
+  k.add('steel', sweep(flatFrames(line([LEFT - 0.026, -0.0615], [LANE.right + 0.026, -0.0615]), 0.088), [{ points: [[0.019, -0.012], [0.019, 0.004]] }, ring(0.03, 16, [0, -0.0195], 0.89, Math.PI - 0.89), { points: [[-0.019, 0.004], [-0.019, -0.012]] }]));
   for (const [a0, a1, cx] of [[Math.PI / 2, Math.PI, LEFT], [Math.PI / 2, 0, LANE.right]]) {
     const o = [...arc([ARCH.x, ARCH.y], ARCH.r + 0.0012, a0, a1), [cx, H], [ARCH.x, H]];
     k.add('walnut', plate(a1 > a0 ? o : o.reverse(), 0, 0.036, { bevel: 0.001 }));

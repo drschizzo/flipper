@@ -45,7 +45,7 @@ export function live(stage) {
   const sign = stage.lamp(letters, [1, 0.07, 0.04], undefined, 1).level;
 
   // Le choix : une plaque au-dessus de chaque cible.
-  const choose = signs(stage, [[0.078, 0.6, 0.078], [AXIS, 0.795, 0.078], [2 * AXIS - 0.078, 0.6, 0.078]]);
+  const choose = signs(stage, [[0.108, 0.585], [AXIS, 0.742], [2 * AXIS - 0.108, 0.585]]);
 
   return (game, dt) => {
     const now = stage.time;

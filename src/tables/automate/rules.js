@@ -26,7 +26,7 @@ export const RULES = {
 
 /** Dans la descente (`nested`) : deux de ces quatre missions, puis le balancier. */
 const ACT = {
-  need: 4, full: 10, guard: 12, main: MAIN, choices: ['escalier', 'coeur', 'chaine'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS L’HORLOGE', scene: 'horloge',
+  dare: 'coeur', need: 4, full: 10, guard: 12, main: MAIN, choices: ['escalier', 'coeur', 'chaine'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS L’HORLOGE', scene: 'horloge',
   missions: [
     { name: 'LE CARILLON', scene: 'cloches', steps: [
       { shots: ['escalier'], text: 'MONTEZ L’ESCALIER' }, { shots: ['cloche'], need: 2, text: 'FAITES SONNER LES CLOCHES', sub: 'AVEC LES BATTEURS DU HAUT' }, { shots: ['chaine'], text: 'REMONTEZ LA CHAÎNE' }] },
@@ -40,7 +40,7 @@ const ACT = {
   boss: { name: 'LE BALANCIER', scene: 'balancier', steps: [
     { shots: ['goupille'], need: 3, do: 'guard', text: 'BLOQUEZ-LE : TROIS GOUPILLES' }, { shots: ['coeur'], own: true, text: 'LA VOIE DU CŒUR EST LIBRE' },
     { shots: ['escalier', 'chaine', 'orbite-g', 'orbite-d'], need: 5, do: 'wake', text: 'MIDI SONNE : JACKPOTS' }, { shots: ['coeur'], own: true, do: 'halt', text: 'ARRÊTEZ LE CŒUR !' }] },
-  twists: { proies: ['LES SOURIS MÉCANIQUES', 'TOUCHEZ-EN TROIS'], canon: ['LE CANON DE MIDI', 'ENTREZ DANS LE CANON'], miroirs: ['LES TIROIRS SECRETS', 'TRAVERSEZ DEUX FOIS UN TIROIR'] },
+  twists: { proies: ['LES SOURIS MÉCANIQUES', 'TOUCHEZ-EN TROIS'], canon: ['LE CANON DE MIDI', 'ENTREZ DANS LE CANON'], miroirs: ['LES TIROIRS SECRETS', 'TRAVERSEZ DEUX FOIS UN TIROIR'], colosse: ['LE SOLDAT DE PLOMB', 'FRAPPEZ-LE TROIS FOIS'] },
 };
 
 export class Game extends ByMissions(Base, ACT) {

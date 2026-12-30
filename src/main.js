@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Fn, float, length, mix, pass, screenUV, smoothstep, uniform, vec3, vec4, acesFilmicToneMapping, renderOutput, screenCoordinate, fract, sin, dot, vec2 } from 'three/tsl';
+import { Fn, float, length, mix, pass, screenUV, smoothstep, uniform, vec3, vec4, agxToneMapping, renderOutput, screenCoordinate, fract, sin, dot, vec2 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { useBakery } from './view/bakery.js';
 import { DT } from './physics/world.js';
@@ -9,10 +9,12 @@ import { warm } from './view/warm.js';
 import { LANE } from './kit/cabinet.js';
 import { load } from './machine.js';
 import { Dive } from './view/dive.js';
+import { roomReady } from './view/room.js';
 import { Sound } from './audio.js';
 import { Dmd } from './dmd.js';
-import { Quest } from './quest.js';
-import { DESCENT, TABLES } from './tables/list.js';
+import { Bilan, Quest } from './quest.js';
+import { Career } from './career.js';
+import { DESCENT, OPENABLE, TABLES } from './tables/list.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -28,6 +30,7 @@ await renderer.init();
 renderer.toneMapping = THREE.NoToneMapping;
 useBakery(renderer);
 const programs = warm(renderer);
+await roomReady();
 
 const machines = [];
 for (const entry of entries) machines.push(await load(entry, renderer, fail));
@@ -36,11 +39,16 @@ try { for (const m of machines) m.game.best = Number(localStorage.getItem(RECORD
 const games = machines.map((m) => m.game);
 /** Ce qui mène la partie : la descente, ou une table toute seule. */
 const play = nested ? new Descent(games, true, Number(params.get('tour'))) : { level: 0, state: 'jeu', games, game: games[0], start: () => games[0].start(), press() {}, rate: 1, eased: () => 0, advance: (t, heard) => advance(games[0].world, games[0], t, heard) };
+if (nested && play.tour === 1) {
+  let store = null;
+  try { store = localStorage; } catch { /* sans mémoire, la carrière dure le temps de la page */ }
+  Object.assign(play, { career: new Career(OPENABLE, store), entries });
+}
 const dive = nested ? new Dive(renderer, machines, play) : null;
 let view = Number(params.get('vue') ?? 0);
 
 // ── Image finale
-const exposure = uniform(1.3);
+const exposure = uniform(1.75);
 const frameNo = uniform(0);
 const post = new THREE.RenderPipeline(renderer);
 const scenePass = pass(machines[0].scene, machines[0].camera, { samples: 4, type: THREE.HalfFloatType });
@@ -48,12 +56,18 @@ const color = scenePass.getTextureNode('output');
 const glow = bloom(color, 0.16, 0.55, 1.6);
 post.outputColorTransform = false;
 post.outputNode = Fn(() => {
-  const c = color.rgb.add(glow.rgb).toVar();
-  c.assign(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.16).max(0)); // la courbe de film délave : on le compense avant
-  const q = screenUV.sub(0.5);
-  c.mulAssign(mix(float(1), float(0.55), smoothstep(0.35, 0.85, length(q))));
-  const film = acesFilmicToneMapping(c, exposure);
-  const grain = fract(sin(dot(screenCoordinate.xy.add(frameNo), vec2(12.9898, 78.233))).mul(43758.5453)).sub(0.5).mul(0.006);
+  const q = screenUV.sub(0.5), far = length(q);
+  // Objectif : les couleurs se séparent à peine dans les coins, la lumière forte déborde un peu, et le verre voile les noirs.
+  const split = q.mul(far.mul(far)).mul(0.0032);
+  const c = vec3(color.sample(screenUV.add(split)).r, color.g, color.sample(screenUV.sub(split)).b).add(glow.rgb.mul(vec3(1.12, 0.95, 0.82))).toVar();
+  c.mulAssign(mix(float(1), float(0.6), smoothstep(0.35, 0.9, far)));
+  c.addAssign(vec3(0.0016, 0.0015, 0.0019));
+  // Pellicule : contraste d'un appareil photo, sans la saturation d'un dessin.
+  const film = agxToneMapping(c, exposure).toVar();
+  const l = dot(film, vec3(0.2126, 0.7152, 0.0722)).toVar();
+  film.assign(mix(vec3(l), film, 1.22));
+  film.assign(mix(film, film.mul(film).mul(vec3(3).sub(film.mul(2))), 0.6).max(0));
+  const grain = fract(sin(dot(screenCoordinate.xy.add(frameNo), vec2(12.9898, 78.233))).mul(43758.5453)).sub(0.5).mul(l.sqrt().oneMinus().mul(0.007).add(0.005));
   return renderOutput(vec4(film.add(grain), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
 })();
 void vec3;
@@ -89,6 +103,8 @@ function key(e, on) {
   on ? down.add(c) : down.delete(c);
   if (on) (sound.start(), play.press());
   const t = e.timeStamp;
+  // Le bilan attend une réponse : chaque batteur en est une.
+  if (play.bilan && on && (LEFT_KEYS.has(c) || RIGHT_KEYS.has(c))) return e.preventDefault(), push(t, () => play.answer(LEFT_KEYS.has(c) ? 'g' : 'd'));
   if (LEFT_KEYS.has(c)) push(t, flip(0, on));
   else if (RIGHT_KEYS.has(c)) push(t, flip(1, on));
   else if (c === 'Space' || c === 'ArrowDown') push(t, on ? hold : let_go);
@@ -98,6 +114,7 @@ function key(e, on) {
   else if (c === 'KeyJ') push(t, () => play.game.world.nudge(-1, 0.25));
   else if (c === 'ArrowUp') push(t, () => play.game.world.nudge(0, 1));
   else if (c === 'Escape') location.search = '';
+  else if (c === 'KeyT') push(t, () => play.skipLesson?.());
   else if (c === 'KeyC') view++;
   else if (c === 'KeyP') paused = !paused;
   else if (c === 'KeyN') sound.toggleMusic();
@@ -119,6 +136,7 @@ const fingers = new Map();
 $('view').addEventListener('pointerdown', (e) => {
   sound.start();
   play.press();
+  if (play.bilan) return e.pointerType === 'mouse' ? undefined : push(e.timeStamp, () => play.answer(e.clientX < innerWidth / 2 ? 'g' : 'd'));
   if (play.game.over) return push(e.timeStamp, () => play.start());
   if (e.pointerType === 'mouse') return;
   const lane = play.game.world.balls.some((b) => b.x > LANE.wall && b.y < 0.12) && e.clientX > innerWidth / 2 && e.clientY > innerHeight * 0.6;
@@ -135,7 +153,7 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => {
 
 // ── Boucle
 const dmds = machines.map((m) => new Dmd($('dmd'), m.theme));
-const quest = new Quest($('quest'), $('dmd'));
+const quest = new Quest($('quest'), $('dmd')), bilan = new Bilan($('bilan'), (side) => push(performance.now(), () => play.answer(side)));
 let shown = 0, framed = 1;
 const meter = { times: [], phys: 0, cpu: 0, n: 0, since: 0 };
 let last = 0;
@@ -162,7 +180,7 @@ function frame(now) {
     simulate(t0);
     for (const g of games) for (const s of g.sounds.splice(0)) {
       sound.game(s);
-      if (s.kind === 'over') try { for (const o of games) o.best = g.best; localStorage.setItem(RECORD, g.best); } catch { /* idem */ }
+      if (s.kind === 'over' && !play.stage) try { for (const o of games) o.best = g.best; localStorage.setItem(RECORD, g.best); } catch { /* idem */ }
     }
   } else at0.real = 0;
   const t1 = performance.now();
@@ -176,6 +194,7 @@ function frame(now) {
   if (floor !== framed) $('dmd').dataset.etage = Math.min(7, (framed = floor)); // un cadre de plus par étage
   dmds[shown].draw(game, now);
   quest.draw(game);
+  bilan.draw(play.bilan ?? null);
   frameNo.value = (frameNo.value + 7) % 997;
   if (dive) dive.draw(post, scenePass);
   else {
@@ -230,5 +249,8 @@ await rehearse(drawn);
   Object.assign(meter, { times: [], phys: 0, cpu: 0, n: 0, since: performance.now() });
   last = at0.real = 0;
 }
+// Entraînement choisi au salon : la première leçon qui reste.
+const school = play.career ? entries.findIndex((t) => t.id === params.get('stage')) : -1;
+if (school > 0 && play.career.open(entries[school].id)) play.train(school, Math.max(0, play.career.nextLesson(entries[school].id)));
 renderer.setAnimationLoop(frame);
 $('wait').classList.add('done');

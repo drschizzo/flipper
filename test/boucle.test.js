@@ -247,7 +247,7 @@ test('chaque surprise surgit, se touche et s’en va', () => {
     Object.assign(b, { x: 0.5745, y: 0.076, vx: 0, vy: 0 });
     g.conjure(kind);
     run(0.8);
-    const out = { proies: () => toys.prey.some((s) => s.on), canon: () => toys.gun.rise === 1, miroirs: () => toys.mirrors.rise === 1, griffe: () => toys.claw.rise === 1, tempete: () => toys.roll > 0.9, apesanteur: () => g.world.ease < 0.5 }[kind];
+    const out = { proies: () => toys.prey.some((s) => s.on), canon: () => toys.gun.rise === 1, miroirs: () => toys.mirrors.rise === 1, griffe: () => toys.claw.rise === 1, colosse: () => toys.colossus.on, tempete: () => toys.roll > 0.9, apesanteur: () => g.world.ease < 0.5 }[kind];
     assert.ok(out(), `${level} ${kind}`);
     g.dismiss();
     run(1);

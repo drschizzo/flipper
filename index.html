@@ -30,6 +30,16 @@
   #quest p { margin: 4px 0; color: #fff1cc; }
   #quest .twist { margin: 10px 0 2px; padding: 7px 10px; border-left: 3px solid #ff6a2c; background: #3a160a; color: #ffd9b8; font-size: 14px; line-height: 1.3; } #quest .twist strong { display: flex; justify-content: space-between; color: #ff9a5c; font-weight: normal; letter-spacing: .05em; }
   #quest .jauge { margin-top: 10px; font-size: 12px; color: #a8997a; } #quest .jauge i { display: block; height: 7px; margin-top: 4px; border: 1px solid #5c4a2c; border-radius: 4px; overflow: hidden; } #quest .jauge u { display: block; height: 100%; background: linear-gradient(90deg, #b3541e, #ffd24a); transition: width .2s; }
+  #quest small.foot { margin-top: 8px; letter-spacing: 0; }
+  #bilan { position: fixed; left: 50%; bottom: 7vh; width: min(620px, calc(100vw - 24px)); transform: translateX(-50%); padding: 22px 26px; border: 1px solid #7a5a2c; border-radius: 8px; background: linear-gradient(#1a100bf5, #0b0706f5); box-shadow: inset 0 0 0 3px #0b0706, inset 0 0 0 4px #4b3520, 0 30px 90px #000c; }
+  #bilan > small { color: #c08a4a; font-size: 14px; }
+  #bilan h2 { margin: 2px 0 6px; font-size: 32px; line-height: 1.15; font-weight: normal; color: #f3dfae; }
+  #bilan h3 { margin: 0 0 6px; font-size: 18px; font-weight: normal; color: #ffc21c; }
+  #bilan p { margin: 3px 0; color: #d8c8a4; font-size: 16px; }
+  #bilan .choix { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; opacity: .35; transition: opacity .25s; }
+  #bilan.pret .choix { opacity: 1; }
+  #bilan button { padding: 12px 14px; border: 1px solid #b3541e; border-radius: 6px; background: #4a170c; color: #fff1cc; font: inherit; font-size: 17px; line-height: 1.25; text-align: left; cursor: pointer; }
+  #bilan button:hover { border-color: #ffc21c; } #bilan button small { display: block; color: #e0a870; font-size: 13px; }
   #keys { position: fixed; left: 12px; bottom: 12px; padding: 6px 14px; border: 1px solid #4b3520; border-radius: 6px; background: #0b0706e6; color: #a8997a; font-size: 14px; }
   #keys b { color: #e9d9b4; font-weight: normal; border: 1px solid #5c4a2c; border-radius: 4px; padding: 0 6px; }
   #keys p { margin: 6px 0; }
@@ -43,6 +53,11 @@
   #menu a { display: block; height: 100%; color: inherit; text-decoration: none; background: #120b08; border: 1px solid #4b3520; border-radius: 8px; overflow: hidden; transition: transform .18s, border-color .18s, box-shadow .18s; }
   #menu a:hover, #menu a:focus-visible { transform: translateY(-6px); border-color: #e0a860; box-shadow: 0 18px 50px rgba(255, 140, 50, .22); outline: none; }
   #menu img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: #0a0605; }
+  #menu li { display: flex; flex-direction: column; gap: 8px; }
+  #menu .carte { flex: 1; } #menu div.carte { padding: 0; background: #0b0807; border: 1px solid #2c2118; border-radius: 8px; overflow: hidden; }
+  #menu .close img { filter: grayscale(1) brightness(.28); } #menu .close h2 { color: #8f8064; } #menu .close small, #menu .close span { color: #85775c; }
+  #menu .vise .carte { border-color: #ffc21c; }
+  #menu a.stage { height: auto; padding: 10px 16px; font-size: 15px; color: #e9d9b4; }
   #menu #dive { height: auto; margin: 0 0 22px; padding: 22px 26px; border-color: #b3541e; background: linear-gradient(100deg, #5a1410, #24100a 60%, #1c1038); }
   #menu #dive h2 { font-size: 30px; }
   #menu #dive span { font-size: 17px; }
@@ -51,15 +66,16 @@
   #menu small { display: block; color: #c08a4a; margin-bottom: 8px; }
   #menu span { color: #b8a888; font-size: 14px; }
   [hidden] { display: none !important; }
-  body.quete #keys { display: none; } /* le Comptoir les a montrées */
+  body.bilan #keys, body.quete #keys { display: none; } /* le Comptoir les a montrées */
   @media (max-aspect-ratio: 11/10) { #keys, #quest { display: none; } #dmd { left: 50%; top: 10px; transform: translateX(-50%); } }
 </style>
 </head>
 <body>
-<main id="menu" hidden><h1>Le Salon des flippers</h1><p>Choisissez une machine, ou laissez-vous tomber.</p><ul></ul></main>
+<main id="menu" hidden><h1>Le Salon des flippers</h1><p>Tombez de table en table : chacune s’ouvre ici dès que vous l’avez atteinte.</p><ul></ul></main>
 <canvas id="view"></canvas>
 <div id="dmd" role="img" aria-label="Afficheur du score"><canvas></canvas><i></i></div>
 <div id="quest" hidden></div>
+<section id="bilan" aria-live="polite" hidden></section>
 <div id="keys">
   <p><b>Maj gauche</b> <b>Maj droite</b> ou <b>←</b> <b>→</b> batteurs</p>
   <p><b>Espace</b> tenir puis lâcher : lancer</p>

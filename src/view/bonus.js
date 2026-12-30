@@ -1,7 +1,9 @@
-// Les bonus à l'image : plaques émaillées du choix, médaille portée sur le tablier, ressort entre les batteurs.
+// Les bonus à l'image : fenêtres du choix, noyées dans le plateau, médaille portée sur le tablier, ressort entre les batteurs.
 import * as THREE from 'three/webgpu';
 import { AXIS } from '../kit/cabinet.js';
 import { BONUS, SPRING, named } from '../kit/bonus.js';
+import { uniform } from 'three/tsl';
+import { windowMaterial } from './materials.js';
 import { V, fuse, tube, slab } from './geo.js';
 
 const NIGHT = '#0d0a10', GOLD = '#e2b45c', PALE = '#fff0c4', FONT = '"Copperplate", "Copperplate Gothic Bold", Georgia, serif';
@@ -41,63 +43,82 @@ function medallion(g, id, x, y, r) {
   ring(g, x, y, r, r * 0.07, GOLD); ring(g, x, y, r * 0.89, r * 0.02, GOLD);
   icon(g, id, x, y, r * 0.6);
 }
-/** Coupe `text` en lignes d'au plus `wide`. */
-const wrap = (g, text, wide) => text.replaceAll(' :', '\u00a0:').split(' ').reduce((l, w) => { const t = l.length ? `${l.at(-1)} ${w}` : w; if (l.length && g.measureText(t).width <= wide) l[l.length - 1] = t; else l.push(w); return l; }, []);
-/** Carte de bonus : émail sombre, cadre d'or, médaillon, nom et effet. */
-export function plaque(g, w, h, id, rank = 1) {
-  const [light, dark] = tint(id), u = w / 100, [name, text] = named(id, rank);
-  const bg = g.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, dark); bg.addColorStop(0.55, NIGHT); bg.addColorStop(1, NIGHT);
-  g.fillStyle = bg; g.fillRect(0, 0, w, h);
-  const cy = 35 * u, r = 21 * u;
-  // Rayons derrière le médaillon.
-  g.save(); g.beginPath(); g.rect(5 * u, 5 * u, 90 * u, 54 * u); g.clip(); g.globalAlpha = 0.34;
-  for (let i = 0; i < 32; i += 2) { const a = (i * Math.PI) / 16; g.beginPath(); g.moveTo(w / 2, cy); g.arc(w / 2, cy, 70 * u, a, a + Math.PI / 16); g.closePath(); g.fillStyle = light; g.fill(); }
-  g.restore();
-  // Cadre : deux filets, angles rentrants.
-  const frame = (m, c, t) => { const a = m * u, n = 6 * u; g.beginPath(); for (const [x, y] of [[a + n, a], [w - a - n, a], [w - a - n, a + n], [w - a, a + n], [w - a, h - a - n], [w - a - n, h - a - n], [w - a - n, h - a], [a + n, h - a], [a + n, h - a - n], [a, h - a - n], [a, a + n], [a + n, a + n]]) g.lineTo(x, y); g.closePath(); g.lineJoin = 'miter'; g.lineWidth = t * u; g.strokeStyle = c; g.stroke(); };
-  frame(3, GOLD, 1.5); frame(5.6, GOLD, 0.45);
-  medallion(g, id, w / 2, cy, r);
-  if (rank > 1) stars(g, w / 2, cy + r, 7 * u, rank);
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  let size = 14.5 * u;
-  do g.font = `bold ${(size -= 0.5 * u)}px ${FONT}`; while (g.measureText(name).width > 82 * u);
-  g.fillStyle = PALE; g.fillText(name, w / 2, 68 * u);
-  g.fillStyle = GOLD; g.fillRect(w / 2 - 16 * u, 75.5 * u, 32 * u, 0.6 * u); shape(g, [[w / 2, 73.8 * u], [w / 2 + 2 * u, 75.8 * u], [w / 2, 77.8 * u], [w / 2 - 2 * u, 75.8 * u]], GOLD);
-  g.font = `bold ${7.6 * u}px "Avenir Next", "Segoe UI", Arial, sans-serif`;
-  const lines = wrap(g, text, 84 * u);
-  g.fillStyle = '#f4ead6';
-  lines.forEach((t, i) => g.fillText(t, w / 2, 92 * u + (i - (lines.length - 1) / 2) * 9.5 * u));
-}
-
 /** Niveau d'un bonus : autant d'étoiles, côte à côte. */
 function stars(g, x, y, r, rank) {
   for (let i = 0; i < rank; i++) { const u = x + (i - (rank - 1) / 2) * r * 1.5; for (const [k, c] of [[1.35, NIGHT], [1, '#ffd66b']]) shape(g, Array.from({ length: 10 }, (_, n) => { const b = (n * Math.PI) / 5 - Math.PI / 2, q = r * k * (n % 2 ? 0.44 : 0.95); return [u + q * Math.cos(b), y + q * Math.sin(b)]; }), c); }
 }
 
-/** Trois cartes qui se dressent au-dessus des cibles quand il faut choisir. */
-export function signs(stage, spots, size = 1) {
-  const list = spots.map(([x, y, z], i) => {
-    const g = stage.group(V(x, y, z + 0.014 * size));
-    g.rotation.x = -0.62;
-    const p = stage.panel(0.1, 0.112, (c, w, h) => plaque(c, w, h, 'masse'), { px: 768, parent: g, level: 1 });
-    stage.add(slab(0.103, 0.115, 0.002).translate(0, 0, -0.0014), stage.brass, g);
-    for (const s of [-1, 1]) stage.add(new THREE.CylinderGeometry(0.0016, 0.0016, 0.04, 8).translate(s * 0.03, -0.07, -0.002), stage.steel, g);
-    return { g, p, k: 0, id: null, i };
+/** Attractions d'une table, pour ses fenêtres. */
+const FAIR = {
+  proies: (g) => { ring(g, 0, 0, 0.8, 0.09, GOLD); ring(g, 0, 0, 0.44, 0.09, GOLD); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; line(g, 0.1, PALE, [[0.62 * Math.cos(a), 0.62 * Math.sin(a)], [Math.cos(a), Math.sin(a)]]); } ball(g, 0, 0, 0.24); },
+  canon: (g) => { g.save(); g.rotate(-0.6); shape(g, [[-0.75, -0.3], [0.7, -0.22], [0.7, 0.22], [-0.75, 0.3]], GOLD); shape(g, [[0.58, -0.32], [0.8, -0.32], [0.8, 0.32], [0.58, 0.32]], PALE); g.restore(); ring(g, -0.12, 0.42, 0.34, 0.12, PALE); ball(g, 0.74, -0.62, 0.22); },
+  miroirs: (g) => { for (const x of [-0.45, 0.45]) { g.save(); g.scale(0.62, 1); ring(g, x / 0.62, 0, 0.58, 0.12, GOLD); g.restore(); } line(g, 0.08, PALE, [[-0.45, 0], [0.4, 0]]); shape(g, [[0.32, -0.17], [0.62, 0], [0.32, 0.17]], PALE); },
+  tempete: (g) => { for (const y of [-0.35, 0.1, 0.55]) line(g, 0.15, y > 0.3 ? GOLD : PALE, Array.from({ length: 17 }, (_, i) => [-0.85 + i * 0.106, y + 0.17 * Math.sin(i * 0.8)])); },
+  apesanteur: (g) => { ball(g, 0, -0.3, 0.4); for (const x of [-0.5, 0, 0.5]) { line(g, 0.1, GOLD, [[x, 0.85], [x, 0.4]]); shape(g, [[x - 0.17, 0.48], [x, 0.22], [x + 0.17, 0.48]], GOLD); } },
+  griffe: (g) => { for (const k of [-1, 0, 1]) line(g, 0.13, GOLD, [[0, -0.85], [k * 0.62, -0.3], [k * 0.42, 0.42]]); ball(g, 0, 0.42, 0.3); },
+};
+/** Plastique d'une fenêtre : verre fumé cerclé d'or, le dessin, le nom, et une pointe vers son tir. `aim` : -1, 0 ou 1. */
+function pane(g, w, h, { id, rank = 1, fair, name, aim }) {
+  g.clearRect(0, 0, w, h);
+  const u = w / 100, path = (m) => { const q = m * u, r = 9 * u, y0 = 13 * u + q; g.beginPath(); g.moveTo(q + r, y0); g.lineTo(w / 2 + (aim * 24 - 9) * u, y0); g.lineTo(w / 2 + aim * 33 * u, 2 * u + q); g.lineTo(w / 2 + (aim * 24 + 9) * u, y0); g.lineTo(w - q - r, y0); g.arcTo(w - q, y0, w - q, y0 + r, r); g.lineTo(w - q, h - q - r); g.arcTo(w - q, h - q, w - q - r, h - q, r); g.lineTo(q + r, h - q); g.arcTo(q, h - q, q, h - q - r, r); g.lineTo(q, y0 + r); g.arcTo(q, y0, q + r, y0, r); g.closePath(); };
+  const [light, dark] = id ? tint(id) : fair ? ['#a8641c', '#3a1c08'] : ['#5a4630', '#241a12'], bg = g.createRadialGradient(w / 2, h * 0.45, 0, w / 2, h * 0.5, h * 0.7);
+  bg.addColorStop(0, light); bg.addColorStop(1, dark);
+  path(1); g.fillStyle = '#0b0806'; g.fill();
+  path(4); g.fillStyle = bg; g.fill(); g.lineWidth = 2.4 * u; g.strokeStyle = GOLD; g.stroke();
+  if (id) icon(g, id, w / 2, 48 * u, 24 * u);
+  else if (fair) { g.save(); g.translate(w / 2, 48 * u); g.scale(24 * u, 24 * u); FAIR[fair]?.(g); g.restore(); }
+  else { g.globalAlpha = 0.5; word(g, '?', w / 2 / 1, 52 * u, 40 * u, GOLD); g.globalAlpha = 1; }
+  if (rank > 1) stars(g, w / 2, 74 * u, 7 * u, rank);
+  if (!name) return;
+  const lines = name.length > 11 && name.includes(' ') ? name.split(' ').reduce((l, t) => (l.length && `${l.at(-1)} ${t}`.length <= 12 ? (l[l.length - 1] += ` ${t}`) : l.push(t), l), []).slice(0, 2) : [name];
+  let size = 14.5 * u;
+  do g.font = `bold ${(size -= 0.5 * u)}px ${FONT}`; while (Math.max(...lines.map((t) => g.measureText(t).width)) > 86 * u);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff6dc';
+  lines.forEach((t, i) => g.fillText(t, w / 2, (lines.length > 1 ? 86 : 90) * u + i * size * 1.02));
+}
+/**
+ * Le choix, dans la machine même : trois fenêtres de plastique noyées dans le plateau, devant les batteurs, et un médaillon
+ * au pied de chaque tir. Table seule, ces fenêtres comptent les attractions gagnées. `spots` : [x, y] des médaillons.
+ */
+export function signs(stage, spots) {
+  const inlay = (w, h, x, y, px, draw, parent) => {
+    const c = document.createElement('canvas');
+    c.width = px; c.height = Math.round((px * h) / w);
+    const g = c.getContext('2d'), map = new THREE.CanvasTexture(c), level = uniform(0);
+    Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 16 });
+    draw(g, c.width, c.height);
+    const mesh = stage.add(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), windowMaterial(map, level), parent);
+    mesh.position.copy(V(x, y, 0.0003));
+    mesh.renderOrder = 2;
+    return { mesh, level, redraw: (f) => { f(g, c.width, c.height); map.needsUpdate = true; } };
+  };
+  const list = spots.map(([x, y], i) => {
+    const aim = i - 1, face = inlay(0.05, 0.0555, AXIS + aim * 0.0545, 0.1935 + 0.006 * Math.abs(aim), 384, (g, w, h) => pane(g, w, h, { aim }));
+    const medal = inlay(0.04, 0.04, x, y, 256, (g, w, h) => coin(g, w, h, 'masse'));
+    medal.mesh.renderOrder = 3;
+    return { face, medal, i, aim, key: '', k: 0 };
   });
   return (game, dt) => {
+    const fair = !game.offer && game.collection, soft = 1 - Math.exp(-dt * 12), t = stage.time;
     for (const s of list) {
-      const id = game.offer?.[s.i], up = game.offer && (!game.chosen || game.chosen === id) && !(game.open && game.now > game.chosenAt + 1);
-      const face = id && !game.open ? `${id}${game.rank(id)}` : s.id;
-      if (id && face !== s.id) s.id = face, s.p.redraw((c, w, h) => plaque(c, w, h, id, game.rank(id)));
-      s.k += ((up ? 1 : 0) - s.k) * (1 - Math.exp(-dt * (up ? 9 : 13)));
-      s.g.visible = s.k > 0.02;
-      const told = game.told === s.i && !game.chosen;
-      s.g.scale.setScalar(1.3 * size * Math.max(0.02, s.k) * (told ? 1.08 + 0.05 * Math.sin(stage.time * 9) : 1));
-      s.p.level.value = game.chosen ? 1.5 : told ? 1.35 : 0.85;
+      const id = game.offer?.[s.i] ?? null, f = fair?.[s.i], rank = id ? game.rank(id) : 1, key = id ? `${id}${rank}` : f ? f.kind : '';
+      // Une fois la fenêtre du dessous ouverte, le niveau du bonus pris change : le dessin, non.
+      if (key !== s.key && !(id && game.chosen)) {
+        s.key = key;
+        s.face.redraw((g, w, h) => pane(g, w, h, { id, rank, fair: f?.kind, name: id ? named(id, rank)[0] : f?.name, aim: s.aim }));
+        if (id) s.medal.redraw((g, w, h) => coin(g, w, h, id));
+      }
+      const told = game.told === s.i && !game.chosen, up = !!id && (!game.chosen || game.chosen === id) && !(game.open && game.now > game.chosenAt + 1);
+      const goal = game.tilted ? 0 : id ? (up ? (game.chosen ? 1.3 : told ? 1.15 + 0.2 * Math.sin(t * 9) : 0.75) : 0.05) : f ? (f.on ? 0.7 + 0.45 * Math.sin(t * 7) : f.done ? 1 : 0.16) : 0.03;
+      s.face.level.value += (goal - s.face.level.value) * soft;
+      s.k += ((up ? 1 : 0) - s.k) * soft;
+      s.medal.mesh.visible = s.k > 0.02;
+      s.medal.level.value = s.k * (game.chosen ? 1.5 : told ? 1.4 : 0.9 + 0.25 * Math.sin(t * 5 + s.i));
     }
   };
 }
+/** Médaillon au pied d'un tir : le même dessin, rond. */
+function coin(g, w, h, id) { g.clearRect(0, 0, w, h); medallion(g, id, w / 2, h / 2, w * 0.44); }
 
 /** Sur la table du dessous : ce que l'on porte, et le ressort s'il attend. */
 export function gear(stage) {

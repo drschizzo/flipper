@@ -6,7 +6,7 @@ import { World } from './physics/world.js';
 import { AXIS, BACK, H, W } from './kit/cabinet.js';
 import { domes, openings, signature, staticParts } from './view/parts.js';
 import { apronArt, cardsArt } from './view/draw.js';
-import { ballSpots, domeMaterial, env, flipperSpots, insertLevels, insertMaterial, levels, moonlight, playfieldMaterial, staticMaterial, trackMap, translite, useTheme, varnishMirror } from './view/materials.js';
+import { ballSpots, domeMaterial, env, flipperSpots, insertLevels, insertMaterial, levels, moonlight, playfieldMaterial, staticMaterial, trackMap, paneMaterial, translite, useTheme, varnishMirror } from './view/materials.js';
 import { Stage } from './view/stage.js';
 import { buildRoom } from './view/room.js';
 import { V } from './view/geo.js';
@@ -144,6 +144,13 @@ class Machine {
     }
     this.moving = Object.assign(new Stage(board, this.world, lights, theme), { domes: this.domes });
 
+    // La vitre, plus haute au fond qu'à l'avant.
+    const pane = (this.pane = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.004, BACK + 0.04), paneMaterial(this.dusk)));
+    pane.rotation.x = -Math.PI / 2 + 0.13;
+    pane.position.copy(V(W / 2, BACK / 2 - 0.02, 0.19));
+    pane.renderOrder = 20;
+    board.add(pane);
+
     // Caméra : la table entière, vue du joueur
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.05, 30);
     this.views = [
@@ -182,8 +189,10 @@ class Machine {
     this.wear();
     this.playfield.material = this.matte;
     this.moving.balls.forEach((o) => (o.mesh.visible = false));
+    this.pane.visible = false;
     this.probe.fromScene(this.scene, 0, 0.01, 20, { size: 256, position: V(AXIS, 0.56, 0.22), renderTarget: night ? this.moon : this.sky });
     this.playfield.material = this.glossy;
+    this.pane.visible = true;
     this.game.night = false;
   }
   update(dt) {
@@ -194,7 +203,7 @@ class Machine {
   reflect(faces) {
     this.wear();
     const { playfield } = this, was = playfield.material;
-    this.moving.reflect(this.renderer, this.scene, () => (playfield.material = this.matte), () => (playfield.material = was), faces);
+    this.moving.reflect(this.renderer, this.scene, () => ((playfield.material = this.matte), (this.pane.visible = false)), () => ((playfield.material = was), (this.pane.visible = true)), faces);
   }
   shine(dt) {
     const { game, table, world, back, flashes, looks, theme: { INSERTS } } = this;

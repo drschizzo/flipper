@@ -8,4 +8,5 @@ export const TABLES = [
 ];
 /** La descente : les tables emboîtées, de haut en bas ; la dernière contient la première. Le Comptoir n'existe que là. */
 export const COUNTER = { id: 'comptoir', title: 'Le Comptoir', sub: 'Café de la Gare · 1962' };
-export const DESCENT = [COUNTER, ...['foire', 'automate', 'leviathan', 'volcan', 'titan'].map((id) => TABLES.find((t) => t.id === id))];
+export const OPENABLE = ['foire', 'automate', 'leviathan', 'volcan', 'titan'];
+export const DESCENT = [COUNTER, ...OPENABLE.map((id) => TABLES.find((t) => t.id === id))];
