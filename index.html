@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Le Salon des flippers</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; overflow: hidden; background: #050608; color: #e9d9b4; font: 15px/1.5 Georgia, "Times New Roman", serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #dmd { position: fixed; left: 24px; top: 24px; padding: 6px; border: 2px solid #6b4a20; border-radius: 6px; background: #070403; box-shadow: 0 0 40px rgba(255, 120, 30, .18); }
+  #dmd canvas { display: block; image-rendering: pixelated; }
+  #dmd i { position: absolute; inset: 6px; background: radial-gradient(circle closest-side, transparent 72%, #070403 104%); background-size: var(--p) var(--p); }
+  #keys { position: fixed; left: 24px; bottom: 20px; color: #a8997a; font-size: 14px; }
+  #keys b { color: #e9d9b4; font-weight: normal; border: 1px solid #5c4a2c; border-radius: 4px; padding: 0 6px; }
+  #keys p { margin: 6px 0; }
+  #stats { position: fixed; right: 20px; top: 16px; color: #8b8068; font: 12px/1.6 ui-monospace, Menlo, monospace; text-align: right; white-space: pre; }
+  #wait { position: fixed; inset: 0; display: grid; place-items: center; background: #050608; font-size: 20px; padding: 24px; text-align: center; transition: opacity .6s; }
+  #wait.done { opacity: 0; pointer-events: none; }
+  #menu { position: fixed; inset: 0; overflow: auto; padding: 5vh 5vw; background: radial-gradient(120% 90% at 50% 0, #2a1710 0, #0d0807 55%, #050304 100%); touch-action: auto; }
+  #menu h1 { margin: 0; font-size: clamp(30px, 4.4vw, 58px); font-weight: normal; letter-spacing: .02em; color: #f3dfae; }
+  #menu > p { margin: 6px 0 4vh; color: #a8997a; font-size: 17px; }
+  #menu ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 22px; }
+  #menu a { display: block; height: 100%; color: inherit; text-decoration: none; background: #120b08; border: 1px solid #4b3520; border-radius: 8px; overflow: hidden; transition: transform .18s, border-color .18s, box-shadow .18s; }
+  #menu a:hover, #menu a:focus-visible { transform: translateY(-6px); border-color: #e0a860; box-shadow: 0 18px 50px rgba(255, 140, 50, .22); outline: none; }
+  #menu img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: #0a0605; }
+  #menu div { padding: 14px 16px 18px; }
+  #menu h2 { margin: 0; font-size: 22px; font-weight: normal; color: #f3dfae; }
+  #menu small { display: block; color: #c08a4a; margin-bottom: 8px; }
+  #menu span { color: #b8a888; font-size: 14px; }
+  [hidden] { display: none !important; }
+  @media (max-aspect-ratio: 11/10) { #keys { display: none; } #dmd { left: 50%; top: 10px; transform: translateX(-50%); } }
+</style>
+</head>
+<body>
+<main id="menu" hidden><h1>Le Salon des flippers</h1><p>Choisissez une machine.</p><ul></ul></main>
+<canvas id="view"></canvas>
+<div id="dmd" role="img" aria-label="Afficheur du score"><canvas></canvas><i></i></div>
+<div id="keys">
+  <p><b>Maj gauche</b> <b>Maj droite</b> ou <b>←</b> <b>→</b> batteurs</p>
+  <p><b>Espace</b> tenir puis lâcher : lancer</p>
+  <p><b>F</b> <b>J</b> <b>↑</b> secouer la table</p>
+  <p><b>C</b> vue · <b>N</b> musique · <b>P</b> pause · <b>Échap</b> salon</p>
+</div>
+<div id="stats" hidden></div>
+<div id="wait">Mise en lumière…</div>
+<script type="module" src="/src/start.js"></script>
+</body>
+</html>

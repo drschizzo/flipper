@@ -1,0 +1,38 @@
+# Le Salon des flippers
+
+Cinq flippers originaux dans le navigateur (WebGPU) : physique de bille dédiée, lumière précalculée, musique et images
+faites ici, aucune ressource tierce. **Jouer : https://drschizzo.github.io/flipper/** (navigateur avec WebGPU conseillé)
+
+```bash
+npm install
+npm run dev                  # http://localhost:5310 : le salon ; Échap y ramène
+npm test                     # toutes les tables ; TABLE=titan npm test pour une seule
+npm run bake -- titan 20     # à relancer pour une table dont la géométrie ou les lampes changent (environ une minute)
+```
+
+| Table | Ce qui n'appartient qu'à elle |
+|---|---|
+| **Le Léviathan** (1900) | kraken à trois tentacules, second plateau sous un hublot, sous-marin à trois billes, grue du port |
+| **Minuit à la foire** (1931) | grande roue qui emporte les billes, tour-toboggan, stand de canards mobiles, plateau tournant |
+| **Le Grand Automate** (1889) | étage à deux batteurs et trois cloches, balancier devant le cœur, horloge que les tirs font avancer |
+| **Cap sur Titan** (1957) | trou noir où la bille tourne avant de tomber, fusée qui la rend à la verticale, champ d'astéroïdes |
+| **Le Temple du Volcan** (1936) | pont-levis à abattre, rail en spirale qui garde trois billes jusqu'à l'éruption, serpent qui crache la bille au signal du joueur |
+
+Chaque table : six missions, un final, des multibilles, enchaînements ×2 à ×7, renvois, prime, bille en plus, tir d'adresse, tilt.
+
+## Organisation
+
+| Fichier | Rôle |
+|---|---|
+| `src/tables/<id>/plan.js` | Plan : seule source pour la physique, l'image et la lumière |
+| `src/tables/<id>/look.js`, `art.js`, `live.js` | Pièces fixes, voyants et lampes ; illustration ; pièces mobiles |
+| `src/tables/<id>/rules.js`, `show.js` | Règles et voyants ; afficheur, cartes et partition |
+| `src/tables/list.js` | Les tables du menu |
+| `src/kit/` | Commun : meuble, plan, règles de base, voyants |
+| `src/physics/` | Moteur : 4 000 pas/s, formes, rampes, mécanismes, matières |
+| `src/view/` | Matières, géométrie, pièces communes, salle, crayon des illustrations |
+| `tools/bake.mjs` | Lumière : tracé de chemins par groupe de lampes |
+| `tools/tirs.mjs <id>` | Où part la bille selon l'instant de l'appui |
+| `tools/endurance.mjs <id> [s]` | Parties d'un robot : billes coincées, durée, coût |
+
+Toucher : `Flipper` dans `src/physics/shapes.js`, pente dans `src/kit/plan.js`. `?qualite=basse|moyenne|haute` règle la résolution.

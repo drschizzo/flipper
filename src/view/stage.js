@@ -1,0 +1,224 @@
+// Pièces mobiles communes : batteurs, billes, cibles, contre-pentes, bouées, tourniquets, éjecteurs, lance-bille.
+// Le thème y ajoute les siennes (`theme.live(stage)` rend une fonction appelée à chaque image).
+import * as THREE from 'three/webgpu';
+import { uniform } from 'three/tsl';
+import { AXIS, LANE } from '../kit/cabinet.js';
+import { RADIUS } from '../physics/world.js';
+import { MAX_BALLS, ballMaterial, ballSpots, flipperSpots, lampMaterial, movingMaterial, translite } from './materials.js';
+import { V, hull, plate, tube, turned } from './geo.js';
+
+const linear = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+export class Stage {
+  constructor(scene, world, lights, theme) {
+    Object.assign(this, { scene, world, lights, theme, time: 0, uTime: uniform(0), show: {} });
+    const t = (this.table = world.table);
+    const look = { cap: '#f1e8cd', band: '#cf2415', hub: 'brass', ...theme.FLIPPER };
+    const steel = (this.steel = this.mat([0.74, 0.74, 0.74], { metal: true, rough: 0.2 }));
+    const brass = (this.brass = this.mat([0.9, 0.55, 0.17], { metal: true, rough: 0.2 }));
+    this.dark = this.mat([0.1, 0.09, 0.08], { metal: true, rough: 0.5 });
+    const ivory = (this.ivory = this.mat([0.88, 0.8, 0.62], { rough: 0.18 }));
+    const add = this.add.bind(this), group = this.group.bind(this);
+
+    // Batteurs : fût, jupe de caoutchouc, coiffe de métal.
+    const skins = [false, true].map((deep) => ({ cap: this.mat(linear(look.cap), { rough: 0.18, deep }), band: this.mat(linear(look.band), { rough: 0.5, deep }), hub: this.mat(look.hub === 'brass' ? [0.9, 0.55, 0.17] : [0.74, 0.74, 0.74], { metal: true, rough: 0.2, deep }) }));
+    this.flippers = world.flippers.map((f) => {
+      const g = group(V(f.px, f.py, f.z0));
+      const skin = skins[f.z0 < -0.01 ? 1 : 0], k = f.r0 / 0.0125;
+      g.scale.y = (f.z1 - f.z0) / 0.024;
+      const outline = (cut) => hull([[AXIS, 0, f.r0 - cut], [AXIS + f.length, 0, f.r1 - cut]], 0.0012);
+      add(plate(outline(0), 0.0035, 0.0165, { bevel: 0.0011 }), skin.band, g);
+      add(plate(outline(0.0021 * k), 0.0014, 0.0226, { bevel: 0.0012 }), skin.cap, g);
+      const r = Math.min(1, k);
+      add(turned([[0.0062, 0.0235], [0.0062, 0.0252], [0.0052, 0.0262], [0.0022, 0.0262], [0.0018, 0.0256], [0, 0.0256]].map(([a, h]) => [a * r, h]), null, 30), skin.hub, g);
+      return g;
+    });
+
+    // Billes, chacune avec sa caméra de reflets.
+    const ball = new THREE.SphereGeometry(RADIUS, 64, 40);
+    this.balls = Array.from({ length: MAX_BALLS }, () => {
+      const target = new THREE.CubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+      const camera = new THREE.CubeCamera(0.004, 12, target);
+      const center = uniform(new THREE.Vector3());
+      const mesh = add(ball, ballMaterial(target.texture, center));
+      mesh.visible = false;
+      scene.add(camera);
+      return { mesh, camera, center, ball: null, age: 0 };
+    });
+
+    // Cibles à ressort : plaque, et le motif du thème (mire par défaut).
+    const eyeRed = (this.mire = this.mat(linear(look.band), { rough: 0.2 }));
+    this.targets = t.targets.map((s) => {
+      const { a, b, z0 } = s;
+      const g = group(V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z0 + 0.0135));
+      g.rotation.y = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      if (theme.face?.(this, g, s)) return g;
+      add(new THREE.BoxGeometry(Math.hypot(b[0] - a[0], b[1] - a[1]), 0.026, 0.003), s.look?.color ? this.mat(linear(s.look.color), { rough: 0.2 }) : ivory, g);
+      add(new THREE.CylinderGeometry(0.0085, 0.0085, 0.0008, 28).rotateX(Math.PI / 2).translate(0, 0, 0.0018), eyeRed, g);
+      add(new THREE.CylinderGeometry(0.0045, 0.0045, 0.0011, 24).rotateX(Math.PI / 2).translate(0, 0, 0.0019), ivory, g);
+      return g;
+    });
+    // Cibles tombantes. `look.turn` : face tournée vers la droite (1), la gauche (-1) ou le joueur (0).
+    this.drops = t.drops.map((s) => {
+      const { a, b } = s, turn = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      const w = Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.002;
+      const g = group(V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, s.base));
+      g.rotation.y = s.look?.flip ? turn + Math.PI : turn;
+      if (!theme.dropFace?.(this, g, s, w)) {
+        add(new THREE.BoxGeometry(w, 0.028, 0.003).translate(0, 0.014, 0), s.look?.color ? this.mat(linear(s.look.color), { rough: 0.2, deep: s.base < -0.01 }) : ivory, g);
+        add(new THREE.CylinderGeometry(0.0065, 0.0065, 0.001, 24).rotateX(Math.PI / 2).translate(0, 0.0155, 0.0016), eyeRed, g);
+      }
+      return { s, g, base: s.base };
+    });
+
+    // Bras des contre-pentes, derrière l'élastique.
+    this.arms = t.slings.map((s) => {
+      const m = [0, 1].map((i) => s.a[i] + s.u[i] / 2);
+      const g = group(V(m[0], m[1], 0.0135));
+      g.rotation.y = Math.atan2(s.u[1], s.u[0]);
+      add(new THREE.BoxGeometry(0.014, 0.005, 0.0035), ivory, g);
+      const n = m[0] < AXIS ? 1 : -1, l = Math.hypot(s.u[0], s.u[1]);
+      g.userData = { home: g.position.clone(), out: new THREE.Vector3((-s.u[1] / l) * n, 0, (-s.u[0] / l) * n) };
+      if (g.userData.out.x * n < 0) g.userData.out.negate();
+      return g;
+    });
+
+    // Anneaux des bouées.
+    this.rims = t.bumpers.map((q) => {
+      const g = group(V(q.ax, q.ay, q.z));
+      g.userData.z = q.z;
+      add(turned([[0.0225, 0.031], [0.0295, 0.0312], [0.0302, 0.0322], [0.0295, 0.0334], [0.0225, 0.0336]], null, 44), steel, g);
+      for (const s of [1, -1]) add(new THREE.CylinderGeometry(0.0012, 0.0012, 0.032, 10).translate(s * 0.0222, 0.016, 0), steel, g);
+      return g;
+    });
+
+    // Tourniquets : plaque émaillée sur son fil.
+    const enamel = this.mat(linear(look.spinner ?? '#1f7a80'), { rough: 0.15 });
+    this.spinners = t.spinners.map((q) => {
+      const g = group(V(q.x, q.y, 0.0385));
+      add(new THREE.CylinderGeometry(0.0009, 0.0009, q.half * 2, 8).rotateZ(Math.PI / 2), steel, g);
+      add(new THREE.BoxGeometry(0.036, 0.026, 0.0012), enamel, g);
+      for (const s of [1, -1]) for (const h of [-0.0072, 0, 0.0072]) add(new THREE.BoxGeometry(0.031, 0.0026, 0.0004).translate(0, h, s * 0.0008), brass, g);
+      return g;
+    });
+
+    // Doigts éjecteurs au fond des trous, et verrous des rails.
+    this.kickers = t.holes.map((h) => {
+      const g = group(V(h.x, h.y, h.z ?? 0));
+      add(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 20).translate(0, -0.025, 0), steel, g);
+      return { h, g };
+    });
+    this.gates = t.tracks.filter((q) => q.gate).map((q) => {
+      const last = Math.round(q.n - 1 - q.gate.back / q.step);
+      const [x, y, z] = q.point(last);
+      const g = group(V(x, y, z));
+      add(new THREE.CylinderGeometry(0.0021, 0.0021, 0.034, 12).translate(0, 0.017, 0), steel, g);
+      add(new THREE.SphereGeometry(0.0038, 14, 10).translate(0, 0.035, 0), brass, g);
+      return { q, g, y: g.position.y, k: 1 };
+    });
+
+    // Lance-bille : tige, embout, ressort, bouton hors du meuble.
+    this.plunger = group(new THREE.Vector3());
+    add(new THREE.CylinderGeometry(0.0038, 0.0038, 0.16, 18).rotateX(Math.PI / 2).translate(0, 0.0135, 0.082), steel, this.plunger);
+    add(new THREE.SphereGeometry(0.007, 20, 14).scale(1, 1, 0.8).translate(0, 0.0135, 0), this.mat([0.05, 0.05, 0.05], { rough: 0.5 }), this.plunger);
+    add(new THREE.SphereGeometry(0.0135, 28, 18).translate(0, 0.0135, 0.172), this.mat([0.03, 0.03, 0.03], { rough: 0.1 }), this.plunger);
+    const coil = Array.from({ length: 180 }, (_, i) => [LANE.x + 0.0068 * Math.cos(i * 0.5), -0.002 + (i / 180) * 0.036, 0.0135 + 0.0068 * Math.sin(i * 0.5)]);
+    this.spring = add(tube(coil, 0.0008, { sides: 6 }), steel);
+    this.live = theme.live?.(this) ?? (() => {});
+  }
+  mat(color, o) { return movingMaterial(typeof color === 'string' ? linear(color) : color, { ...o, lights: this.lights }); }
+  add(geometry, material, parent = this.scene) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    parent.add(mesh);
+    return mesh;
+  }
+  group(at, parent = this.scene) {
+    const g = new THREE.Group();
+    g.position.copy(at);
+    parent.add(g);
+    return g;
+  }
+  /** Panneau peint ou écran, éclairé de derrière ; `draw(g, w, h)` le dessine. Rend { mesh, level, redraw }. */
+  panel(w, h, draw, { px = 512, parent, level = 1 } = {}) {
+    const c = document.createElement('canvas');
+    c.width = px; c.height = Math.round((px * h) / w);
+    const g = c.getContext('2d'), map = new THREE.CanvasTexture(c), glow = uniform(level);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+    draw(g, c.width, c.height);
+    const mesh = this.add(new THREE.PlaneGeometry(w, h), translite(map, glow), parent);
+    return { mesh, level: glow, redraw: (f = draw) => { f(g, c.width, c.height); map.needsUpdate = true; } };
+  }
+  /** Ampoule ou voyant : { mesh, level }. */
+  lamp(geometry, color, parent, level = 0) {
+    const u = uniform(level);
+    return { mesh: this.add(geometry, lampMaterial(color, u), parent), level: u };
+  }
+  /** Valeur qui rejoint son but en douceur. */
+  ease(k, goal, speed) {
+    this.show[k] ??= goal;
+    return (this.show[k] += (goal - this.show[k]) * (1 - Math.exp(-this.dt * speed)));
+  }
+
+  update(game, dt = 0) {
+    const { world, table: t } = this, cab = world.cab;
+    this.dt = dt;
+    this.time += dt;
+    this.uTime.value = this.time % 1000;
+    this.scene.position.set(cab.x, 0, -cab.y);
+    let spot = 0;
+    world.flippers.forEach((f, i) => {
+      const g = this.flippers[i];
+      g.rotation.y = f.side > 0 ? f.angle : Math.PI - f.angle;
+      if (Math.abs(f.z0) > 0.01 || spot > 4) return;
+      const tip = V(f.px + f.side * f.length * Math.cos(f.angle), f.py + f.length * Math.sin(f.angle), 0.01);
+      flipperSpots.array[spot++].set(g.position.x, 0.01, g.position.z, f.r0);
+      flipperSpots.array[spot++].set(tip.x, tip.y, tip.z, f.r1);
+    });
+    // Chaque bille garde sa place, donc sa caméra, tant qu'elle existe.
+    for (const o of this.balls) if (o.ball && !world.balls.includes(o.ball)) o.ball = null;
+    for (const b of world.balls) if (!this.balls.some((o) => o.ball === b)) { const free = this.balls.find((o) => !o.ball); if (free) { free.ball = b; free.age = 1e9; } }
+    this.balls.forEach((o, i) => {
+      const b = o.ball;
+      o.mesh.visible = !!b;
+      if (!b) return void ballSpots.array[i].set(0, -9, 0, 0);
+      o.mesh.position.copy(V(b.x, b.y, b.z));
+      o.center.value.copy(o.mesh.position);
+      o.mesh.quaternion.set(b.q[0], b.q[2], -b.q[1], b.q[3]);
+      ballSpots.array[i].set(o.mesh.position.x, o.mesh.position.y, o.mesh.position.z, RADIUS);
+    });
+    t.targets.forEach((s, i) => (this.targets[i].rotation.x = -0.22 * Math.sin(Math.PI * Math.min(1, s.fire)) * s.fire));
+    for (const d of this.drops) d.g.position.y = d.base - 0.0285 * d.s.drop;
+    t.slings.forEach((s, i) => {
+      const { home, out } = this.arms[i].userData;
+      this.arms[i].position.copy(home).addScaledVector(out, -0.007 + 0.011 * Math.sin(Math.PI * s.fire));
+    });
+    t.bumpers.forEach((s, i) => (this.rims[i].position.y = s.z - 0.011 * Math.sin(Math.PI * s.fire)));
+    t.spinners.forEach((q, i) => (this.spinners[i].rotation.x = -q.angle));
+    for (const { h, g } of this.kickers) g.position.y = (h.z ?? 0) - 0.062 + 0.05 * Math.sin(Math.PI * Math.min(1, h.fire));
+    for (const o of this.gates) { o.k += ((o.q.gate.closed ? 1 : 0) - o.k) * (1 - Math.exp(-dt * 25)); o.g.position.y = o.y - 0.032 * (1 - o.k); }
+    const p = t.plunger;
+    this.plunger.position.copy(V(p.x, p.y, 0));
+    this.spring.scale.z = 1 - (p.y0 - p.y) / 0.05;
+    this.live(game, dt);
+  }
+
+  /** Reflets : une bille par image. Celles qui roulent passent d'abord ; les autres de temps en temps. */
+  reflect(renderer, scene, before, after) {
+    let best = null, top = 0;
+    for (const o of this.balls) {
+      if (!o.mesh.visible || (o.ball.held && o.ball.z < 0.02)) continue;
+      o.age++;
+      const w = o.age * (o.ball.speed > 0.03 ? 1 : 0.06);
+      if (w > top) (top = w), (best = o);
+    }
+    if (!best) return;
+    best.age = 0;
+    best.mesh.visible = false;
+    best.camera.position.copy(best.mesh.position);
+    before();
+    best.camera.update(renderer, scene);
+    after();
+    best.mesh.visible = true;
+  }
+}
