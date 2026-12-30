@@ -1,6 +1,7 @@
 // Minuit à la foire : afficheur, cartes et musique (une valse d'orgue de manège).
 import { COLS, D, M, ROWS, W, circle, dot, poly } from '../../dmd.js';
 import { _ } from '../../music.js';
+import { songs as below } from '../automate/show.js';
 
 const horse = (g, x, y, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, 8, 3.6, 0, 0, 7); g.fill(); poly(g, [[x + 5, y - 1], [x + 9, y - 9], [x + 14, y - 6], [x + 11, y - 5], [x + 9, y + 1]], c); for (const d of [-6, -3, 4, 7]) g.fillRect(x + d, y + 2, 1.6, 6); g.fillRect(x, y - 14, 1, 28); };
 const duck = (g, x, y, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, 7, 4, 0, 0, 7); g.fill(); dot(g, x + 6, y - 5, 3, c); g.fillRect(x + 8, y - 5, 4, 1.6); };
@@ -29,6 +30,8 @@ const CHORDS = [[0, 'M'], [0, 'M'], [-5, 'M'], [0, 'M'], [5, 'M'], [0, 'M'], [5,
 const waltz = { tune: AIR, chords: CHORDS, lead: 'organ', compOn: [2, 4], bassOn: { 0: 0 }, kick: [0], snare: [2, 4], hat: [], compVoice: 'organ' };
 export const songs = {
   calme: { ...waltz, speed: 330, air: 0.5, comp: 0.3, bass: 0.55, drum: 0.25 },
+  // Manège ouvert : la boîte à musique d'en bas.
+  ouvert: { ...below.calme, up: 12, air: 0.9, comp: 0, bass: 0, drum: 0 },
   mission: { ...waltz, speed: 388, air: 0.6, comp: 0.42, bass: 0.65, drum: 0.55, up: 2 },
   multi: { ...waltz, speed: 470, second: 'bell', secondUp: 12, air: 0.65, comp: 0.5, bass: 0.8, drum: 0.95, up: 3 },
   final: { ...waltz, speed: 500, second: 'brass', air: 0.8, comp: 0.55, bass: 0.9, drum: 1, up: 5 },

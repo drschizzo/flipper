@@ -7,6 +7,7 @@ import { RADIUS } from '../physics/world.js';
 import { MAX_BALLS, ballMaterial, ballSpots, flipperSpots, lampMaterial, movingMaterial, translite } from './materials.js';
 import { V, hull, plate, tube, turned } from './geo.js';
 
+const WHITE = [1, 1, 1];
 const linear = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 export class Stage {
   constructor(scene, world, lights, theme) {
@@ -38,11 +39,11 @@ export class Stage {
     this.balls = Array.from({ length: MAX_BALLS }, () => {
       const target = new THREE.CubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
       const camera = new THREE.CubeCamera(0.004, 12, target);
-      const center = uniform(new THREE.Vector3());
-      const mesh = add(ball, ballMaterial(target.texture, center));
+      const center = uniform(new THREE.Vector3()), tint = uniform(new THREE.Vector3(1, 1, 1));
+      const mesh = add(ball, ballMaterial(target.texture, center, tint));
       mesh.visible = false;
       scene.add(camera);
-      return { mesh, camera, center, ball: null, age: 0 };
+      return { mesh, camera, center, tint, ball: null, age: 0 };
     });
 
     // Cibles à ressort : plaque, et le motif du thème (mire par défaut).
@@ -176,16 +177,22 @@ export class Stage {
       flipperSpots.array[spot++].set(tip.x, tip.y, tip.z, f.r1);
     });
     // Chaque bille garde sa place, donc sa caméra, tant qu'elle existe.
-    for (const o of this.balls) if (o.ball && !world.balls.includes(o.ball)) o.ball = null;
-    for (const b of world.balls) if (!this.balls.some((o) => o.ball === b)) { const free = this.balls.find((o) => !o.ball); if (free) { free.ball = b; free.age = 1e9; } }
+    // `guest` : bille en pleine chute entre deux tables ; arrivée, elle garde sa place (`fallen`).
+    if (world.balls.some((b) => b.fallen === this.guest)) this.guest = null; // elle est arrivée : la vraie bille prend sa place
+    const all = this.guest ? [...world.balls, this.guest] : world.balls;
+    for (const b of world.balls) if (b.fallen) { const o = this.balls.find((q) => q.ball === b.fallen); if (o) o.ball = b; b.fallen = null; }
+    for (const o of this.balls) if (o.ball && !all.includes(o.ball)) o.ball = null;
+    for (const b of all) if (!this.balls.some((o) => o.ball === b)) { const free = this.balls.find((o) => !o.ball); if (free) { free.ball = b; free.age = 1e9; } }
     this.balls.forEach((o, i) => {
       const b = o.ball;
       o.mesh.visible = !!b;
       if (!b) return void ballSpots.array[i].set(0, -9, 0, 0);
       o.mesh.position.copy(V(b.x, b.y, b.z));
+      o.mesh.scale.setScalar(b.size ?? 1);
       o.center.value.copy(o.mesh.position);
+      o.tint.value.set(...(b.tint ?? WHITE));
       o.mesh.quaternion.set(b.q[0], b.q[2], -b.q[1], b.q[3]);
-      ballSpots.array[i].set(o.mesh.position.x, o.mesh.position.y, o.mesh.position.z, RADIUS);
+      ballSpots.array[i].set(o.mesh.position.x, o.mesh.position.y, o.mesh.position.z, RADIUS * (b.size ?? 1));
     });
     t.targets.forEach((s, i) => (this.targets[i].rotation.x = -0.22 * Math.sin(Math.PI * Math.min(1, s.fire)) * s.fire));
     for (const d of this.drops) d.g.position.y = d.base - 0.0285 * d.s.drop;
@@ -203,22 +210,36 @@ export class Stage {
     this.live(game, dt);
   }
 
-  /** Reflets : une bille par image. Celles qui roulent passent d'abord ; les autres de temps en temps. */
-  reflect(renderer, scene, before, after) {
-    let best = null, top = 0;
-    for (const o of this.balls) {
-      if (!o.mesh.visible || (o.ball.held && o.ball.z < 0.02)) continue;
-      o.age++;
-      const w = o.age * (o.ball.speed > 0.03 ? 1 : 0.06);
-      if (w > top) (top = w), (best = o);
+  /** Reflets : une bille à la fois. Celles qui roulent passent d'abord ; les autres de temps en temps.
+   *  Filmer la table dans les six directions coûte plus que l'image elle-même : on n'en fait que `faces` par image. */
+  reflect(renderer, scene, before, after, faces = 3) {
+    let f = this.filming;
+    if (!f?.o.mesh.visible) {
+      let best = null, top = 0;
+      for (const o of this.balls) {
+        if (!o.mesh.visible || (o.ball.held && o.ball.z < 0.02)) continue;
+        const w = o.age * (o.ball.speed > 0.03 ? 1 : 0.06);
+        if (w > top) (top = w), (best = o);
+      }
+      if (!best) return;
+      if (best.age > 1e8) faces = 6; // bille neuve : elle porte encore l'image d'une autre
+      best.age = 0;
+      best.camera.position.copy(best.mesh.position);
+      if (best.camera.coordinateSystem !== renderer.coordinateSystem) (best.camera.coordinateSystem = renderer.coordinateSystem), best.camera.updateCoordinateSystem();
+      f = this.filming = { o: best, face: 0 };
     }
-    if (!best) return;
-    best.age = 0;
-    best.mesh.visible = false;
-    best.camera.position.copy(best.mesh.position);
+    for (const o of this.balls) if (o.mesh.visible) o.age++;
+    const { mesh, camera } = f.o, { renderTarget: target } = camera, was = renderer.getRenderTarget();
+    mesh.visible = false;
     before();
-    best.camera.update(renderer, scene);
+    for (const last = Math.min(6, f.face + faces); f.face < last; f.face++) {
+      target.texture.mipmapsAutoUpdate = f.face === 5;
+      renderer.setRenderTarget(target, f.face);
+      renderer.render(scene, camera.children[f.face]);
+    }
+    renderer.setRenderTarget(was);
     after();
-    best.mesh.visible = true;
+    mesh.visible = true;
+    if (f.face === 6) this.filming = null;
   }
 }

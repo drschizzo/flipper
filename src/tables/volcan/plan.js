@@ -3,7 +3,10 @@
 import { Wall } from '../../physics/shapes.js';
 import { ARCH, AXIS, LEFT, RIGHT, X, arcThrough, at } from '../../kit/cabinet.js';
 import { Plan } from '../../kit/plan.js';
+import { well } from '../../kit/hatch.js';
 
+/** Le soleil du médaillon : dans la descente, il s'ouvre sur Titan. */
+export const SUN = { x: AXIS, y: 0.415, r: 0.0525 };
 export const TEMPLE = { x: AXIS, y: 0.788, r: 0.0225, half: 0.0325, front: 0.706, back: 0.835 };
 export const CONE = { x: X(-0.115), y: 0.985, r: 0.05, h: 0.176, turn: 0.07 };
 export const SERPENT = { x: X(0.247), y: 0.582, z: 0.05 };
@@ -24,6 +27,7 @@ export const GATE = 0.79; // (m) avant la sortie : le verrou de la spirale
 export function build() {
   const p = new Plan();
   p.bottom();
+  well(p, { ...SUN, depth: 0.03, scale: 0.09, top: 0.61 });
   // Orbites.
   p.wall([X(-0.222), 0.65], [X(-0.222), 0.92]);
   p.wall([X(0.222), 0.65], [X(0.222), 0.92]);

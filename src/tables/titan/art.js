@@ -29,6 +29,11 @@ const ship = (d, x, y, s, a, body = CREAM) => {
 };
 export const plastics = () => plasticsArt({ colors: ['#12305e', '#e8601c'], ink: INK, edge: CREAM, n: 18, motif: (d) => { for (const m of [(x) => x, mirror]) for (const [u, y, r] of [[-0.2, 0.75, 0.012], [-0.215, 0.83, 0.008], [-0.262, 0.42, 0.007]]) spark(d, m(X(u)), y, r); } });
 
+/** Le cœur de l'orrery : imprimé sur le plateau, et sur les quartiers de la fenêtre. */
+export function orrery(d) {
+  for (const t of [0.42, -0.42, 1.57]) d.oval(...C, 0.05, 0.0155, t).stroke(INK, 0.0046).stroke(GOLD, 0.0024);
+  planet(d, ...C, 0.021, ['#d8782c', '#f4c070', '#9a3c24'], { ring: 2.05, turn: 0.42 });
+}
 export function art() {
   const d = new Draw({ ink: INK, cream: CREAM, line: GOLD, lane: '#0d2548', seed: 23, font: FONT });
   d.sky([[0, '#e8732a'], [0.1, '#d8562c'], [0.2, '#a03a56'], [0.31, '#4a2f72'], [0.46, '#1b2c66'], [0.72, '#0c1a42'], [1, '#050a20']]);
@@ -52,8 +57,7 @@ export function art() {
   // Médaillon : l'orrery des missions.
   d.rings(...C, [[0.1145, INK], [0.113, CREAM], [0.1112, INK], [0.11, NAVY], [0.0855, INK], [0.0842, ORANGE], [0.0815, INK], [0.0805, '#0a1c3e']]);
   for (let i = 0; i < 72; i++) { const a = (i / 72) * 6.2832, q = (r) => [C[0] + r * Math.cos(a), C[1] + r * Math.sin(a)]; d.path([q(0.0862), q(i % 6 ? 0.0878 : 0.0896)]).stroke(GOLD, 0.0008); }
-  for (const t of [0.42, -0.42, 1.57]) d.oval(...C, 0.05, 0.0155, t).stroke(INK, 0.0046).stroke(GOLD, 0.0024);
-  planet(d, ...C, 0.021, ['#d8782c', '#f4c070', '#9a3c24'], { ring: 2.05, turn: 0.42 });
+  orrery(d);
 
   d.bottom();
   for (const m of [(x) => x, mirror]) { d.lane([[m(0.034), 0.66], [m(0.034), 0.93]], 0.034); d.chevrons(m(0.034), 0.68, 0.872, 5, ORANGE); }

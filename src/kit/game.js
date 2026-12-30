@@ -32,6 +32,8 @@ export class Game {
   get now() { return this.world.time; }
   /** Billes en jeu : ni la captive, ni celles mises de côté. */
   get playing() { return this.world.balls.filter((b) => !b.captive && !b.locked); }
+  /** Ce que vaut un coup porté : deux avec le bonus « double ». */
+  get hits() { return this.boon?.hits ?? 1; }
   get multiball() { return !!this.multi; }
 
   say(text, sub = '', time = 2, scene = null) {
@@ -71,6 +73,7 @@ export class Game {
     this.world.dead = false;
     this.ready?.();
     this.serve();
+    this.boon?.ball();
     this.say(`BILLE ${this.ball}`, 'TENEZ ESPACE PUIS LÂCHEZ', 4, this.rules.intro);
     this.sound('serve');
   }
@@ -170,7 +173,7 @@ export class Game {
     if (!m || m.final) return false;
     if (m.by ? m.by !== name : !this.modeShots().includes(name)) return false;
     m.hit.add(name);
-    m.count++;
+    m.count = Math.min(m.need, m.count + this.hits);
     const won = m.need > 12 ? 100000 : 400000 + 200000 * m.count;
     m.total += won;
     this.add(won);
@@ -353,7 +356,7 @@ export class Game {
       }
       world.removeBall(b);
       this.gone?.(b);
-      if (!this.tilted && this.saveUntil !== Infinity && (now < this.saveUntil || !lost)) {
+      if (!this.tilted && this.saveUntil !== Infinity && (now < this.saveUntil || !lost || this.open)) { // fenêtre ouverte : la chute est acquise
         this.serve(true);
         if (!this.multi) (this.say('BILLE SAUVÉE', '', 1.8, this.rules.intro), (this.saveUntil = lost ? Math.min(this.saveUntil, now + 3) : this.saveUntil));
         continue;

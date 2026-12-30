@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { MeshBVH, SAH } from 'three-mesh-bvh';
 import { openings, signature, staticParts } from '../src/view/parts.js';
 import { AXIS, BACK, H, W } from '../src/kit/cabinet.js';
-import { TABLES } from '../src/tables/list.js';
+import { COUNTER, TABLES } from '../src/tables/list.js';
 
 const theme = isMainThread ? null : await import(`../src/tables/${workerData.id}/look.js`);
 const NX = 416, NY = 856, GROUPS = 4;
@@ -56,7 +56,7 @@ if (isMainThread) {
   const args = process.argv.slice(2);
   const spp = Number(args.find((a) => Number(a)) ?? 36);
   const asked = args.filter((a) => !Number(a));
-  for (const id of asked.length ? asked : TABLES.map((t) => t.id)) await run(id, spp);
+  for (const id of asked.length ? asked : [COUNTER, ...TABLES].map((t) => t.id)) await run(id, spp);
 } else work();
 
 async function run(id, spp) {

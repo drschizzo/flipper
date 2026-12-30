@@ -1,5 +1,6 @@
 // Le Léviathan : missions, combat du kraken, amarrage au quai, plongée dans les Abysses, grue du port.
 import { Game as Base, allDown, money } from '../../kit/game.js';
+import { ByShots } from '../../kit/hatch.js';
 
 const MAIN = ['orbite-g', 'machoire', 'cabine', 'abime', 'orbite-d'];
 const modes = [
@@ -28,15 +29,20 @@ export const RULES = {
   final: { name: 'LE RÉVEIL DU LÉVIATHAN', sub: 'IL EST LÀ. TOUS LES TIRS !', shot: 'kraken', scene: 'kraken', balls: 4, lit: ['IL SE RÉVEILLE…', 'ENTREZ DANS LA CABINE'], last: 'VISEZ LA GUEULE !', win: 'LE LÉVIATHAN SALUE', winSub: 'CAPITAINE ! 50 000 000', lost: ['IL SE RENDORT…', 'RETOUR À LA CABINE'] },
 };
 
-export class Game extends Base {
+/** Dans la descente (`nested`) : cinq fanaux orange fendent le sceau du fond. */
+const HATCH = { need: 5, keys: MAIN, dark: ['captif', 'tourniquet', 'passe', 'cible-d', 'harpon'], choices: ['machoire', 'cabine', 'abime'], to: 'volcan', opens: 'LE SCEAU SE FEND', what: 'FANAUX ORANGE', pick: 'UN FANAL, UN BONUS', scene: 'plongee' };
+
+export class Game extends ByShots(Base, HATCH) {
   constructor(world) { super(world, RULES); }
   fresh() {
+    this.shut();
     Object.assign(this, { lockLit: false, locks: 0, rampHits: 0, fight: 0, lives: [1, 1, 1], jackpots: 0, abyssLit: false, inAbyss: false, treasures: 0, gateUntil: 0, dropsAt: 0 });
     this.table.ramps.abime.route = 0;
     this.table.ramps.quai.gate.closed = true;
     this.table.crane.balls = [];
   }
   ready() {
+    this.table.well.since = 0;
     this.raise();
     this.raiseBank('harpon');
     this.skill = { target: Math.floor(this.now * 7) % 3, until: Infinity };
@@ -67,7 +73,7 @@ export class Game extends Base {
   }
   rampForLock() {
     if (this.multi || this.lockLit || this.locks >= 3) return false;
-    if (++this.rampHits < 2 + Math.min(2, this.locks)) return false;
+    if ((this.rampHits += this.hits) < 2 + Math.min(2, this.locks)) return false;
     this.rampHits = 0;
     this.lockLit = true;
     this.table.ramps.abime.route = 1;
@@ -104,7 +110,7 @@ export class Game extends Base {
   tentacle(e) {
     const i = e.index;
     if (this.lives[i] <= 0) return;
-    this.lives[i]--;
+    this.lives[i] = Math.max(0, this.lives[i] - this.hits);
     this.add(150000);
     this.sound('groan', i);
     this.anger = this.now + 0.8;
@@ -180,8 +186,19 @@ export class Game extends Base {
     if (e.type === 'hole') return (e.name === 'cabine' ? this.cabin(e.ball) : e.name === 'gueule' ? this.maw(e.ball) : 0), true;
     return e.type === 'sensor' && this.passage(e);
   }
+  /** Bonus « à quai » : deux billes sont déjà amarrées, et le sous-marin attend la troisième. */
+  aboard() {
+    const { quai, abime } = this.table.ramps;
+    for (const u of [0.95, 0.82]) {
+      const [x, y, z] = quai.point(Math.round(u * (quai.n - 1)));
+      Object.assign(this.world.addBall(x, y, z + 0.0137), { branch: quai, locked: true, known: true });
+    }
+    Object.assign(this, { locks: 2, lockLit: true, rampHits: 0 });
+    abime.route = 1;
+  }
   drop(e) {
     this.add(75000);
+    if (this.hits > 1) { const o = (e.name.startsWith('perle') ? this.table.pearls : this.bank('harpon')).find((d) => !d.down); if (o) o.down = true; }
     this.sound('drop');
     if (e.name.startsWith('perle')) {
       if (allDown(this.table.pearls)) {
@@ -244,8 +261,11 @@ export class Game extends Base {
   gone(b) { if (b.deep) this.inAbyss = false; }
   calmed() { this.rearm(); }
   away() { return this.inAbyss; }
-  place() { return this.inAbyss ? 'abysses' : null; }
-  where() { return this.inAbyss ? 'LES ABYSSES' : null; }
+  place() { return this.open ? 'ouvert' : this.inAbyss ? 'abysses' : null; }
+  where() {
+    if (this.nested && (this.open || this.offer)) return this.open ? 'TOMBEZ DANS LE HUBLOT' : 'CHOISISSEZ VOTRE BONUS';
+    return this.inAbyss ? 'LES ABYSSES' : this.nested ? `${this.left} FANAUX ORANGE` : null;
+  }
 
   wants(shot) {
     const m = this.multi;

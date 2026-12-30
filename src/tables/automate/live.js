@@ -3,7 +3,9 @@ import * as THREE from 'three/webgpu';
 import { AXIS } from '../../kit/cabinet.js';
 import { V, ball3, box, cyl, fuse, gearOutline, hoop, plate, tube, turned } from '../../view/geo.js';
 import { FIGURE } from './look.js';
-import { CLOCK, GEAR, HEART, PENDULUM } from './plan.js';
+import { signs } from '../../view/bonus.js';
+import { hatchway, lanterns } from '../../view/window.js';
+import { CLOCK, GEAR, HEART, PENDULUM, RAMPS } from './plan.js';
 
 const O = AXIS;
 /** Cloche en relief sur les cibles de l'étage. */
@@ -28,6 +30,30 @@ const wheelShape = (r, n, h, spokes = 5) => {
   return fuse(plate(gearOutline(O, 0, r, n, Math.min(0.006, r * 0.12)), 0, h, { bevel: h * 0.15, holes }), turned([[r * 0.17, h], [r * 0.16, h * 1.7], [r * 0.06, h * 1.9], [0, h * 1.9]], null, 24));
 };
 
+/** Le cadran d'émail, comme sur le plateau, mais posé sur quatre quartiers mobiles. */
+function dial() {
+  const c = document.createElement('canvas'), N = (c.width = c.height = 1024), g = c.getContext('2d'), k = N / 2 / CLOCK.r;
+  g.translate(N / 2, N / 2);
+  const disc = (r, color) => { g.beginPath(); g.arc(0, 0, r * k, 0, 7); g.fillStyle = color; g.fill(); };
+  g.fillStyle = '#f3ead0'; g.fillRect(-N, -N, 2 * N, 2 * N);
+  g.strokeStyle = '#d19a3f'; g.lineWidth = 7;
+  g.beginPath(); g.arc(0, 0, 0.0365 * k, 0, 7); g.stroke();
+  g.fillStyle = '#12241e'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${0.0112 * k}px Didot, "Bodoni 72", Georgia, serif`;
+  ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((s, i) => { g.save(); g.rotate((i * Math.PI) / 6); g.fillText(s, 0, -0.0463 * k); g.restore(); });
+  disc(0.023, '#d19a3f'); disc(0.022, '#0d4a3a');
+  // Les coupes entre les quarts d'heure.
+  g.strokeStyle = 'rgba(18,36,30,.75)'; g.lineWidth = 5;
+  g.beginPath(); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; g.moveTo(0, 0); g.lineTo(N * Math.cos(a), N * Math.sin(a)); } g.stroke();
+  const map = new THREE.CanvasTexture(c);
+  Object.assign(map, { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
+  return map;
+}
+/** Un globe orange par grand tir : [tir, x, y, demi-largeur de l'arceau]. */
+const GLOBES = [['orbite-g', 0.034, 0.672], ['escalier', RAMPS.escalier[0][0], 0.634], ['coeur', O, 0.69, 0.045], ['chaine', RAMPS.chaine[0][0], 0.634], ['orbite-d', 0.5265, 0.672]];
+const GLOBE = Array.from({ length: 11 }, (_, i) => { const a = -1.25 + (i * 2.5) / 10; return [0.0128 * Math.cos(a), 0.0495 + 0.0128 * Math.sin(a)]; });
+
+/** Et la nuit : les petits tirs. */
+const NIGHT = [['cible-g', AXIS - 0.188, 0.652, 0, 0.006], ['goupille', AXIS - 0.095, 0.765, 0.04], ['passe', AXIS + 0.08, 0.7], ['captif', AXIS + 0.1935, 0.66, 0, 0.018], ['rouage', 0.0165, 0.495, 0, 0.012]];
 export function live(stage) {
   const t = stage.table, { steel, brass, dark, ivory } = stage;
   const paint = (c, rough = 0.2) => stage.mat(c, { rough }), metal = (c, rough = 0.22) => stage.mat(c, { metal: true, rough });
@@ -47,7 +73,11 @@ export function live(stage) {
   const big = stage.group(at.clone()), small = stage.group(at.clone());
   stage.add(hand(0.052, 0.0024), stage.mat('#101820', { metal: true, rough: 0.3 }), big);
   stage.add(hand(0.034, 0.0031), stage.mat('#7c1f1c', { rough: 0.25 }), small);
-  stage.add(turned([[0.0055, 0.0009], [0.005, 0.0013], [0, 0.0014]], [CLOCK.x, CLOCK.y, 0], 24), brass);
+  const pin = stage.group(at.clone());
+  stage.add(turned([[0.0055, 0.0005], [0.005, 0.0009], [0, 0.001]], null, 24), brass, pin);
+  // Dans la descente : le cadran s'ouvre par quarts d'heure sur la table du dessous.
+  const open = hatchway(stage, CLOCK, { hub: 0.0175, mats: [stage.mat('#f3ead0', { rough: 0.16, map: dial() })] }), light = lanterns(stage, GLOBES, GLOBE, NIGHT);
+  const choose = signs(stage, [[RAMPS.escalier[0][0] - 0.004, 0.66, 0.112], [O, 0.7, 0.135], [RAMPS.chaine[0][0] + 0.004, 0.66, 0.112]], 0.86);
 
   // Engrenage à fleur de plateau, et rouages du fond et du flanc.
   const gear = stage.group(V(GEAR.x, GEAR.y, 0));
@@ -106,6 +136,12 @@ export function live(stage) {
 
   return (game, dt) => {
     const now = stage.time, bob = t.bob;
+    open(game, dt);
+    light(game, dt);
+    choose(game, dt);
+    // Cadran ouvert : plus rien ne barre le puits.
+    const hands = stage.ease('aiguilles', game.nested && game.panels >= game.hatch.need ? 0 : 1, 6);
+    for (const g of [big, small, pin]) { g.visible = hands > 0.02; g.scale.setScalar(Math.max(0.02, hands)); g.position.y = at.y + (game.nested ? 0.0007 : 0); }
     rod.rotation.z = Math.asin(Math.max(-0.5, Math.min(0.5, (bob.x - P.x) / L)));
     gear.rotation.y = t.gear.angle;
     turn += dt * stage.ease('train', game.tilted ? 0 : game.multi ? 1.6 : 0.45, 1.5);

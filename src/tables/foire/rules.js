@@ -1,5 +1,6 @@
 // Minuit à la foire : la grande roue garde les billes, Zora donne les missions, les canards ouvrent la parade.
 import { Game as Base, allDown, money } from '../../kit/game.js';
+import { ByShots } from '../../kit/hatch.js';
 
 const MAIN = ['orbite-g', 'russes', 'roue', 'tour', 'orbite-d'];
 export const DUCKS_NEEDED = 10;
@@ -23,16 +24,21 @@ export const RULES = {
   final: { name: 'MINUIT SONNE', sub: 'DOUZE COUPS. TOUS LES TIRS !', shot: 'roue', scene: 'minuit', balls: 4, lit: ['IL EST MINUIT…', 'ZORA VOUS ATTEND'], last: 'LE DERNIER TOUR DE ROUE !', win: 'ROI DE LA FOIRE', winSub: 'FEU D’ARTIFICE ! 50 000 000', lost: ['LES LAMPIONS S’ÉTEIGNENT…', 'RETOUR CHEZ ZORA'] },
 };
 
-export class Game extends Base {
+/** Dans la descente (`nested`) : les grands tirs portent un lampion orange, et ouvrent le manège. */
+const HATCH = { need: 4, keys: MAIN, asks: 4, dark: ['passe', 'zora', 'canard', 'captif', 'pomme'], choices: ['russes', 'roue', 'tour'], to: 'automate', opens: 'LE MANÈGE S’OUVRE', what: 'LAMPIONS ORANGE', pick: 'UN LAMPION, UN BONUS', scene: 'chevaux' };
+
+export class Game extends ByShots(Base, HATCH) {
   constructor(world) { super(world, RULES); }
   fresh() {
     Object.assign(this, { tickets: 0, lockLit: false, locks: 0, ducks: 0, strength: 0, struckAt: -9, frenzy: 0, bankAt: 0 });
+    this.shut();
     const { wheel, disc } = this.table;
     wheel.balls = [];
     wheel.taken.clear();
     disc.wanted = 0;
   }
   ready() {
+    this.table.well.since = 0;
     this.raiseBank('pomme');
     this.skill = { target: Math.floor(this.now * 7) % 3, until: Infinity };
   }
@@ -54,7 +60,7 @@ export class Game extends Base {
   }
   special(name) {
     if ((name === 'russes' || name === 'tour') && !this.multi && !this.lockLit && this.locks < 3 && !this.modeShots().includes(name)) {
-      if (++this.tickets < 2 + Math.min(2, this.locks)) return false;
+      if ((this.tickets += this.hits) < 2 + Math.min(2, this.locks)) return false;
       this.tickets = 0;
       this.lockLit = true;
       this.say('TICKET GAGNÉ', 'MONTEZ DANS LA GRANDE ROUE', 2.6, 'roue');
@@ -89,6 +95,18 @@ export class Game extends Base {
     for (const o of this.world.balls) if (o.locked) o.stay = o.locked = false;
     this.begin('roue', 3, 20);
   }
+  /** Bonus « à bord » : deux nacelles sont déjà prises, et la roue attend la troisième bille. */
+  aboard() {
+    const { wheel } = this.table, turn = (2 * Math.PI) / wheel.cabins;
+    for (const i of [2, 6]) {
+      const [x, y, z] = wheel.spot(wheel.angle + i * turn), b = this.world.addBall(x, y, z);
+      wheel.take(b);
+      wheel.taken.set(b, i);
+      Object.assign(b, { phase: 'ride', start: -i * turn, stay: true, locked: true, known: true });
+    }
+    this.locks = 2;
+    this.lockLit = true;
+  }
   zora(b) {
     const { zora } = this.table.hole;
     this.flash.set('zora', this.now + 1);
@@ -106,7 +124,7 @@ export class Game extends Base {
     if (this.final('canard')) return;
     if (this.multi) return void this.jackpot('canard');
     if (this.progress('plomb')) return;
-    if (++this.ducks >= DUCKS_NEEDED) { this.ducks = 0; return this.begin('parade'); }
+    if ((this.ducks += this.hits) >= DUCKS_NEEDED) { this.ducks = 0; return this.begin('parade'); }
     this.say('COUIC !', `${DUCKS_NEEDED - this.ducks} AVANT LA PARADE`, 1.3, 'canards');
   }
   apple(e) {
@@ -114,6 +132,7 @@ export class Game extends Base {
     this.sound('drop');
     if (this.skill && e.shape.index === this.skill.target && this.now < this.skill.until) this.win('TIR D’ADRESSE', 1500000);
     this.skill = null;
+    if (this.hits > 1) { const o = this.bank('pomme').find((d) => !d.down); if (o) o.down = true; }
     if (!allDown(this.bank('pomme'))) return;
     this.bankAt = this.now + 0.8;
     this.frenzy = Math.max(this.now, this.frenzy) + 20;
@@ -122,9 +141,24 @@ export class Game extends Base {
   }
   tick(now) {
     if (this.bankAt && now > this.bankAt) (this.bankAt = 0), this.raiseBank('pomme');
-    this.table.disc.wanted = this.multi ? -11 : now < this.frenzy ? 9 : 0;
+    this.present(now);
+    this.stray(now);
+    this.table.disc.wanted = this.open ? 0 : this.multi ? -11 : now < this.frenzy ? 9 : 0;
     this.table.booth.pace = this.mode?.by === 'plomb' ? 2 : this.multi?.kind === 'parade' ? 1.7 : 1;
   }
+  /** Derrière le stand, sous le toboggan, c'est un cul-de-sac : la bille qui s'y endort est rendue tout de suite. */
+  stray(now) {
+    for (const b of this.playing) {
+      const lost = !b.held && !b.track && b.z < 0.03 && b.x > 0.24 && b.x < 0.5 && b.y > 0.7 && b.y < 0.8 && b.speed < 0.06;
+      if (!lost) { b.asleep = null; continue; }
+      b.asleep ??= now;
+      if (now - b.asleep < 1) continue;
+      this.world.removeBall(b);
+      this.serve(true);
+      this.say('BILLE ÉGARÉE', 'LA FOIRE VOUS LA REND', 1.8, 'huit');
+    }
+  }
+  place() { return this.open ? 'ouvert' : null; }
   tilts() { this.table.disc.wanted = 0; }
   wants(shot) {
     if (shot === 'roue') return this.lockLit || !!(this.multi?.super && this.multi.superShot === 'roue');
@@ -139,7 +173,11 @@ export class Game extends Base {
     if (name === 'manege') return this.table.disc.wanted ? blink(4) : 0.05;
     return 0.1;
   }
-  where() { return this.now < this.frenzy ? `FRÉNÉSIE ×2 · ${Math.ceil(this.frenzy - this.now)} s` : null; }
+  where() {
+    if (this.nested && (this.open || this.offer)) return this.open ? 'TOMBEZ DANS LE MANÈGE' : 'CHOISISSEZ VOTRE BONUS';
+    if (this.nested && this.now >= this.frenzy) return `BILLE ${this.ball} · ${this.left} LAMPIONS ORANGE`;
+    return this.now < this.frenzy ? `FRÉNÉSIE ×2 · ${Math.ceil(this.frenzy - this.now)} s` : null;
+  }
   mood(now) { return 0.85 + 0.15 * Math.sin(now * 1.6) + (this.multi ? 0.6 * Math.sin(now * 7) ** 2 : 0) + (now < this.frenzy ? 0.4 : 0); }
 }
 void money;

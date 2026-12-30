@@ -20,6 +20,16 @@ const glyph = (d, x, y, r, n, c = GOLD, bg = RED) => {
 const leaf = (d, x, y, l, a, c) => { const q = (t, w) => [x + l * t * Math.cos(a) - w * l * Math.sin(a), y + l * t * Math.sin(a) + w * l * Math.cos(a)]; d.curve([q(0, 0), q(0.35, 0.17), q(0.75, 0.13), q(1, 0), q(0.75, -0.13), q(0.35, -0.17)], true).fill(c).stroke('rgba(8,20,10,.75)', l * 0.018); d.path([q(0.04, 0), q(0.95, 0)]).stroke('rgba(230,240,160,.35)', l * 0.02); for (const t of [0.25, 0.42, 0.58, 0.74]) for (const s of [-1, 1]) d.path([q(t, 0), q(t + 0.12, s * 0.12)]).stroke('rgba(230,240,160,.22)', l * 0.012); };
 export const plastics = () => plasticsArt({ colors: ['#0f5c4e', '#d8a040'], ink: INK, edge: CREAM, n: 16, motif: (d) => { for (const m of [(x) => x, mirror]) [[-0.2, 0.76], [-0.2, 0.82], [-0.262, 0.42], [-0.262, 0.58]].forEach(([u, y], i) => glyph(d, m(X(u)), y, 0.0085, i + (m(1) === 1 ? 0 : 2), CREAM, RED)); } });
 
+/** Visage du soleil : imprimé sur le plateau, et sur les quartiers de la fenêtre. */
+export function sun(d) {
+  d.disc(...C, 0.0525).fill('#c8842c');
+  d.rays(...C, 16, 0.0525, ['#c8842c', '#e0a848']);
+  // Visage du soleil.
+  d.rings(...C, [[0.0375, INK], [0.0362, '#e8b850'], [0.0335, '#c87a28']]);
+  for (const s of [-1, 1]) { d.oval(C[0] + s * 0.0135, C[1] + 0.0065, 0.0082, 0.0058, s * 0.2).fill(CREAM).stroke(INK, 0.0013); d.rings(C[0] + s * 0.0128, C[1] + 0.0062, [[0.0036, INK], [0.0012, LAVA]]); d.curve([[C[0] + s * 0.0045, C[1] + 0.0148], [C[0] + s * 0.0135, C[1] + 0.0178], [C[0] + s * 0.023, C[1] + 0.0125]]).stroke(INK, 0.0028); glyph(d, C[0] + s * 0.0265, C[1] - 0.0075, 0.0042, 3, GOLD, JADE); }
+  d.curve([[C[0] - 0.003, C[1] + 0.011], [C[0] - 0.0052, C[1] - 0.004], [C[0] + 0.0052, C[1] - 0.004], [C[0] + 0.003, C[1] + 0.011]]).stroke(INK, 0.0016);
+  d.g.beginPath(); d.g.roundRect(C[0] - 0.0135, C[1] - 0.0215, 0.027, 0.0105, 0.003); d.fill(INK).stroke(RED, 0.0014); for (let i = 0; i < 6; i++) d.path([[C[0] - 0.0112 + i * 0.0044, C[1] - 0.0125], [C[0] - 0.0076 + i * 0.0044, C[1] - 0.0125], [C[0] - 0.0076 + i * 0.0044, C[1] - 0.0198], [C[0] - 0.0112 + i * 0.0044, C[1] - 0.0198]], true).fill(CREAM);
+}
 export function art() {
   const d = new Draw({ ink: INK, cream: CREAM, line: GOLD, lane: '#0c3a32', seed: 41, font: FONT });
   d.sky([[0, '#d8902c'], [0.1, '#b85a20'], [0.22, '#6a2c1c'], [0.34, '#2c3a20'], [0.55, '#17462f'], [0.8, '#0f3326'], [1, '#0a1c18']]);
@@ -37,13 +47,8 @@ export function art() {
   for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.2832, q = (r, b) => [C[0] + r * Math.cos(b), C[1] + r * Math.sin(b)]; d.path([q(0.116, a - 0.09), q(i % 2 ? 0.134 : 0.15, a), q(0.116, a + 0.09)], true).fill(i % 2 ? RED : GOLD).stroke(INK, 0.0014); }
   d.rings(...C, [[0.121, INK], [0.1192, GOLD], [0.1165, INK], [0.1155, '#7c2a16'], [0.082, INK], [0.0805, GOLD], [0.0782, INK], [0.0772, JADE]]);
   for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.2832; d.g.save(); d.g.translate(C[0] + 0.0672 * Math.cos(a), C[1] + 0.0672 * Math.sin(a)); d.g.rotate(a - Math.PI / 2); d.g.translate(-C[0], -C[1]); glyph(d, ...C, 0.0082, i * 3 + (i >> 2), CREAM, i % 2 ? RED : '#0c4a3e'); d.g.restore(); }
-  d.rings(...C, [[0.0565, INK], [0.0553, GOLD], [0.0535, INK], [0.0525, '#c8842c']]);
-  d.rays(...C, 16, 0.0525, ['#c8842c', '#e0a848']);
-  // Visage du soleil.
-  d.rings(...C, [[0.0375, INK], [0.0362, '#e8b850'], [0.0335, '#c87a28']]);
-  for (const s of [-1, 1]) { d.oval(C[0] + s * 0.0135, C[1] + 0.0065, 0.0082, 0.0058, s * 0.2).fill(CREAM).stroke(INK, 0.0013); d.rings(C[0] + s * 0.0128, C[1] + 0.0062, [[0.0036, INK], [0.0012, LAVA]]); d.curve([[C[0] + s * 0.0045, C[1] + 0.0148], [C[0] + s * 0.0135, C[1] + 0.0178], [C[0] + s * 0.023, C[1] + 0.0125]]).stroke(INK, 0.0028); glyph(d, C[0] + s * 0.0265, C[1] - 0.0075, 0.0042, 3, GOLD, JADE); }
-  d.curve([[C[0] - 0.003, C[1] + 0.011], [C[0] - 0.0052, C[1] - 0.004], [C[0] + 0.0052, C[1] - 0.004], [C[0] + 0.003, C[1] + 0.011]]).stroke(INK, 0.0016);
-  d.g.beginPath(); d.g.roundRect(C[0] - 0.0135, C[1] - 0.0215, 0.027, 0.0105, 0.003); d.fill(INK).stroke(RED, 0.0014); for (let i = 0; i < 6; i++) d.path([[C[0] - 0.0112 + i * 0.0044, C[1] - 0.0125], [C[0] - 0.0076 + i * 0.0044, C[1] - 0.0125], [C[0] - 0.0076 + i * 0.0044, C[1] - 0.0198], [C[0] - 0.0112 + i * 0.0044, C[1] - 0.0198]], true).fill(CREAM);
+  d.rings(...C, [[0.0565, INK], [0.0553, GOLD], [0.0535, INK]]);
+  sun(d);
 
   d.bottom();
   for (const m of [(x) => x, mirror]) { d.lane([[m(0.034), 0.66], [m(0.034), 0.93]], 0.034); d.chevrons(m(0.034), 0.68, 0.872, 5, LAVA); }

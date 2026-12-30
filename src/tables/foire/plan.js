@@ -2,6 +2,7 @@
 import { Wheel, gallery } from '../../physics/devices.js';
 import { ARCH, AXIS, LANE, RIGHT, X, arcThrough, at } from '../../kit/cabinet.js';
 import { Plan } from '../../kit/plan.js';
+import { well } from '../../kit/hatch.js';
 
 export const WHEEL = { x: X(-0.068), y: 0.802, z: 0.152, radius: 0.09 };
 export const ZORA = { x: X(-0.011), y: 0.672, r: 0.0195 };
@@ -9,6 +10,8 @@ export const TOWER = { x: X(0.135), y: 0.955, r: 0.042, turns: 1.75, top: 0.132,
 export const CAPTIVE = { x: X(0.1935), y: 0.642, back: 0.742 };
 export const DUCKS = { x0: X(0.029), x1: X(0.093), y: 0.713 };
 export const FLOOR_DISC = { x: AXIS, y: 0.43, r: 0.056 };
+/** Dans la descente, le plateau tournant s'ouvre sur la table du dessous. */
+export const WINDOW = { ...FLOOR_DISC, depth: 0.03, scale: 0.095, top: 0.61 };
 export const BUMPERS = [[X(-0.075), 0.957], [X(-0.166), 0.957], [X(-0.117), 1.042]];
 
 // Spirale : la bille arrive par la droite de la tour et en descend dans le sens inverse des aiguilles.
@@ -81,6 +84,8 @@ export function build() {
     if (Math.abs(disc.omega) < 0.02 && !disc.wanted) disc.omega = 0;
     disc.angle += disc.omega * dt;
   });
+
+  well(p, WINDOW);
 
   p.track('russes', RAMPS.russes, { half: 0.0245, wireFrom: 0.24 });
   p.track('tour', RAMPS.tour, { half: 0.0245, wireFrom: 0.215 });

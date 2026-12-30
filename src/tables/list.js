@@ -6,3 +6,6 @@ export const TABLES = [
   { id: 'titan', title: 'Cap sur Titan', sub: 'Astronautique populaire · 1957', text: 'Un trou noir avale les billes, une fusée les renvoie à la verticale.' },
   { id: 'volcan', title: 'Le Temple du Volcan', sub: 'Expédition perdue · 1936', text: 'Un pont-levis, une idole affamée, un cratère qui garde vos billes… un temps.' },
 ];
+/** La descente : les tables emboîtées, de haut en bas ; la dernière contient la première. Le Comptoir n'existe que là. */
+export const COUNTER = { id: 'comptoir', title: 'Le Comptoir', sub: 'Café de la Gare · 1962' };
+export const DESCENT = [COUNTER, ...['foire', 'automate', 'leviathan', 'volcan', 'titan'].map((id) => TABLES.find((t) => t.id === id))];

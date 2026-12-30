@@ -8,6 +8,8 @@
 import { DataTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, NodeMaterial, QuadMesh, RenderTarget, RepeatWrapping, RGBAFormat, UnsignedByteType } from 'three/webgpu';
 import { Fn, Loop, abs, cos, dot, exp, float, floor, fract, int, length, max, min, mix, mod, pow, select, sin, smoothstep, uint, uv, vec2, vec3, vec4 } from 'three/tsl';
 
+import { atOnce } from './warm.js';
+
 let renderer = null;
 const baked = new Map();
 
@@ -72,7 +74,7 @@ export function bake(name, w, h, fn, { half = false, passing = false } = {}) {
     renderer.setMRT(null);
     renderer.autoClear = true;
     renderer.setRenderTarget(target);
-    quad.render(renderer);
+    atOnce(() => quad.render(renderer));
     renderer.setRenderTarget(before);
     renderer.setMRT(mrt);
     renderer.autoClear = clear;

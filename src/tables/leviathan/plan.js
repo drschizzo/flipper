@@ -3,6 +3,7 @@ import { Wall } from '../../physics/shapes.js';
 import { Crane, dropTarget } from '../../physics/devices.js';
 import { ARCH, AXIS, LEFT, RIGHT, X, arcThrough, at, mirror } from '../../kit/cabinet.js';
 import { Plan } from '../../kit/plan.js';
+import { well } from '../../kit/hatch.js';
 
 // Le kraken : trois tentacules barrent sa gueule.
 export const TENTACLES = [-0.032, 0, 0.032].map((u) => ({ x: X(u), y: 0.7, r: 0.0135, height: u ? 0.05 : 0.062 }));
@@ -21,6 +22,9 @@ export const DEEP_FLIPPERS = [1, -1].map((side) => ({ pivot: [X(-0.0525 * side),
 export const PEARLS = [-0.066, 0, 0.066].map((u, i) => ({ name: `perle-${i + 1}`, a: [X(u - 0.0165), 0.535 + (u ? 0 : 0.012)], b: [X(u + 0.0165), 0.535 + (u ? 0 : 0.012)] }));
 export const CHEST = { x: AXIS, y: 0.568, r: 0.018 };
 export const CHEST_DOOR = [[X(-0.0285), 0.552], [X(0.0285), 0.552]];
+
+/** Dans la descente : un sceau de pierre au fond des Abysses. Le hublot s'escamote, et l'on tombe à travers les deux plateaux. */
+export const SEAL = { x: AXIS, y: 0.469, r: 0.052, z: DEEP.z };
 
 export const RAMPS = {
   machoire: at([[-0.1355, 0.628, 0], [-0.138, 0.71, 0.014], [-0.14, 0.8, 0.045], [-0.137, 0.9, 0.08], [-0.108, 1.0, 0.099], [-0.04, 1.072, 0.106], [0.05, 1.093, 0.104], [0.14, 1.068, 0.099], [0.207, 1.0, 0.093], [0.24, 0.9, 0.084], [0.249, 0.77, 0.073], [0.245, 0.62, 0.061], [0.226, 0.48, 0.05], [0.193, 0.39, 0.042], [0.171, 0.345, 0.037], [0.168, 0.318, 0.034]]),
@@ -89,6 +93,7 @@ export function build() {
     return s;
   });
 
+  well(p, { ...SEAL, depth: 0.03 - DEEP.z, scale: 0.09, top: 0.61, mouth: PORT });
   // Les Abysses.
   const Z = { z0: DEEP.z, z1: DEEP.z + 0.05 };
   const D = DEEP;

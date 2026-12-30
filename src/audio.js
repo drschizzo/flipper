@@ -94,8 +94,9 @@ export class Sound {
     this.music = new Music(ctx, this.master, this.songs);
     this.ready = true;
   }
-  setMusic(name) {
+  setMusic(name, songs = this.songs) {
     if (!this.ready) return;
+    if (songs !== this.music.songs) Object.assign(this.music, { songs, style: null });
     this.music.set(name);
     this.music.tick();
   }

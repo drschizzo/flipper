@@ -1,6 +1,7 @@
 // Le Temple du Volcan : afficheur, cartes et musique (flûte, marimba, tambours).
 import { COLS, D, M, ROWS, W, circle, dot, poly } from '../../dmd.js';
 import { _ } from '../../music.js';
+import { songs as below } from '../titan/show.js';
 
 const cone = (g, x, s, t) => { poly(g, [[x - 30 * s, 32], [x - 8 * s, 32 - 22 * s], [x + 8 * s, 32 - 22 * s], [x + 30 * s, 32]], D, M); for (let i = 0; i < 16; i++) { const u = (t * 0.9 + i * 0.137) % 1, a = Math.sin(i * 9) * 22; dot(g, x + a * u * s, 32 - 22 * s - (30 * u - 34 * u * u) * s, 1.3, u < 0.5 ? W : M); } g.strokeStyle = W; g.beginPath(); for (let i = 0; i < 12; i++) g.lineTo(x + 2 * Math.sin(i + 1) + i * 0.9 * s, 32 - 22 * s + i * 2); g.stroke(); };
 const leafy = (g, t) => { for (let i = 0; i < 9; i++) { const x = i * 20 + 3 * Math.sin(t * 1.5 + i), y = i % 2 ? 34 : -2, k = i % 2 ? -1 : 1; for (let j = -2; j <= 2; j++) { g.strokeStyle = j ? D : M; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + j * 6, y + k * 10, x + j * 11, y + k * 11); g.stroke(); } } };
@@ -36,6 +37,8 @@ const DANCE = [
 const CH = [[0, 'm'], [3, 'M'], [5, 'm'], [0, 'm'], [-4, 'M'], [3, 'M'], [-2, 'M'], [0, 'm']];
 const base = { per: 8, chords: CH, bassOn: { 0: 0, 3: 7, 6: 0 }, compOn: [2, 5], kick: [0, 3, 6], snare: [4], hat: [1, 2, 5, 7] };
 export const songs = {
+  // Soleil ouvert : le thérémine de Titan, en boîte à musique.
+  ouvert: { ...below.calme, lead: 'bell', up: 12, air: 0.9, comp: 0, bass: 0, drum: 0 },
   calme: { ...base, speed: 300, tune: FLUTE, lead: 'flute', air: 0.55, comp: 0.25, compVoice: 'marimba', bass: 0.4, drum: 0.32, snare: [], hat: [2, 5] },
   mission: { ...base, speed: 392, tune: DANCE, lead: 'marimba', second: 'flute', secondUp: 12, air: 0.65, comp: 0.3, compVoice: 'pluck', bass: 0.65, drum: 0.7 },
   multi: { ...base, speed: 470, tune: DANCE, lead: 'brass', second: 'flute', secondUp: 12, air: 0.65, comp: 0.45, compVoice: 'marimba', bass: 0.85, drum: 1, up: 2 },

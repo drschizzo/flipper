@@ -29,8 +29,16 @@ Chaque table : six missions, un final, des multibilles, enchaînements ×2 à ×
 | `src/tables/<id>/rules.js`, `show.js` | Règles et voyants ; afficheur, cartes et partition |
 | `src/tables/list.js` | Les tables du menu |
 | `src/kit/` | Commun : meuble, plan, règles de base, voyants |
+| `src/kit/descent.js`, `src/view/dive.js` | La Descente (`?descente`, ou `?descente&tour=2` pour essayer directement la nuit) : du Comptoir à la Foire, au Grand Automate, au Léviathan, au Temple du Volcan, à Titan… qui contient le Comptoir, un tour plus raide et, une fois sur deux, de nuit (autres tirs orange) ; règles, puis caméra et raccord |
+| `src/view/warm.js` | Programmes graphiques préparés en parallèle au chargement : sans lui, une première visite fige la page plus d'une minute |
+| `src/kit/hatch.js` | La fenêtre d'une table sur la suivante : ce qui brille orange l'ouvre, le dernier tir choisit le bonus |
+| `src/view/window.js` | Cette fenêtre à l'image : œil de verre, quartiers mobiles, lumières orange |
+| `src/kit/bonus.js`, `src/view/bonus.js` | Les bonus de la Descente, qui se cumulent d'étage en étage et montent de niveau : effets et tirage, puis plaques, médailles et ressort |
+| `src/machine.js` | Une table prête à jouer ; plusieurs peuvent vivre dans la même page |
+| `src/kit/clock.js` | Règles à pas fixe : même partie quelle que soit la cadence de l'écran |
 | `src/physics/` | Moteur : 4 000 pas/s, formes, rampes, mécanismes, matières |
 | `src/view/` | Matières, géométrie, pièces communes, salle, crayon des illustrations |
+| `tools/descente.mjs` | Robot : combien de parties plongent, et en combien de temps |
 | `tools/bake.mjs` | Lumière : tracé de chemins par groupe de lampes |
 | `tools/tirs.mjs <id>` | Où part la bille selon l'instant de l'appui |
 | `tools/endurance.mjs <id> [s]` | Parties d'un robot : billes coincées, durée, coût |

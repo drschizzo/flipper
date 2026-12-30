@@ -1,10 +1,12 @@
 // Pièces mobiles de la foire : grande roue, canards, manège du fond, mailloche, plateau tournant, boule de cristal.
 import * as THREE from 'three/webgpu';
-import { AXIS } from '../../kit/cabinet.js';
+import { AXIS, X } from '../../kit/cabinet.js';
 import { glassMaterial } from '../../view/materials.js';
 import { V, ball3, box, cyl, fuse, hoop, plate, sector, standing, tube, turned } from '../../view/geo.js';
 import { CAROUSEL, STRIKER } from './look.js';
-import { FLOOR_DISC, WHEEL } from './plan.js';
+import { signs } from '../../view/bonus.js';
+import { hatchway, lanterns } from '../../view/window.js';
+import { FLOOR_DISC, RAMPS, WHEEL } from './plan.js';
 import { uniform } from 'three/tsl';
 
 const O = AXIS; // les pièces d'un groupe sont tracées autour de (AXIS, 0, 0)
@@ -24,6 +26,11 @@ const horseShape = () => fuse(
   tube([[O - 0.0078, 0, 0.0125], [O - 0.0115, 0, 0.0105], [O - 0.012, 0, 0.0055]], (t) => 0.0012 * (1.2 - t), { step: 0.0015, sides: 6 }),
 );
 
+/** Un lampion orange par grand tir : [tir, x, y]. */
+const LANTERNS = [['orbite-g', 0.034, 0.672], ['russes', RAMPS.russes[0][0], 0.634], ['roue', WHEEL.x, 0.7], ['tour', RAMPS.tour[0][0], 0.634], ['orbite-d', 0.5265, 0.672]];
+
+/** Et la nuit : les petits tirs. */
+const NIGHT = [['passe', X(-0.125), 0.7], ['zora', X(-0.011), 0.645, 0.0255], ['canard', X(0.052), 0.705, 0, 0.03], ['captif', X(0.1935), 0.66, 0, 0.018], ['pomme', 0.5445, 0.495, 0, 0.012]];
 export function live(stage) {
   const t = stage.table, { steel, brass, dark } = stage;
   const paint = (c, rough = 0.18) => stage.mat(c, { rough });
@@ -65,10 +72,14 @@ export function live(stage) {
   // Plateau tournant : quartiers peints, étoile de laiton.
   const disc = stage.group(V(FLOOR_DISC.x, FLOOR_DISC.y, 0));
   const pie = (i0) => fuse(...Array.from({ length: 8 }, (_, i) => sector([[FLOOR_DISC.r, 0.0003], [0.02, 0.00031]], [O, 0, 0], 2 * i + i0, 16, 6)));
-  stage.add(pie(0), red, disc); stage.add(pie(1), cream, disc);
-  stage.add(fuse(turned([[0.0205, 0.00035], [0.02, 0.0006], [0.012, 0.0006], [0, 0.0006]], null, 48)), blue, disc);
+  const whole = stage.group(new THREE.Vector3(), disc); // table seule
+  stage.add(pie(0), red, whole); stage.add(pie(1), cream, whole);
+  stage.add(fuse(turned([[0.0205, 0.00035], [0.02, 0.0006], [0.012, 0.0006], [0, 0.0006]], null, 48)), blue, whole);
   const star = Array.from({ length: 16 }, (_, i) => { const a = (i * Math.PI) / 8, r = i % 2 ? 0.0075 : 0.018; return [O + r * Math.cos(a), r * Math.sin(a)]; });
-  stage.add(plate(star, 0.0005, 0.0004, { bevel: 0.0001 }), gold, disc);
+  stage.add(plate(star, 0.0005, 0.0004, { bevel: 0.0001 }), gold, whole);
+  // Dans la descente, le moyeu est un œil de verre, et les quartiers s'ouvrent sur la table du dessous.
+  const open = hatchway(stage, FLOOR_DISC, { hub: 0.019, mats: [red, cream], parent: disc }), light = lanterns(stage, LANTERNS, undefined, NIGHT);
+  const choose = signs(stage, [[RAMPS.russes[0][0] - 0.004, 0.66, 0.112], [AXIS - 0.004, 0.72, 0.135], [RAMPS.tour[0][0] + 0.004, 0.66, 0.112]], 0.86);
 
   // Manège du fond : douze chevaux qui montent et descendent.
   const C = CAROUSEL, ride = stage.group(V(C.x, C.y, C.z));
@@ -114,6 +125,10 @@ export function live(stage) {
       g.rotation.set(-1.45 * s.fall, 0, 0.09 * Math.sin(now * 5 + s.index * 2));
     }
     disc.rotation.y = t.disc.angle;
+    whole.visible = !game.nested;
+    open(game, dt);
+    light(game, dt);
+    choose(game, dt); // table seule : aucun choix, plaques cachées
     const pace = game.multi ? 1.9 : game.mode?.scene === 'chevaux' ? 2.6 : 0.6;
     ride.rotation.y += dt * stage.ease('ride', pace, 1.5);
     horses.forEach((m, i) => (m.position.y = 0.012 + 0.008 * Math.sin(now * 2.4 * stage.show.ride + i * 2.1)));

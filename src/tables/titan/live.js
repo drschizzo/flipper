@@ -4,9 +4,11 @@ import { uniform } from 'three/tsl';
 import { AXIS, LANE, LEFT } from '../../kit/cabinet.js';
 import { beamMaterial } from '../../view/materials.js';
 import { V, ball3, box, cyl, fuse, hoop, plate, standing, tube, turned } from '../../view/geo.js';
-import { FONT } from './art.js';
+import { signs } from '../../view/bonus.js';
+import { hatchway, lanterns, printed } from '../../view/window.js';
+import { FONT, orrery } from './art.js';
 import { PLANET, ROBOT, ROCKET, well } from './look.js';
-import { WELL } from './plan.js';
+import { ORB, PAD, RAMPS, WELL } from './plan.js';
 
 const O = AXIS;
 /** Signal : petite parabole en relief ; radio : haut-parleur de tôle. */
@@ -42,6 +44,12 @@ function heaven(c, W, H) {
   for (const [x, y, d] of [[0.42, 0.2, 26], [0.9, 0.18, 20], [0.12, 0.55, 18], [0.6, 0.5, 14]]) { c.strokeStyle = 'rgba(255,246,220,.9)'; for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 4, l = i % 2 ? d * 0.4 : d; c.lineWidth = i % 2 ? 1 : 1.8; c.beginPath(); c.moveTo(x * W - l * Math.cos(a), y * H - l * Math.sin(a)); c.lineTo(x * W + l * Math.cos(a), y * H + l * Math.sin(a)); c.stroke(); } }
 }
 
+/** Une balise orange par grand tir : [tir, x, y, demi-largeur de l'arceau]. */
+const BEACONS = [['orbite-g', 0.034, 0.672], ['fusee', PAD.x, 0.688, 0.031], ['saturne', RAMPS.saturne[0][0], 0.634], ['trou', RAMPS.trou[0][0], 0.634], ['orbite-d', 0.5265, 0.672]];
+const BEACON = [[0.003, 0.0365], [0.0085, 0.039], [0.0112, 0.0445], [0.0112, 0.0505], [0.0078, 0.0585], [0.0022, 0.067]];
+
+/** Et la nuit : les petits tirs. */
+const NIGHT = [['titan', AXIS - 0.158, 0.7, 0, 0.012], ['signal', AXIS - 0.006, 0.664, 0, 0.014], ['passe', AXIS + 0.081, 0.7, 0.024], ['captif', AXIS + 0.1935, 0.66, 0, 0.018], ['radio', 0.5445, 0.495, 0, 0.012]];
 export function live(stage) {
   const t = stage.table, { steel, dark, ivory } = stage;
   const paint = (c, rough = 0.18) => stage.mat(c, { rough }), metal = (c, rough = 0.22) => stage.mat(c, { metal: true, rough });
@@ -103,9 +111,17 @@ export function live(stage) {
     return a;
   });
   let lift = 0;
-  void ivory; void uniform;
+  void ivory;
+  // Dans la descente : la planète du médaillon s'ouvre, et c'est un néon de café qui luit entre les quartiers.
+  const night = (d) => { d.disc(ORB.x, ORB.y, 0.06).fill('#0a1c3e'); orrery(d); };
+  const print = printed(stage, ORB, 6, night, ['#4a0806', '#ff3a20']), open = hatchway(stage, ORB, { need: 6, hub: 0.0125, mats: print.mats, rim: steel }), light = lanterns(stage, BEACONS, BEACON, NIGHT);
+  const choose = signs(stage, [[PAD.x - 0.014, 0.672, 0.118], [RAMPS.saturne[0][0] - 0.002, 0.672, 0.118], [RAMPS.trou[0][0] + 0.007, 0.672, 0.118]], 0.8);
 
   return (game, dt) => {
+    open(game, dt);
+    light(game, dt);
+    choose(game, dt);
+    print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, off = game.tilted ? 0 : 1, inWell = game.playing.some((b) => !b.track && Math.hypot(b.x - WELL.x, b.y - WELL.y) < WELL.r1 && b.z > 0.02);
     const spin = stage.ease('spin', !off ? 0 : game.multi?.kind === 'horizon' ? 7 : inWell ? 9 : game.lockLit ? 2.6 : 0.9, 2.5);
     vortex.rotation.y -= dt * spin;

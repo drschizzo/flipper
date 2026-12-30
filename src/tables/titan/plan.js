@@ -3,7 +3,10 @@
 import { Bowl } from '../../physics/shapes.js';
 import { ARCH, AXIS, LEFT, RIGHT, X, arcThrough, at } from '../../kit/cabinet.js';
 import { Plan } from '../../kit/plan.js';
+import { well } from '../../kit/hatch.js';
 
+/** La planète du médaillon : dans la descente, elle s'ouvre… sur le Comptoir. */
+export const ORB = { x: AXIS, y: 0.415, r: 0.0505 };
 export const PAD = { x: X(-0.052), y: 0.775, r: 0.0205 };
 export const WELL = { x: X(0.105), y: 0.95, z: 0.09, r0: 0.0185, r1: 0.061, depth: 0.05, rim: 0.034, notch: { angle: -0.78, half: 0.62, rim: 0.013 } };
 export const CAPTIVE = { x: X(0.1935), y: 0.642, back: 0.742 };
@@ -18,6 +21,7 @@ export const RAMPS = {
 export function build() {
   const p = new Plan();
   p.bottom();
+  well(p, { ...ORB, depth: 0.03, scale: 0.086, top: 0.61 });
   p.flipper({ pivot: [X(-0.257), 0.5], side: 1, name: 'batteur-haut', rest: -40, up: 14, length: 0.056, r0: 0.0105, r1: 0.0065, inertia: 1.8e-4, power: 0.95, hold: 0.6, spring: 0.15 });
   // Orbites : le tour complet, dans les deux sens.
   p.wall([X(-0.222), 0.655], [X(-0.222), 0.92]);
@@ -70,4 +74,3 @@ export function build() {
   p.on('trou', 'trou', 0.85);
   return p;
 }
-void AXIS;

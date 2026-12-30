@@ -2,7 +2,7 @@
 // en jeu, d'où une cadence stable et un éclairage qui rebondit vraiment. Le brillant vient des reflets.
 
 import * as THREE from 'three/webgpu';
-import { Fn, Loop, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, length, max, min, mix, normalLocal, normalWorld, normalize, positionLocal, positionWorld, pmremTexture, pow, reflect, reflector, select, sin, smoothstep, step, texture, cubeTexture, uniform, uniformArray, uv, vec2, vec3, vec4, faceDirection, varying, modelWorldMatrix, atan } from 'three/tsl';
+import { Fn, Loop, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, length, max, min, mix, normalLocal, normalWorld, normalize, positionLocal, positionWorld, pmremTexture, pow, reflect, reflector, screenUV, select, sin, smoothstep, step, texture, cubeTexture, uniform, uniformArray, uv, vec2, vec3, vec4, faceDirection, varying, modelWorldMatrix, atan } from 'three/tsl';
 import { surface, timber } from './bakery.js';
 import { AXIS, H, W } from '../kit/cabinet.js';
 
@@ -15,6 +15,7 @@ export const levels = uniformArray([1, 1, 0.25, 0.4], 'float'); // éclat de cha
 export const ballSpots = uniformArray(Array.from({ length: MAX_BALLS }, () => new THREE.Vector4(0, -9, 0, 0)));
 export const flipperSpots = uniformArray(Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -9, 0)));
 export const insertLevels = uniformArray(Array.from({ length: 64 }, () => 0), 'float');
+export const moonlight = uniform(0); // la nuit, un liseré froid détache la bille du noir
 export const env = { node: null, share: uniform(1) };
 
 const toEye = () => normalize(cameraPosition.sub(positionWorld));
@@ -285,7 +286,7 @@ export function insertMaterial(lights) {
 }
 
 /** Bille : miroir d'acier. Le reflet est filmé depuis son centre, puis corrigé pour ce qui est tout près d'elle. */
-export function ballMaterial(map, center) {
+export function ballMaterial(map, center, tint) {
   const m = new THREE.MeshBasicNodeMaterial();
   m.colorNode = Fn(() => {
     const v = toEye().toVar();
@@ -300,13 +301,14 @@ export function ballMaterial(map, center) {
     const image = cubeTexture(map, p.add(r.mul(far))).rgb;
     const nv = clamp(dot(n, v), 0, 1);
     const contact = smoothstep(-1, -0.72, normalWorld.y);
-    return image.min(40).mul(mix(vec3(0.83, 0.84, 0.86), vec3(1), pow(nv.oneMinus(), 5))).mul(t.b.mul(0.35).oneMinus()).mul(contact.mul(0.75).add(0.25));
+    const rim = vec3(0.5, 0.68, 1.1).mul(pow(nv.oneMinus(), 1.6).mul(1.1).add(0.08)).mul(moonlight);
+    return image.min(40).mul(moonlight.mul(0.7).add(1)).add(rim).mul(mix(vec3(0.83, 0.84, 0.86), vec3(1), pow(nv.oneMinus(), 5)).mul(tint)).mul(t.b.mul(0.35).oneMinus()).mul(contact.mul(0.75).add(0.25));
   })();
   return m;
 }
 
 /** Pièces mobiles : pas de lumière précalculée, elles prennent celle du plateau sous elles et la salle au-dessus. */
-export function movingMaterial(albedo, { rough = 0.3, metal = false, lights, glow = null, deep = false }) {
+export function movingMaterial(albedo, { rough = 0.3, metal = false, lights, glow = null, deep = false, map = null }) {
   const m = new THREE.MeshBasicNodeMaterial();
   m.colorNode = Fn(() => {
     const v = toEye().toVar();
@@ -320,8 +322,8 @@ export function movingMaterial(albedo, { rough = 0.3, metal = false, lights, glo
     if (!deep) e.assign(mix(e, vec3(0.95, 0.84, 0.7).mul(levels.element(0)).add(vec3(0.32, 0.2, 0.1).mul(levels.element(1))), smoothstep(1.17, 1.23, positionWorld.z.negate()).max(smoothstep(0.06, 0.16, positionWorld.y).mul(0.7))));
     e.assign(e.div(lum(e).mul(0.45).add(1)).mul(1.25)); // au ras d'une ampoule, la carte du plateau dépasse de loin ce que reçoit la pièce
     const side = n.y.mul(0.42).add(0.58);
-    const foot = deep ? float(1) : smoothstep(-0.004, 0.018, positionWorld.y).mul(0.6).add(0.4);
-    const a = vec3(...albedo);
+    const foot = deep || map ? float(1) : smoothstep(-0.004, 0.018, positionWorld.y).mul(0.6).add(0.4);
+    const a = map ? texture(map, uv()).rgb : vec3(...albedo);
     const image = pmremTexture(env.texture, reflect(v.negate(), n), float(rough)).rgb;
     const out = metal ? image.mul(a).add(a.mul(e).mul(0.09)) : a.mul(e).mul(side).div(Math.PI).mul(1.15).add(image.mul(schlick(nv, float(0.045))));
     return out.mul(foot).add(glow ? glow : vec3(0));
@@ -339,7 +341,7 @@ export function domeMaterial(flash, color = [1, 0.22, 0.07]) {
     const f = schlick(nv, float(0.05));
     const shine = pmremTexture(env.texture, reflect(v.negate(), n), float(0.05)).rgb.mul(f).mul(1.2);
     const ribs = sin(atan(n.z, n.x).mul(24)).mul(0.12).add(0.88);
-    const inside = vec3(...color).mul(pow(nv, 2).mul(1.6).add(0.25)).mul(ribs).mul(flash.mul(5).add(0.35));
+    const inside = (color.isNode ? color : vec3(...color)).mul(pow(nv, 2).mul(1.6).add(0.25)).mul(ribs).mul(flash.mul(5).add(0.35));
     return vec4(inside.add(shine), clamp(f.add(0.62), 0, 1));
   })();
   return m;
@@ -379,6 +381,29 @@ export function translite(map, level) {
     return c.mul(level).add(shine);
   })();
   return m;
+}
+/** Fenêtre sur une autre table : l'image vue du même œil (`map`), posée là où elle tombe à l'écran (`box`). */
+export function portalMaterial() {
+  const box = uniform(new THREE.Vector4(0, 0, 1, 1)), gain = uniform(1), blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+  blank.needsUpdate = true;
+  const map = texture(blank, screenUV.sub(box.xy).div(box.zw));
+  const material = new THREE.MeshBasicNodeMaterial();
+  material.colorNode = map.rgb.mul(gain);
+  return { material, map, box, gain };
+}
+/** Voile plein écran : la table du dessous, dans un rond qui s'ouvre, bordé de velours noir. */
+export function veilMaterial() {
+  const center = uniform(new THREE.Vector2(0.5, 0.5)), radius = uniform(0), aspect = uniform(1), gain = uniform(1), blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+  blank.needsUpdate = true;
+  const map = texture(blank, screenUV);
+  const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false });
+  material.vertexNode = vec4(positionLocal.xy, 0, 1);
+  material.outputNode = Fn(() => {
+    const d = length(screenUV.sub(center).mul(vec2(aspect, 1)));
+    const inside = smoothstep(radius, radius.mul(0.93), d);
+    return vec4(map.rgb.mul(gain).mul(inside), smoothstep(radius.mul(1.16), radius.mul(1.02), d));
+  })();
+  return { material, map, center, radius, aspect, gain };
 }
 /** Verre du hublot : presque rien de face, des reflets en rasant. */
 export function portMaterial() {

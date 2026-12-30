@@ -1,6 +1,7 @@
 // Le Grand Automate : afficheur, cartes et musique (boîte à musique, puis fanfare d'exposition).
 import { COLS, D, M, ROWS, W, circle, dot, poly } from '../../dmd.js';
 import { _ } from '../../music.js';
+import { songs as below } from '../leviathan/show.js';
 
 const cog = (g, x, y, r, n, t, c) => { const p = []; for (let i = 0; i < n * 4; i++) { const a = ((i + 0.5) / (n * 4)) * 6.2832 + t; p.push([x + (i % 4 < 2 ? r : r - 3) * Math.cos(a), y + (i % 4 < 2 ? r : r - 3) * Math.sin(a)]); } p.push(p[0]); poly(g, p, null, c); circle(g, x, y, r * 0.35, c); };
 export const SCENES = {
@@ -23,6 +24,8 @@ const TIC = [12, _, 7, 4, _, 7, 12, 14, 16, 12, _, _, 11, _, 7, 2, _, 7, 11, 12,
 const HALL = [0, _, 4, 7, _, 9, 7, _, 4, _, _, _, 5, _, 9, 12, _, 14, 12, _, 7, _, _, _, 16, _, 14, 12, _, 9, 11, _, 7, _, 5, 4, 2, _, 5, 9, _, 7, 0, _, _, _, _, _];
 const CH = [[0, 'M'], [0, 'M'], [-5, 'M'], [-5, 'M'], [-3, 'm'], [5, 'M'], [-5, 'M'], [0, 'M']];
 export const songs = {
+  // Cadran ouvert : l'air du port, en bas, sur la boîte à musique.
+  ouvert: { ...below.calme, lead: 'bell', up: 12, air: 0.9, comp: 0, bass: 0, drum: 0 },
   calme: { speed: 340, tune: TIC, chords: CH, lead: 'bell', air: 0.45, comp: 0.2, compVoice: 'pluck', bass: 0.4, drum: 0.16, kick: [], snare: [], hat: [0, 3] },
   mission: { speed: 384, tune: HALL, chords: CH, lead: 'pluck', second: 'bell', secondUp: 12, air: 0.7, comp: 0.32, bass: 0.65, drum: 0.5, up: 2 },
   multi: { speed: 452, tune: HALL, chords: CH, lead: 'brass', second: 'bell', secondUp: 12, air: 0.65, comp: 0.45, bass: 0.8, drum: 1, up: 4 },

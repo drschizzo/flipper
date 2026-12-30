@@ -1,5 +1,6 @@
 // Cap sur Titan : le trou noir garde deux billes ; la troisième fait tout ressortir par la fusée, en salve.
 import { Game as Base, allDown } from '../../kit/game.js';
+import { ByShots } from '../../kit/hatch.js';
 
 const MAIN = ['orbite-g', 'fusee', 'saturne', 'trou', 'orbite-d'];
 export const RULES = {
@@ -23,10 +24,14 @@ export const RULES = {
 };
 const POCKET = { x0: 0.06, x1: 0.193, y0: 0.692, y1: 0.93 };
 
-export class Game extends Base {
+/** Dans la descente (`nested`) : les cinq balises, puis un choix, ouvrent la planète, et la boucle est bouclée. */
+const HATCH = { need: 6, keys: MAIN, dark: ['titan', 'signal', 'passe', 'captif', 'radio'], choices: ['fusee', 'saturne', 'trou'], to: 'comptoir', opens: 'LA PLANÈTE S’OUVRE', what: 'BALISES ORANGE', pick: 'UNE BALISE, UN BONUS', scene: 'orbite' };
+
+export class Game extends ByShots(Base, HATCH) {
   constructor(world) { super(world, RULES); }
-  fresh() { Object.assign(this, { lockLit: true, soute: 0, rings: 0, waves: new Set(), boost: 0, bankAt: 0, inside_: 0, launchAt: -9, fellAt: -9, crates: 0 }); }
+  fresh() { this.shut(); Object.assign(this, { lockLit: true, soute: 0, rings: 0, waves: new Set(), boost: 0, bankAt: 0, inside_: 0, launchAt: -9, fellAt: -9, crates: 0 }); }
   ready() {
+    this.table.well.since = 0;
     this.raiseBank('titan');
     this.skill = { target: Math.floor(this.now * 7) % 5, until: Infinity };
   }
@@ -47,7 +52,7 @@ export class Game extends Base {
     if (name === 'passe' && this.mode && !this.mode.final) { this.mode.until += 8; this.say('COULOIR DES COMÈTES', '+ 8 SECONDES', 1.6, this.mode.scene); return true; }
     if (name === 'signal' && !this.mode && !this.multi) { do this.choice = (this.choice + 1) % RULES.modes.length; while (this.done.has(this.choice) && !this.ready4final); this.say('CAP CHANGÉ', RULES.modes[this.choice].name, 1.8, 'orbite'); return true; }
     if (name !== 'saturne' || this.multi || this.mode?.final) return false;
-    this.rings++;
+    this.rings += this.hits;
     if (this.rings < 3) return false;
     this.rings = 0;
     this.progress('saturne');
@@ -88,9 +93,20 @@ export class Game extends Base {
     if (!this.message || this.now > this.message.until) this.say('TROU DE VER', 'SORTIE PAR LA FUSÉE', 1.8, 'trou');
     h.send(b, fusee, 0.9, 0.3);
   }
+  /** Bonus « gouffre » : deux billes tournent déjà au fond du trou noir. */
+  aboard() {
+    const { puits } = this.table.hole;
+    for (let i = 0; i < 2; i++) {
+      const b = this.world.addBall(puits.x, puits.y, puits.z - 0.05);
+      Object.assign(b, { locked: true, known: true, held: puits, phase: 'fall', clock: 0 });
+      puits.balls.push(b);
+    }
+    Object.assign(this, { soute: 2, lockLit: true });
+  }
   letter(e) {
     this.add(75000);
     this.sound('drop');
+    for (let i = 1; i < this.hits; i++) { const o = this.bank('titan').find((d) => !d.down); if (o) o.down = true; }
     if (this.skill && e.shape.index === this.skill.target && this.now < this.skill.until) this.win('TIR D’ADRESSE', 1500000);
     this.skill = null;
     if (!allDown(this.bank('titan'))) return;
@@ -105,6 +121,7 @@ export class Game extends Base {
     this.add(50000);
     this.sound('step', n);
     this.waves.add(n);
+    for (let i = 1; i < this.hits; i++) this.waves.add([1, 2, 3].find((k) => !this.waves.has(k)) ?? n);
     if (this.waves.size < 3) return this.say('BIP BIP', `ENCORE ${3 - this.waves.size}`, 1.2, 'robot');
     this.waves.clear();
     this.boost = Math.max(this.now, this.boost) + 25;
@@ -123,7 +140,8 @@ export class Game extends Base {
     if (this.trapped) { for (const d of this.bank('titan')) d.down = true; this.bankAt = this.now + 5; this.world.nudge(0.35, 0.35); return; }
     super.search(b);
   }
-  where() { return this.now < this.boost ? `MOTEURS À FOND · ${Math.ceil(this.boost - this.now)} s` : this.lockLit ? `TROU NOIR OUVERT · ${this.soute} SUR 3` : this.soute ? 'T-I-T-A-N ROUVRE LE TROU' : null; }
+  place() { return this.open ? 'ouvert' : null; }
+  where() { return this.nested && (this.open || this.offer) ? (this.open ? 'TOMBEZ DANS LA PLANÈTE' : 'CHOISISSEZ VOTRE BONUS') : this.now < this.boost ? `MOTEURS À FOND · ${Math.ceil(this.boost - this.now)} s` : this.nested ? `${this.left} BALISES ORANGE${this.soute ? ` · ${this.soute} SUR 3` : ''}` : this.lockLit ? `TROU NOIR OUVERT · ${this.soute} SUR 3` : this.soute ? 'T-I-T-A-N ROUVRE LE TROU' : null; }
   wants(shot) {
     if (shot === 'titan') return !this.lockLit && !this.multi;
     if (this.multi) return null;

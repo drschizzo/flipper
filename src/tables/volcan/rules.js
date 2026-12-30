@@ -1,6 +1,7 @@
 // Le Temple du Volcan : abattre le pont, nourrir l'idole, viser avec le serpent, et trois billes pour l'éruption.
 import { Game as Base, allDown } from '../../kit/game.js';
-import { SERPENT } from './plan.js';
+import { ByShots } from '../../kit/hatch.js';
+import { GATE, SERPENT } from './plan.js';
 
 const MAIN = ['orbite-g', 'liane', 'temple', 'volcan', 'orbite-d'];
 export const RULES = {
@@ -23,13 +24,18 @@ export const RULES = {
   final: { name: 'LA COLÈRE DU VOLCAN', sub: 'TOUT S’ÉCROULE. TOUS LES TIRS !', shot: 'temple', scene: 'volcan', balls: 4, lit: ['LA MONTAGNE GRONDE…', 'ENTREZ DANS LE TEMPLE'], last: 'L’IDOLE D’OR ! AU TEMPLE !', win: 'L’IDOLE EST À VOUS', winSub: 'SORTIE HÉROÏQUE ! 50 000 000', lost: ['LE TEMPLE SE REFERME…', 'RETENTEZ VOTRE CHANCE'] },
 };
 
-export class Game extends Base {
+/** Dans la descente (`nested`) : cinq torches orange, quatre quartiers : le soleil se fend. */
+const HATCH = { need: 4, keys: MAIN, asks: 4, dark: ['captif', 'lune', 'soleil', 'jaguar', 'masque'], choices: ['liane', 'temple', 'volcan'], to: 'titan', opens: 'LE SOLEIL SE FEND', what: 'TORCHES ORANGE', pick: 'UNE TORCHE, UN BONUS', scene: 'eclipse' };
+
+export class Game extends ByShots(Base, HATCH) {
   constructor(world) { super(world, RULES); }
   fresh() {
+    this.shut();
     Object.assign(this, { knocks: 0, stones: 1, opened: false, lockLit: true, locks: 0, gateUntil: 0, passing: null, sky: new Set(), phases: 0, drums: 0, bankAt: 0, gun: null, spatAt: -9, eruptAt: -9, was: [], roar: -9 });
     this.table.ramps.volcan.gate.closed = false;
   }
   ready() {
+    this.table.well.since = 0;
     this.raiseBank('masque');
     this.skill = { target: Math.floor(this.now * 7) % 2 ? 'lune' : 'soleil', until: Infinity };
   }
@@ -56,7 +62,7 @@ export class Game extends Base {
   // ── Pont-levis et idole
   knock() {
     this.add(100000);
-    this.knocks++;
+    this.knocks += this.hits;
     this.sound('groan', this.knocks);
     this.roar = this.now;
     if (this.knocks < this.stones) return this.say('LE PONT TREMBLE', `ENCORE ${this.stones - this.knocks} COUP${this.stones - this.knocks > 1 ? 'S' : ''}`, 1.6, 'pont');
@@ -99,8 +105,19 @@ export class Game extends Base {
     if (Number.isFinite(this.saveUntil)) this.saveUntil = Math.max(this.saveUntil, now + 4);
     this.sound('shot', 2);
   }
+  /** Bonus « lave » : deux billes attendent déjà dans la spirale. */
+  aboard() {
+    const { volcan } = this.table.ramps, last = Math.round(volcan.n - 1 - GATE / volcan.step);
+    for (const back of [0.004, 0.033]) {
+      const [x, y, z] = volcan.point(last - Math.round(back / volcan.step));
+      Object.assign(this.world.addBall(x, y, z + 0.0137), { locked: true, known: true });
+    }
+    Object.assign(this, { locks: 2, lockLit: true });
+    volcan.gate.closed = true;
+  }
   mask(e) {
     this.add(100000);
+    if (this.hits > 1) { const o = this.bank('masque').find((d) => !d.down); if (o) o.down = true; }
     this.sound('drop');
     this.progress('masque');
     if (this.now - this.spatAt < 1.3) this.win('VENIN MORTEL', 1000000);
@@ -171,8 +188,8 @@ export class Game extends Base {
   }
   /** Partie finie : le verrou lâche les billes gardées à la partie suivante. */
   paused() { return super.paused() || !!this.gun; }
-  place() { return this.gun?.shown ? 'serpent' : null; }
-  where() { return this.now < this.drums ? `TAMBOURS ×4 · ${Math.ceil(this.drums - this.now)} s` : this.lockLit ? `VOLCAN · ${this.locks} SUR 3` : 'LES MASQUES RÉVEILLENT LE VOLCAN'; }
+  place() { return this.open ? 'ouvert' : this.gun?.shown ? 'serpent' : null; }
+  where() { return this.nested && (this.open || this.offer) ? (this.open ? 'TOMBEZ DANS LE SOLEIL' : 'CHOISISSEZ VOTRE BONUS') : this.now < this.drums ? `TAMBOURS ×4 · ${Math.ceil(this.drums - this.now)} s` : this.nested ? `${this.left} TORCHES ORANGE${this.locks ? ` · ${this.locks} SUR 3` : ''}` : this.lockLit ? `VOLCAN · ${this.locks} SUR 3` : 'LES MASQUES RÉVEILLENT LE VOLCAN'; }
   wants(shot) {
     if (this.multi || this.mode?.final) return null;
     if (shot === 'volcan') return this.lockLit ? true : null;

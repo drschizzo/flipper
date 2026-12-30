@@ -1,5 +1,6 @@
 // Le Grand Automate : chaque tir avance l'heure ; à midi, le cœur sonne. Le carillon se joue à l'étage.
 import { Game as Base, allDown } from '../../kit/game.js';
+import { ByShots } from '../../kit/hatch.js';
 
 const MAIN = ['orbite-g', 'escalier', 'coeur', 'chaine', 'orbite-d'];
 const ON_CLOCK = [...MAIN, 'captif', 'passe', 'cible-g'];
@@ -23,10 +24,14 @@ export const RULES = {
   final: { name: 'L’AUTOMATE S’ÉVEILLE', sub: 'IL SE LÈVE. TOUS LES TIRS !', shot: 'coeur', scene: 'automate', balls: 4, lit: ['SES YEUX S’OUVRENT…', 'VISEZ LE CŒUR'], last: 'DONNEZ-LUI SON CŒUR !', win: 'IL VOUS SALUE', winSub: 'MAÎTRE HORLOGER ! 50 000 000', lost: ['LE RESSORT EST À BOUT…', 'RETOUR AU CŒUR'] },
 };
 
-export class Game extends Base {
+/** Dans la descente (`nested`) : cinq globes orange, quatre quarts d'heure, et le cadran est ouvert. */
+const HATCH = { need: 4, keys: MAIN, asks: 4, dark: ['cible-g', 'goupille', 'passe', 'captif', 'rouage'], choices: ['escalier', 'coeur', 'chaine'], to: 'leviathan', opens: 'UN QUART D’HEURE', what: 'GLOBES ORANGE', pick: 'UN GLOBE, UN BONUS', scene: 'horloge' };
+
+export class Game extends ByShots(Base, HATCH) {
   constructor(world) { super(world, RULES); }
-  fresh() { Object.assign(this, { hour: 0, bells: new Set(), rung: [-9, -9, -9], stopped: 0, oil: 0, up: null, bow: 0, bankAt: { goupille: 0, rouage: 0 } }); }
+  fresh() { this.shut(); Object.assign(this, { hour: 0, bells: new Set(), rung: [-9, -9, -9], stopped: 0, oil: 0, up: null, bow: 0, bankAt: { goupille: 0, rouage: 0 } }); }
   ready() {
+    this.table.well.since = 0;
     this.raiseBank('goupille');
     this.raiseBank('rouage');
     this.skill = { target: Math.floor(this.now * 7) % 4, until: Infinity };
@@ -46,11 +51,13 @@ export class Game extends Base {
     const other = name !== this.lastShot;
     super.chain(name);
     if (!this.multi && !this.mode?.final && other && ON_CLOCK.includes(name) && this.hour < 12) {
-      this.hour = Math.min(12, this.hour + (this.combo > 2 ? 2 : 1));
+      this.hour = Math.min(12, this.hour + (this.combo > 2 ? 2 : 1) * this.hits);
       this.sound('lock', this.hour % 3);
       this.noon = this.hour === 12;
     }
   }
+  /** Bonus « dix heures » : deux tirs, et midi sonne. */
+  aboard() { this.hour = 10; }
   special(name) {
     if (name === 'cible-g' && !this.mode && !this.multi) { do this.choice = (this.choice + 1) % RULES.modes.length; while (this.done.has(this.choice) && !this.ready4final); }
     if (!this.noon || this.multi) return false;
@@ -83,6 +90,7 @@ export class Game extends Base {
     this.add(100000);
     if (this.multi) return void (this.inside('cloche', 0.3) || this.jackpot('cloche'));
     this.bells.add(i);
+    if (this.hits > 1) this.bells.add([0, 1, 2].find((k) => !this.bells.has(k)) ?? i);
     if (this.bells.size < 3) return this.say(['DING', 'DONG', 'DANG'][i], `ENCORE ${3 - this.bells.size} CLOCHE${this.bells.size === 1 ? 'S' : ''}`, 1.4, 'cloches');
     this.bells.clear();
     if (this.mode?.final) return this.add(1000000);
@@ -92,6 +100,7 @@ export class Game extends Base {
     const bank = e.shape.bank;
     this.add(75000);
     this.sound('drop');
+    if (this.hits > 1) { const o = this.bank(bank).find((d) => !d.down); if (o) o.down = true; }
     if (bank === 'goupille') {
       this.progress('goupille');
       if (!allDown(this.bank(bank))) return;
@@ -117,8 +126,8 @@ export class Game extends Base {
   }
   /** Le carillon se gagne à l'étage : la musique le sait. */
   get upstairs() { return this.playing.some((b) => !b.held && b.z > 0.085 && !b.track && b.y > 0.79 && b.y < 1.04 && b.x < 0.24); }
-  place() { return this.upstairs ? 'etage' : null; }
-  where() { return this.upstairs ? 'À L’ÉTAGE : TROIS CLOCHES' : this.now < this.oil ? `HUILE · BARILLETS ×4 · ${Math.ceil(this.oil - this.now)} s` : this.hour ? `BILLE ${this.ball} · ${this.hour} H` : null; }
+  place() { return this.open ? 'ouvert' : this.upstairs ? 'etage' : null; }
+  where() { return this.nested && (this.open || this.offer) ? (this.open ? 'TOMBEZ DANS L’HORLOGE' : 'CHOISISSEZ VOTRE BONUS') : this.upstairs ? 'À L’ÉTAGE : TROIS CLOCHES' : this.now < this.oil ? `HUILE · BARILLETS ×4 · ${Math.ceil(this.oil - this.now)} s` : this.nested ? `${this.left} GLOBES ORANGE${this.hour ? ` · ${this.hour} H` : ''}` : this.hour ? `BILLE ${this.ball} · ${this.hour} H` : null; }
   wants(shot) {
     if (shot === 'coeur') return (this.hour >= 12 && !this.multi) || (this.modeLit && !this.mode) || !!this.multi?.super;
     if (shot === 'escalier' && !this.multi && this.bells.size) return true;

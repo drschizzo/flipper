@@ -3,6 +3,7 @@ import { Mover } from '../../physics/shapes.js';
 import { pendulum } from '../../physics/devices.js';
 import { ARCH, AXIS, LEFT, RIGHT, X, arcThrough, at } from '../../kit/cabinet.js';
 import { Plan } from '../../kit/plan.js';
+import { well } from '../../kit/hatch.js';
 
 export const HEART = { x: AXIS, y: 0.79, r: 0.021 };
 export const PENDULUM = { x: AXIS, y: 0.727, swing: 0.034, period: 1.7, r: 0.0125, top: 0.178 };
@@ -61,6 +62,7 @@ export function build() {
   });
   p.shoulder([LEFT, 0.607], [0.034, 0.566], [LEFT, 0.556]);
   p.shoulder([RIGHT, 0.425], [RIGHT - 0.012, 0.395], [RIGHT, 0.365]);
+  well(p, { ...CLOCK, depth: 0.03, scale: 0.095, top: 0.61 }); // dans la descente, le cadran s'ouvre
   p.bank('rouage', [0.0265, 0.4475], [0.0265, 0.5425], 4);
 
   // L'étage.

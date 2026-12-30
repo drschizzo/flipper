@@ -1,10 +1,12 @@
 // Le Léviathan : tentacules, tête et mâchoire du kraken, coffre, sous-marin, phare et grue.
 import * as THREE from 'three/webgpu';
-import { uniform } from 'three/tsl';
+import { texture, uniform, uv } from 'three/tsl';
+import { signs } from '../../view/bonus.js';
+import { hatchway, lanterns } from '../../view/window.js';
 import { AXIS } from '../../kit/cabinet.js';
 import { beamMaterial, eyeMaterial, lampMaterial, portMaterial } from '../../view/materials.js';
 import { V, arc, box, plate, tube, turned } from '../../view/geo.js';
-import { CHEST_DOOR, CRANE, DEEP, HATCH_R, MAW, PORT, RAMPS, TENTACLES } from './plan.js';
+import { CABIN, CHEST_DOOR, CRANE, DEEP, HATCH_R, MAW, PORT, RAMPS, SEAL, TENTACLES } from './plan.js';
 import { LIGHTHOUSE, SUB, krakenHead } from './look.js';
 
 /** Harpon en relief sur les cibles tombantes. */
@@ -15,9 +17,48 @@ export function dropFace(stage, g, s, w) {
   stage.add(new THREE.ConeGeometry(0.0042, 0.0085, 4).scale(1, 1, 0.25).translate(0, 0.0215, 0.0018), mire, g);
   return true;
 }
+/** Le sceau : basalte gravé, et ses rainures, que la lave éclaire par-dessous. */
+function seal() {
+  const N = 1024, k = N / 2 / SEAL.r;
+  const [stone, ember] = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.translate(N / 2, N / 2); return g; });
+  stone.fillStyle = '#3a3532'; stone.fillRect(-N, -N, 2 * N, 2 * N);
+  ember.fillStyle = '#000'; ember.fillRect(-N, -N, 2 * N, 2 * N);
+  let s = 7;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 2600; i++) { stone.fillStyle = i % 2 ? 'rgba(20,16,14,.16)' : 'rgba(200,185,160,.09)'; stone.beginPath(); stone.arc((rnd() - 0.5) * N, (rnd() - 0.5) * N, 2 + 9 * rnd(), 0, 7); stone.fill(); }
+  const cut = (w, path) => {
+    stone.lineCap = ember.lineCap = 'butt'; stone.lineJoin = ember.lineJoin = 'miter';
+    for (const [g, width, color] of [[stone, w * 1.5, '#15100d'], [ember, w * 3.4, '#4a0c00'], [ember, w * 1.7, '#ff4a06'], [ember, w * 0.5, '#ff7a1c']]) { g.beginPath(); path(g); g.lineWidth = width; g.strokeStyle = color; g.stroke(); }
+  };
+  const ring = (r) => (g) => g.arc(0, 0, r * k, 0, 7), at = (r, a) => [r * k * Math.cos(a), r * k * Math.sin(a)];
+  cut(9, ring(0.047)); cut(9, ring(0.0325));
+  // Une grecque entre les deux cercles, comme au fronton du temple d'en bas.
+  for (let i = 0; i < 15; i++) cut(9, (g) => { [[0.0436, 0.04], [0.0436, 0.33], [0.036, 0.33], [0.036, 0.15], [0.0397, 0.15]].forEach(([r, a], j) => g[j ? 'lineTo' : 'moveTo'](...at(r, -Math.PI / 2 + (i * 2 * Math.PI) / 15 + a))); });
+  // Les cinq fentes.
+  for (let i = 0; i < 5; i++) cut(7, (g) => { g.moveTo(0, 0); g.lineTo(...at(SEAL.r, -Math.PI / 2 - (i * 2 * Math.PI) / 5)); });
+  return [stone, ember].map((g) => Object.assign(new THREE.CanvasTexture(g.canvas), { colorSpace: THREE.SRGBColorSpace, anisotropy: 8 }));
+}
+/** Un fanal orange par grand tir : [tir, x, y]. */
+const FANALS = [['orbite-g', 0.034, 0.672], ['machoire', RAMPS.machoire[0][0], 0.634], ['cabine', CABIN.x, 0.636], ['abime', RAMPS.abime[0][0], 0.634], ['orbite-d', 0.5265, 0.672]];
+const FANAL = [[0.006, 0.037], [0.0115, 0.0385], [0.0128, 0.045], [0.0128, 0.055], [0.0115, 0.0615], [0.006, 0.063]];
+
+/** Et la nuit : les petits tirs. */
+const NIGHT = [['captif', AXIS - 0.1935, 0.66, 0, 0.018], ['tourniquet', 0.034, 0.745, 0.021, 0.004], ['passe', AXIS + 0.08, 0.7], ['cible-d', AXIS + 0.188, 0.652, 0, 0.006], ['harpon', 0.0165, 0.495, 0, 0.012]];
 export const live = (stage) => {
-  const o = new Beasts(stage);
-  return (game, dt) => o.update(game, dt);
+  const o = new Beasts(stage), heat = uniform(0), [map, ember] = seal();
+  const open = hatchway(stage, SEAL, { need: 5, hub: 0.015, mats: [stage.mat('#fff', { rough: 0.55, deep: true, map, glow: texture(ember, uv()).rgb.mul(heat) })], rim: stage.mat([0.9, 0.55, 0.17], { metal: true, rough: 0.25, deep: true }) });
+  const light = lanterns(stage, FANALS, FANAL, NIGHT), choose = signs(stage, [[RAMPS.machoire[0][0] - 0.024, 0.66, 0.112], [AXIS - 0.02, 0.7, 0.135], [RAMPS.abime[0][0] + 0.004, 0.66, 0.112]], 0.86);
+  return (game, dt) => {
+    o.update(game, dt);
+    open(game, dt);
+    light(game, dt);
+    choose(game, dt);
+    // La lave monte derrière le sceau à chaque quartier ; ouvert, le verre du hublot glisse sous le plateau.
+    heat.value += ((game.nested ? (0.3 + 0.2 * game.panels) * (1 + 0.18 * Math.sin(stage.time * 3.1) + 0.08 * Math.sin(stage.time * 7.7)) : 0) - heat.value) * (1 - Math.exp(-dt * 5));
+    const away = stage.ease('hublot', game.nested && game.panels >= game.hatch.need ? 1 : 0, 5);
+    o.glass.position.copy(V(AXIS, -0.215 * away, away > 0.01 ? -0.003 : 0));
+    o.glass.visible = away < 0.97;
+  };
 };
 
 class Beasts {
@@ -30,7 +71,7 @@ class Beasts {
     const copper = mat([0.86, 0.3, 0.13], { metal: true, rough: 0.2 });
     const deepRed = mat([0.62, 0.05, 0.03], { rough: 0.4, deep: true });
     const deepBrass = mat([0.9, 0.55, 0.17], { metal: true, rough: 0.2, deep: true });
-    const glass = add(new THREE.CircleGeometry(PORT.r, 96).rotateX(-Math.PI / 2).translate(PORT.x - AXIS, 0, -PORT.y), portMaterial());
+    const glass = this.glass = add(new THREE.CircleGeometry(PORT.r, 96).rotateX(-Math.PI / 2).translate(PORT.x - AXIS, 0, -PORT.y), portMaterial());
     glass.renderOrder = 2;
 
     // Tentacules : anneaux de cuivre emboîtés, ventouses de laiton, pointe enroulée. Une trappe à deux volets chacun.

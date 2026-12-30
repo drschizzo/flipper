@@ -1,6 +1,7 @@
 // Le Léviathan : animations de l'afficheur et musique.
 import { COLS, D, M, ROWS, W, wave } from '../../dmd.js';
 import { _ } from '../../music.js';
+import { songs as below } from '../volcan/show.js';
 
 const sub = (g, x, y, c = M) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, 15, 5, 0, 0, 7); g.fill(); g.fillRect(x - 4, y - 9, 8, 5); g.fillRect(x - 1, y - 13, 1, 5); g.fillRect(x - 18, y - 4, 2, 8); g.fillStyle = '#000'; for (const d of [-7, 0, 7]) g.fillRect(x + d - 1, y - 1, 3, 3); };
 const bubbles = (g, t, n = 14) => { g.strokeStyle = D; for (let i = 0; i < n; i++) { const x = (i * 53) % COLS + 3 * Math.sin(t * 3 + i), y = ROWS - ((t * (14 + (i % 5) * 4) + i * 11) % (ROWS + 6)); g.beginPath(); g.arc(x, y, 1 + (i % 3), 0, 7); g.stroke(); } };
@@ -39,6 +40,8 @@ const GROWL = [0, _, 0, 1, _, 0, 0, _, 0, 3, _, 1, 0, _, 0, 1, _, 0, 6, _, 5, 3,
 const DEEP = [12, _, _, _, 7, _, _, _, _, 14, _, _, 10, _, _, _, _, 3, _, _, 7, _, _, _, 12, _, _, 15, _, _, _, _, 10, _, _, _];
 const STILL = [[0, 's'], [0, 's'], [1, 's'], [0, 's']];
 export const songs = {
+  // Sceau ouvert : la flûte de la jungle monte du fond.
+  ouvert: { ...below.calme, air: 0.8, comp: 0, bass: 0, drum: 0 },
   calme: { speed: 330, tune: AIR, chords: CHORDS, air: 0.5, comp: 0.3, bass: 0.55, drum: 0.25 },
   mission: { speed: 392, tune: AIR, chords: CHORDS, air: 0.6, comp: 0.42, bass: 0.7, drum: 0.6 },
   multi: { speed: 452, tune: AIR, chords: CHORDS, air: 0.7, comp: 0.5, bass: 0.8, drum: 1, up: 2 },

@@ -1,6 +1,7 @@
 // Cap sur Titan : afficheur, cartes et musique (thérémine et section de cuivres, à quatre temps).
 import { COLS, D, M, ROWS, W, circle, dot, poly } from '../../dmd.js';
 import { _ } from '../../music.js';
+import { calme as cafe } from '../comptoir/air.js';
 
 const stars = (g, t, v = 20) => { for (let i = 0; i < 46; i++) { const z = 1 + (i % 3); g.fillStyle = z === 3 ? M : D; g.fillRect((((i * 53.7 - t * v * z) % COLS) + COLS) % COLS, (i * 17.3) % ROWS, 1, 1); } };
 const ship = (g, x, y, s, a, t) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); poly(g, [[-3, 9], [0, 14 + 4 * Math.sin(t * 40)], [3, 9]], M); poly(g, [[0, -12], [3.6, -5], [4, 4], [3, 8], [-3, 8], [-4, 4], [-3.6, -5]], W); for (const m of [-1, 1]) poly(g, [[m * 3, 2], [m * 8, 7], [m * 8, 12], [m * 3, 8]], M); dot(g, 0, -2, 1.8, '#000'); g.restore(); };
@@ -33,6 +34,8 @@ const MARCH = [
 const CH = [[0, 'm'], [-5, 'M'], [-4, 'M'], [-5, 'M'], [5, 'm'], [-5, 'M'], [-4, 'M'], [0, 'm']];
 const base = { per: 8, chords: CH, bassOn: { 0: 0, 3: 7, 4: 0, 6: 7 }, compOn: [2, 6], kick: [0, 4], snare: [2, 6], hat: [0, 1, 2, 3, 4, 5, 6, 7] };
 export const songs = {
+  // Planète ouverte : la java du Comptoir. On connaît cet air.
+  ouvert: { ...cafe, lead: 'bell', up: 12, air: 0.9, comp: 0, bass: 0, drum: 0 },
   calme: { ...base, speed: 300, tune: THEREMIN, lead: 'theremin', air: 0.5, comp: 0.2, compVoice: 'bell', bass: 0.5, drum: 0.18, kick: [0], snare: [], hat: [2, 6] },
   mission: { ...base, speed: 400, tune: MARCH, lead: 'pluck', second: 'theremin', secondUp: 12, air: 0.6, comp: 0.32, bass: 0.7, drum: 0.6 },
   multi: { ...base, speed: 480, tune: MARCH, lead: 'brass', second: 'theremin', secondUp: 12, air: 0.65, comp: 0.45, bass: 0.85, drum: 1, up: 2 },

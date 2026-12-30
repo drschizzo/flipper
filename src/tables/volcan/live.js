@@ -4,7 +4,10 @@ import { uniform } from 'three/tsl';
 import { AXIS, LANE, LEFT } from '../../kit/cabinet.js';
 import { beamMaterial, lavaMaterial } from '../../view/materials.js';
 import { V, ball3, box, fuse, roughen, standing, tube, turned } from '../../view/geo.js';
-import { CONE, SERPENT, TEMPLE } from './plan.js';
+import { signs } from '../../view/bonus.js';
+import { hatchway, lanterns, printed } from '../../view/window.js';
+import { sun } from './art.js';
+import { CONE, RAMPS, SERPENT, SUN, TEMPLE } from './plan.js';
 import { TORCHES, radius } from './look.js';
 
 const O = AXIS;
@@ -50,6 +53,12 @@ function dusk(c, W, H) {
   c.strokeStyle = '#201820'; c.lineWidth = 2.4; for (const [x, y] of [[0.44, 0.32], [0.48, 0.29], [0.51, 0.34], [0.62, 0.26]]) { c.beginPath(); c.moveTo(x * W - 11, y * H - 5); c.quadraticCurveTo(x * W - 4, y * H - 7, x * W, y * H); c.quadraticCurveTo(x * W + 4, y * H - 7, x * W + 11, y * H - 5); c.stroke(); }
 }
 
+/** Une torche orange par grand tir : [tir, x, y, demi-largeur de l'arceau]. */
+const FIRES = [['orbite-g', 0.034, 0.672], ['liane', RAMPS.liane[0][0], 0.634], ['temple', TEMPLE.x, 0.66, 0.036], ['volcan', RAMPS.volcan[0][0], 0.634], ['orbite-d', 0.5265, 0.672]];
+const FIRE = [[0.0035, 0.036], [0.0095, 0.0405], [0.0118, 0.047], [0.0092, 0.0545], [0.005, 0.0615], [0.0016, 0.0685]];
+
+/** Et la nuit : les petits tirs. */
+const NIGHT = [['captif', AXIS - 0.1935, 0.66, 0, 0.018], ['lune', AXIS - 0.096, 0.684, 0, 0.006], ['soleil', AXIS - 0.063, 0.7, 0, 0.006], ['jaguar', AXIS + 0.1925, 0.662, 0, 0.018], ['masque', 0.0165, 0.495, 0, 0.012]];
 export function live(stage) {
   const t = stage.table, { brass, dark, ivory, uTime } = stage;
   const paint = (c, rough = 0.3) => stage.mat(c, { rough }), metal = (c, rough = 0.25) => stage.mat(c, { metal: true, rough });
@@ -93,7 +102,15 @@ export function live(stage) {
   let angle = Math.PI * 0.93, bite = 0;
   void dark; void LANE;
 
+  // Dans la descente : le soleil du médaillon se fend, et la nuit de Titan luit entre les quartiers.
+  const print = printed(stage, SUN, 4, sun, ['#1c0a52', '#7a4cff']), open = hatchway(stage, SUN, { need: 4, hub: 0.0125, mats: print.mats }), light = lanterns(stage, FIRES, FIRE, NIGHT);
+  const choose = signs(stage, [[RAMPS.liane[0][0] - 0.004, 0.66, 0.112], [O, 0.7, 0.135], [RAMPS.volcan[0][0] + 0.004, 0.66, 0.112]], 0.86);
+
   return (game, dt) => {
+    open(game, dt);
+    light(game, dt);
+    choose(game, dt);
+    print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, off = game.tilted ? 0 : 1, rage = game.multi?.kind === 'eruption' || game.mode?.final;
     // Pont : couché quand il est ouvert ; il tremble sous les coups.
     const shake = Math.exp(-Math.max(0, game.now - (game.roar ?? -9)) * 7) * 0.09 * Math.sin(now * 60) * (1 - t.door.open), o = t.door.open;
