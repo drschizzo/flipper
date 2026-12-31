@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { Career } from '../src/career.js';
+import { Career, circle } from '../src/career.js';
 import { advance } from '../src/kit/clock.js';
 import { Descent, landing } from '../src/kit/descent.js';
 import { LESSONS } from '../src/kit/lessons.js';
 import { World } from '../src/physics/world.js';
-import { COUNTER, OPENABLE, TABLES, readRoute, route } from '../src/tables/list.js';
+import { COUNTER, OPENABLE, TABLES, deal, readRoute, ready, route, thread } from '../src/tables/list.js';
 import { place } from '../src/ui/epure.js';
 import { NOTICE as SHARED } from '../src/ui/notice.js';
 import { releve, shots } from '../src/ui/releve.js';
@@ -74,7 +74,7 @@ for (const table of there) {
       s.run(2.2);
       assert.ok(s.career.lessons(id)[i], `leçon ${i + 1}`);
     });
-    assert.ok(s.career.sealed(id));
+    assert.ok(s.career.sealed(id) && !s.career.won(id));
   });
   test(`${id} : règles écrites, chaque tir cité a sa place, et le salon sait la dessiner`, async () => {
     const [{ build }, { RULES, ACT, ENGINE, NOTICE, TOUR }] = await kit(id), plan = build(), N = SHARED[id] ?? NOTICE;
@@ -92,15 +92,34 @@ for (const table of there) {
     assert.ok(seen.length >= 5 && seen.every((q) => q.path.every((p) => p.every(Number.isFinite))));
   });
 }
-test('itinéraire : cinq tables sans doublon, la plus simple d’abord, trois nouvelles au moins, la revanche comprise', () => {
-  for (let k = 0; k < 200; k++) {
-    const open = new Set(OPENABLE.filter(() => Math.random() < k / 200)), r = route({ isOpen: (id) => open.has(id), must: k % 2 ? ['titan'] : [] }), ids = r.map((t) => t.id);
+test('itinéraire : cinq tables sans doublon, trois gardiens à battre, la première simple à conquérir, et chaque cercle à son heure', () => {
+  const by = (id) => TABLES.find((t) => t.id === id);
+  for (let k = 0; k < 600; k++) {
+    const won = new Set(OPENABLE.filter(() => Math.random() < (k % 200) / 200)), left = OPENABLE.filter((id) => !won.has(id)), ring = circle(won.size), prey = k % 3 === 1 ? left[0] : null, tired = k % 3 === 2 ? left[0] : null;
+    const r = route({ won: (id) => won.has(id), must: prey ? [prey] : [], avoid: tired }), ids = r.map((t) => t.id);
     assert.equal(ids[0], 'comptoir');
     assert.equal(new Set(ids).size, 6);
-    for (let i = 2; i < 6; i++) assert.ok(r[i].rang >= r[i - 1].rang);
-    assert.ok(ids.slice(1).filter((id) => !open.has(id)).length >= Math.min(3, OPENABLE.length - open.size) - (k % 2), ids.join());
-    if (k % 2) assert.ok(ids.includes('titan'));
+    for (let i = 3; i < 6; i++) assert.ok(r[i].rang >= r[i - 1].rang);
+    const there = left.filter((id) => (by(id).rang <= ring && id !== tired) || id === prey);
+    assert.ok(ids.slice(1).filter((id) => !won.has(id)).length >= Math.min(3, there.length), ids.join());
+    if (there.some((id) => by(id).rang === 1)) assert.ok(!won.has(ids[1]) && r[1].rang === 1, 'le premier étage est à la portée de tous');
+    for (const t of r.slice(1)) assert.ok(t.rang <= ring || won.has(t.id) || t.id === prey);
+    if (prey) assert.ok(ids.includes(prey));
+    if (tired) assert.ok(!ids.includes(tired));
   }
+});
+test('composer : des tables ouvertes, et une seule proie, tout en bas', () => {
+  const may = { open: (id) => ['foire', 'opera', 'volcan'].includes(id), met: (id) => id !== 'titan' };
+  let c = [];
+  for (const id of ['titan', 'automate', 'foire', 'leviathan', 'opera']) c = thread(c, id, may);
+  assert.deepEqual(c, ['foire', 'opera', 'leviathan']);
+  assert.ok(ready(c, may.open) && !ready(['foire', 'leviathan'], may.open));
+  assert.deepEqual(thread(c, 'foire', may), ['opera', 'leviathan']);
+  assert.ok(readRoute(c.join(), may));
+  for (const bad of ['leviathan,foire,opera', 'foire,opera,titan', 'foire,automate', 'foire,opera,automate,leviathan']) assert.equal(readRoute(bad, may), null, bad);
+  for (let k = 0; k < 50; k++) assert.ok(readRoute(deal(may).join(), may));
+});
+test('itinéraire écrit dans l’adresse', () => {
   assert.deepEqual(readRoute('titan,foire').map((t) => t.id), ['comptoir', 'titan', 'foire']);
   for (const bad of [null, '', 'foire', 'foire,foire', 'foire,nulle']) assert.equal(readRoute(bad), null);
 });

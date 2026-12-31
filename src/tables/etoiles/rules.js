@@ -29,22 +29,22 @@ export const RULES = {
 
 /** Dans la descente : deux de ces cinq toiles, puis le ciel tout entier. */
 export const ACT = {
-  balls: [54e6, 118e6], dare: 'lune', need: 6, full: 48, guard: 4, main: MAIN, choices: ['toits', 'spirale', 'lune'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE TOURNESOL', scene: 'ciel',
+  balls: [54e6, 118e6], dare: 'lune', need: 6, full: 15, guard: 8, main: MAIN, choices: ['toits', 'spirale', 'lune'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE TOURNESOL', scene: 'ciel',
   missions: [
     { name: 'LA GRANDE OURSE', scene: 'ourse', steps: [
       { shots: ['tourbillon'], need: 2, text: 'PAR LA RUE, JUSQU’AU CIEL' }, { shots: ['spirale', 'toits'], text: 'LES DEUX RAMPES' }, { shots: ['ciel'], need: 1, do: 'rouse', text: 'METTEZ LE CIEL EN MARCHE' }, { shots: ['lune'], text: 'DÉCROCHEZ LA LUNE' }] },
     { name: 'LE MISTRAL', scene: 'mistral', steps: [
-      { shots: ['tourniquet'], need: 14, text: 'IL SE LÈVE : TOURNIQUETS' }, { shots: ['orbite-g', 'orbite-d'], twist: 'tempete', text: 'LES DEUX ORBITES, DANS LE VENT' }, { shots: ['cloche'], need: 2, text: 'IL FAIT SONNER LA CLOCHE' }, { shots: ['toits'], text: 'PAR-DESSUS LES TOITS' }] },
+      { shots: ['tourniquet'], need: 9, text: 'IL SE LÈVE : TOURNIQUETS' }, { shots: ['orbite-g', 'orbite-d'], twist: 'tempete', text: 'LES DEUX ORBITES, DANS LE VENT' }, { shots: ['cloche'], need: 2, text: 'IL FAIT SONNER LA CLOCHE' }, { shots: ['toits'], text: 'PAR-DESSUS LES TOITS' }] },
     { name: 'LE VILLAGE ENDORMI', scene: 'village', steps: [
       { shots: ['chambre'], text: 'UNE FENÊTRE EST ALLUMÉE' }, { shots: ['cloche'], need: 3, text: 'RÉVEILLEZ LE CLOCHER' }, { shots: ['toits', 'spirale'], need: 2, text: 'DEUX RAMPES AU-DESSUS DES TOITS' }, { shots: ['lune'], time: 30, text: 'LA LUNE, AVANT L’AUBE' }] },
     { name: 'LES IRIS', scene: 'iris', steps: [
-      { shots: ['iris'], need: 4, text: 'CUEILLEZ QUATRE IRIS' }, { shots: ['bouee'], need: 5, text: 'CINQ TOURNESOLS' }, { shots: ['spirale'], text: 'MONTEZ PAR LA SPIRALE' }] },
+      { shots: ['iris'], need: 3, text: 'CUEILLEZ TROIS IRIS' }, { shots: ['bouee'], need: 4, text: 'QUATRE TOURNESOLS' }, { shots: ['spirale'], text: 'MONTEZ PAR LA SPIRALE' }] },
     { name: 'LA CHAMBRE JAUNE', scene: 'chambre', steps: [
-      { shots: ['orbite-g', 'toits', 'spirale', 'orbite-d'], order: true, text: 'LE CHEMIN DE LA MAISON' }, { shots: ['proie'], need: 4, twist: 'proies', text: 'CHASSEZ LES CORBEAUX' }, { shots: ['chambre', 'lune'], need: 1, text: 'RENTREZ VOUS COUCHER' }] },
+      { shots: ['orbite-g', 'toits', 'spirale', 'orbite-d'], order: true, text: 'LE CHEMIN DE LA MAISON' }, { shots: ['proie'], need: 3, twist: 'proies', text: 'CHASSEZ LES CORBEAUX' }, { shots: ['chambre', 'lune'], need: 1, text: 'RENTREZ VOUS COUCHER' }] },
   ],
   boss: { name: 'LE CIEL TOUT ENTIER', scene: 'ciel', steps: [
     { shots: ['iris'], need: 2, text: 'DEUX IRIS POUR LE PEINTRE' }, { shots: ['spirale', 'toits'], text: 'MONTEZ AU CIEL, DEUX FOIS' }, { shots: ['lune'], own: true, do: 'wake', text: 'LA LUNE VEUT UNE BILLE' },
-    { shots: ['spirale', 'toits', 'orbite-g', 'orbite-d'], need: 6, text: 'LA NUIT ÉTOILÉE : JACKPOTS' }, { shots: ['lune'], own: true, text: 'SIGNEZ LE TABLEAU : LA LUNE !' }] },
+    { shots: ['spirale', 'toits', 'orbite-g', 'orbite-d'], need: 4, text: 'LA NUIT ÉTOILÉE : JACKPOTS' }, { shots: ['lune'], own: true, text: 'SIGNEZ LE TABLEAU : LA LUNE !' }] },
   twists: { proies: ['LES CORBEAUX', 'TOUCHEZ-EN TROIS'], tempete: ['COUP DE MISTRAL', 'DEUX GRANDS TIRS DANS LE VENT'], miroirs: ['LES DEUX TOILES', 'ENTREZ PAR L’UNE, DEUX FOIS'], colosse: ['LE GRAND TOURNESOL', 'FRAPPEZ-LE TROIS FOIS'] },
   lessons: [
     { name: 'LA SPIRALE', text: 'La rampe du milieu, jusqu’en haut : elle tourne autour du grand tourbillon.', steps: [{ shots: ['spirale'], need: 2, text: 'LA SPIRALE' }] },

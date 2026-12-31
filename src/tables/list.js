@@ -1,4 +1,5 @@
 // Les tables du salon. `rang` : 1 simple, 2 plus riche, 3 retorse ; `scene` : ce que l'afficheur joue quand on y tombe.
+import { circle } from '../career.js';
 export const TABLES = [
   { id: 'foire', rang: 1, scene: 'huit', title: 'Minuit à la foire', sub: 'Grande Fête foraine · 1931', text: 'La grande roue emporte votre bille, la tour la rend en spirale.' },
   { id: 'automate', rang: 2, scene: 'rouages', title: 'Le Grand Automate', sub: 'Palais de l’Horlogerie · 1889', text: 'Un balancier garde son cœur, un étage à batteurs remonte le temps.' },
@@ -33,28 +34,47 @@ const byId = (id) => (id === COUNTER.id ? COUNTER : TABLES.find((t) => t.id === 
 /** La première route : celle des cinq tables d'origine. */
 export const DESCENT = ['comptoir', 'foire', 'automate', 'leviathan', 'volcan', 'titan'].map(byId);
 export const DEPTH = 5, SHORT = 2, LONG = 8; // tables sous le Comptoir : au tirage ; composée à la main, de 2 à 8
+const PLANS = { 1: [1, 1, 1, 1, 1], 2: [1, 1, 1, 2, 2], 3: [1, 1, 2, 2, 3] };
 /**
- * L'itinéraire d'une Descente : cinq tables, de la plus simple à la plus retorse. Trois au moins qu'on n'a jamais atteintes, s'il en
- * reste ; `must` : tables qui doivent y être (une revanche, une leçon). `random` : 0..1.
+ * L'itinéraire d'une Descente : cinq tables, de la plus simple à la plus retorse, dont trois à conquérir tant qu'il en reste. La première
+ * est toujours une table simple à conquérir : personne n'est jamais bloqué. `won(id)` : conquise ; `free(id)` : jouable, donc tirable hors
+ * de son cercle ; `must` : tables qui doivent y être (celle qui vous a battu, une leçon) ; `avoid` : celle qui cède sa place.
  */
-export function route({ isOpen = () => true, must = [], random = Math.random } = {}) {
+export function route({ won = () => true, free = () => false, must = [], avoid = null, random = Math.random } = {}) {
   const mix = (list) => list.map((t) => [random(), t]).sort((a, b) => a[0] - b[0]).map((q) => q[1]);
-  const picked = must.map(byId).filter((t) => t && t !== COUNTER);
-  const fresh = mix(TABLES.filter((t) => !isOpen(t.id) && !picked.includes(t))), known = mix(TABLES.filter((t) => isOpen(t.id) && !picked.includes(t)));
-  // Une table simple d'abord, une retorse à la fin ; entre les deux, un peu de tout.
-  const plan = [1, 1, 2, 2, 3];
+  const ring = circle(TABLES.filter((t) => won(t.id)).length), picked = must.map(byId).filter((t) => t && t !== COUNTER);
+  const pool = mix(TABLES.filter((t) => !picked.includes(t) && t.id !== avoid && (t.rang <= ring || won(t.id) || free(t.id))));
+  const fresh = pool.filter((t) => !won(t.id)), known = pool.filter((t) => won(t.id)), pull = (list, test) => { const i = list.findIndex(test); return i < 0 ? null : list.splice(i, 1)[0]; };
+  const easy = (t) => t.rang === 1 && !won(t.id), head = picked.find(easy) ?? pull(fresh, easy);
+  if (head && !picked.includes(head)) picked.push(head);
+  const plan = [...PLANS[Math.max(ring, ...pool.map((t) => t.rang))]];
   for (const t of picked) { const i = plan.indexOf(t.rang); plan.splice(i < 0 ? 0 : i, 1); }
-  let news = 3;
-  for (const [i, rang] of [...plan].reverse().entries()) {
-    const take = (list) => { const i = list.findIndex((t) => t.rang === rang); return i < 0 ? null : list.splice(i, 1)[0]; };
-    const t = (news > 0 && (take(fresh) || (news >= plan.length - i && fresh.shift()))) || take(known) || take(fresh) || known.shift() || fresh.shift();
-    if (!isOpen(t.id)) news--;
+  let news = 3 - picked.filter((t) => !won(t.id)).length;
+  while (plan.length) {
+    const forced = Math.min(news, fresh.length) >= plan.length, rang = plan.pop(), same = (t) => t.rang === rang, any = () => true;
+    const t = (forced && (pull(fresh, same) || pull(fresh, any))) || (news > 0 && pull(fresh, same)) || pull(known, same) || (news > 0 && pull(fresh, any)) || pull(known, any) || pull(fresh, same) || pull(fresh, any);
+    if (!won(t.id)) news--;
     picked.push(t);
   }
-  return [COUNTER, ...picked.slice(0, DEPTH).sort((a, b) => a.rang - b.rang)];
+  return [COUNTER, ...picked.slice(0, DEPTH).sort((a, b) => (b === head) - (a === head) || a.rang - b.rang)];
 }
-/** L'itinéraire composé par le joueur, dans l'ordre qu'il veut (`?route=foire,opera…`) ; null s'il ne tient pas debout. */
-export function readRoute(text) {
+/** Composer : des tables ouvertes, et une seule rencontrée mais pas conquise, toujours tout en bas. Enfile `id`, ou la retire. */
+export function thread(chain, id, { open, met }) {
+  if (chain.includes(id)) return chain.filter((q) => q !== id);
+  const base = chain.filter(open), prey = chain.find((q) => !open(q));
+  if (open(id)) return chain.length >= LONG ? chain : [...base, id, ...(prey ? [prey] : [])];
+  return met(id) && base.length < LONG ? [...base, id] : chain;
+}
+/** Peut-on partir ? Deux tables ouvertes au moins : la proie se mérite. */
+export const ready = (chain, open) => chain.filter(open).length >= SHORT;
+/** Un itinéraire composé au hasard dans ces règles : quatre tables ouvertes au plus, puis une proie. */
+export function deal({ open, met, random = Math.random }) {
+  const mix = OPENABLE.map((id) => [random(), id]).sort((a, b) => a[0] - b[0]).map((q) => q[1]), prey = mix.find((id) => met(id) && !open(id));
+  return [...mix.filter(open).slice(0, DEPTH - (prey ? 1 : 0)).sort((a, b) => byId(a).rang - byId(b).rang), ...(prey ? [prey] : [])];
+}
+/** L'itinéraire composé par le joueur, dans l'ordre qu'il veut (`?route=foire,opera…`) ; null s'il ne tient pas debout, ou contourne les gardiens. */
+export function readRoute(text, { open = () => true, met = () => true } = {}) {
   const list = [...new Set((text ?? '').split(','))].map(byId).filter((t) => t && t !== COUNTER);
-  return list.length >= SHORT && list.length <= LONG ? [COUNTER, ...list] : null;
+  const fair = ready(list.map((t) => t.id), open) && list.every((t, i) => open(t.id) || (i === list.length - 1 && met(t.id)));
+  return fair && list.length <= LONG ? [COUNTER, ...list] : null;
 }

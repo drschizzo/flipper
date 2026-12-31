@@ -7,6 +7,7 @@ import { LESSONS } from '../src/kit/lessons.js';
 import { Watch } from '../src/kit/watch.js';
 import { World } from '../src/physics/world.js';
 import { DESCENT, OPENABLE } from '../src/tables/list.js';
+import { win } from './aide.js';
 
 const memory = (o = {}) => ({ o, getItem: (k) => o[k] ?? null, setItem: (k, v) => (o[k] = String(v)) });
 const kits = await Promise.all(DESCENT.map(async ({ id }) => [await import(`../src/tables/${id}/plan.js`), await import(`../src/tables/${id}/rules.js`)]));
@@ -23,6 +24,8 @@ const setup = (store = memory()) => {
 const fall = ({ d, run }) => { const g = d.game; for (const k of [1, 2]) g.orange(k); g.offerAt = 0; g.orange(2); Object.assign(g.world.balls.find((b) => !b.captive), { x: 0.3, y: 0.5, z: 0.0135, vx: 0, vy: 0 }); for (let i = 0; i < 800 && d.game === g; i++) run(0.02); };
 /** Perd toutes les billes de la table en cours. */
 const lose = ({ d, run }) => { for (let i = 0; i < 400 && !d.game.over; i++) { d.game.saveUntil = 0; d.game.ball = 3; if (d.purse) d.purse.n = 1; for (const b of d.game.playing) Object.assign(b, { x: 0.28, y: -0.2, vx: 0, vy: -1 }); run(0.05); } run(0.05); };
+/** Bat le gardien de la table en cours, et tombe dans la suivante. */
+const beat = (s, open) => { const g = s.d.game; if (!open) win(g); g.score = g.base + 500e6; Object.assign(g.world.balls.find((b) => !b.captive && !b.locked), { x: 0.28, y: 0.5, z: 0.0135, vx: 0, vy: 0, held: null }); for (let i = 0; i < 800 && s.d.game === g; i++) s.run(0.02); };
 /** Réussit l'étape demandée, jusqu'au bout. */
 const ace = ({ d, run }) => { const g = d.game; for (let i = 0; i < 60 && !g.learnt; i++) { g.hit(g.aims()[0], {}); run(0.02); } };
 
@@ -32,15 +35,54 @@ test('première visite : tout est fermé ; un ancien joueur garde ses tables, et
   store.setItem('descente.record', '5000');
   assert.ok(!new Career(OPENABLE, store).open('foire'), 'un record gagné depuis n’ouvre rien');
   assert.ok(OPENABLE.every((id) => new Career(OPENABLE, memory({ 'foire.record': '10' })).open(id)));
+  assert.equal(new Career(OPENABLE, memory({ 'foire.record': '10' })).keys, 0, 'mais les gardiens ont leur clef');
   assert.ok(new Career(OPENABLE, null).open('titan'), 'sans mémoire, rien n’est fermé');
   assert.ok(!new Career(OPENABLE, memory({ 'salon.carriere': '{abîmé' })).open('titan'));
 });
-test('tomber sur une table l’ouvre, pour de bon', () => {
+test('carrière de la première règle : rien ne se referme, les gardiens battus le restent', () => {
+  const store = memory({ 'salon.carriere': JSON.stringify({ v: 1, tables: { foire: { atteinte: true, sceau: true }, opera: { atteinte: true }, titan: {} }, revanche: null }) });
+  for (const c of [new Career(OPENABLE, store), new Career(OPENABLE, store)]) assert.deepEqual([c.open('foire'), c.won('foire'), c.open('opera'), c.won('opera'), c.met('titan')], [true, true, true, false, false]);
+});
+test('tomber sur une table la rencontre ; battre son gardien la donne, pour de bon, même si l’on perd ensuite', () => {
   const s = setup();
   fall(s);
   assert.equal(s.d.level, 1);
-  const again = new Career(OPENABLE, s.store);
-  assert.ok(again.open('foire') && !again.open('automate'));
+  const read = () => new Career(OPENABLE, s.store);
+  assert.ok(read().met('foire') && !read().open('foire') && !read().met('automate'));
+  win(s.d.game);
+  s.run(0.1);
+  assert.ok(read().won('foire') && read().open('foire'));
+  assert.deepEqual(read().marks('foire'), ['clef']);
+  beat(s, true);
+  assert.equal(s.d.level, 2);
+  lose(s);
+  assert.match(s.d.bilan.lines.join(), /Conquise : /);
+  assert.ok(read().won('foire'));
+});
+test('la table qui vous bat revient ; deux défaites de suite, elle cède sa place une fois', () => {
+  const c = new Career(OPENABLE, memory());
+  c.lose('opera', 0);
+  assert.equal(c.hunt, 'opera');
+  c.lose('opera', 0);
+  assert.deepEqual([c.hunt, c.tired], [null, 'opera']);
+  c.learn('opera', 0);
+  assert.equal(c.hunt, 'opera', 'on s’y est entraîné : elle revient');
+  c.lose('foire', 0);
+  assert.deepEqual([c.hunt, c.tired], ['foire', null]);
+  c.conquer('foire', true);
+  assert.deepEqual([c.hunt, c.marks('foire')], [null, ['clef', 'nuit']]);
+  c.fresh();
+  assert.ok(!c.met('foire') && c.keys === 0);
+});
+test('après une conquête, on repart sur un autre tirage', () => {
+  const s = setup();
+  let asked = 0;
+  s.d.redraw = () => asked++;
+  fall(s); beat(s); lose(s); s.run(1.1);
+  assert.equal(s.d.bilan.right.label, 'NOUVEAU TIRAGE');
+  s.d.answer('d');
+  s.run(8);
+  assert.equal(asked, 1);
 });
 test('perdre : on reste sur la table ; un batteur entraîne, l’autre repart ; la mission revient une fois', () => {
   const s = setup();
@@ -79,7 +121,7 @@ test('entraînement : billes sans fin, leçon acquise, puis retour à la carriè
   assert.equal(s.d.level, 0);
   assert.equal(s.d.stage, null);
 });
-test('chaque leçon de chaque table se réussit, et l’épreuve scelle la table', () => {
+test('chaque leçon de chaque table se réussit, et l’épreuve ouvre un raccourci sans donner la table', () => {
   const s = setup();
   for (let level = 1; level < 6; level++) {
     const id = DESCENT[level].id;
@@ -91,7 +133,7 @@ test('chaque leçon de chaque table se réussit, et l’épreuve scelle la table
       s.run(2.2);
       assert.ok(s.career.lessons(id)[i], `${id}, leçon ${i + 1}`);
     });
-    assert.ok(s.career.sealed(id));
+    assert.ok(s.career.sealed(id) && !s.career.won(id));
   }
 });
 test('même bille : la perdre ramène à la première étape', () => {

@@ -29,22 +29,22 @@ export const RULES = {
 
 /** Dans la descente : deux de ces cinq missions, puis une dernière danse. */
 export const ACT = {
-  balls: [22e6, 52e6], dare: 'crane', need: 6, full: 30, guard: 4, main: MAIN, choices: ['petales', 'crane', 'orbite-d'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LA FLEUR', scene: 'crane',
+  balls: [22e6, 52e6], dare: 'crane', need: 6, full: 15, guard: 8, main: MAIN, choices: ['petales', 'crane', 'orbite-d'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LA FLEUR', scene: 'crane',
   missions: [
     { name: 'L’AUTEL DE LA FAMILLE', scene: 'autel', steps: [
       { shots: ['offrande'], need: 4, do: 'dress', text: 'GARNISSEZ L’AUTEL' }, { shots: ['petales'], text: 'OUVREZ-LEUR LE CHEMIN' }, { shots: ['ancetre'], need: 1, text: 'SALUEZ UN ANCÊTRE' }, { shots: ['crane'], text: 'UN SUCRE POUR LE CRÂNE' }] },
     { name: 'LA COMPARSA', scene: 'orchestre', steps: [
-      { shots: ['musicien'], need: 3, do: 'hush_', text: 'RÉVEILLEZ L’ORCHESTRE' }, { shots: ['bouee'], need: 4, text: 'LES TAMBOURS, PLUS FORT' }, { shots: ['robe'], need: 2, text: 'INVITEZ LA CATRINA' }, { shots: ['orbite-d'], text: 'TOUT LE MONDE DANS LA RUE' }] },
+      { shots: ['musicien'], need: 3, do: 'hush_', text: 'RÉVEILLEZ L’ORCHESTRE' }, { shots: ['bouee'], need: 3, text: 'LES TAMBOURS, PLUS FORT' }, { shots: ['robe'], need: 2, text: 'INVITEZ LA CATRINA' }, { shots: ['orbite-d'], text: 'TOUT LE MONDE DANS LA RUE' }] },
     { name: 'LE CHÂTEAU DE FEU', scene: 'castillo', steps: [
-      { shots: ['castillo'], text: 'ALLUMEZ LA MÈCHE' }, { shots: ['tourniquet'], need: 8, text: 'SOUFFLEZ SUR LES BRAISES' }, { shots: ['castillo', 'petales'], need: 2, text: 'QUE LES ROUES TOURNENT' }, { shots: ['crane'], text: 'LE BOUQUET !' }] },
+      { shots: ['castillo'], text: 'ALLUMEZ LA MÈCHE' }, { shots: ['tourniquet'], need: 6, text: 'SOUFFLEZ SUR LES BRAISES' }, { shots: ['castillo', 'petales'], need: 2, text: 'QUE LES ROUES TOURNENT' }, { shots: ['crane'], text: 'LE BOUQUET !' }] },
     { name: 'LES MONARQUES', scene: 'monarques', steps: [
-      { shots: ['proie'], need: 4, twist: 'proies', text: 'FAITES S’ENVOLER LES PAPILLONS' }, { shots: ['allee'], text: 'SUIVEZ-LES DANS L’ALLÉE' }, { shots: ['petales'], text: 'PORTEZ-LEUR DES FLEURS' }] },
+      { shots: ['proie'], need: 3, twist: 'proies', text: 'FAITES S’ENVOLER LES PAPILLONS' }, { shots: ['allee'], text: 'SUIVEZ-LES DANS L’ALLÉE' }, { shots: ['petales'], text: 'PORTEZ-LEUR DES FLEURS' }] },
     { name: 'LE PAIN DES MORTS', scene: 'pain', steps: [
-      { shots: ['crane'], text: 'LE CRÂNE A FAIM' }, { shots: ['offrande'], need: 3, do: 'dress', text: 'FARINE, SUCRE, FLEUR D’ORANGER' }, { shots: ['bouee'], need: 4, text: 'PÉTRISSEZ LA PÂTE' }, { shots: ['crane'], text: 'SERVEZ CHAUD' }] },
+      { shots: ['crane'], text: 'LE CRÂNE A FAIM' }, { shots: ['offrande'], need: 3, do: 'dress', text: 'FARINE, SUCRE, FLEUR D’ORANGER' }, { shots: ['bouee'], need: 3, text: 'PÉTRISSEZ LA PÂTE' }, { shots: ['crane'], text: 'SERVEZ CHAUD' }] },
   ],
   boss: { name: 'LA DERNIÈRE DANSE', scene: 'valse', steps: [
     { shots: ['musicien'], need: 2, do: 'hush_', text: 'QUE L’ORCHESTRE JOUE' }, { shots: ['catrina'], need: 1, do: 'rouse', text: 'DANSEZ AVEC LA CATRINA' }, { shots: ['crane'], own: true, text: 'FAITES RIRE LE CRÂNE' },
-    { shots: ['castillo', 'petales', 'allee', 'orbite-d'], need: 5, text: 'FAITES-LA TOURNER' }, { shots: ['crane'], own: true, text: 'TIREZ VOTRE CHAPEAU !' }] },
+    { shots: ['castillo', 'petales', 'allee', 'orbite-d'], need: 4, text: 'FAITES-LA TOURNER' }, { shots: ['crane'], own: true, text: 'TIREZ VOTRE CHAPEAU !' }] },
   twists: { proies: ['LES MONARQUES', 'TOUCHEZ-EN TROIS'], canon: ['LE PÉTARDIER', 'UN BATTEUR : FEU'], apesanteur: ['LES ÂMES LÉGÈRES', 'DEUX GRANDS TIRS'], griffe: ['LA MAIN DU SOMMEIL', 'ARRACHEZ-LUI LA BILLE'], colosse: ['LE GÉANT DE LA CALENDA', 'FRAPPEZ-LE TROIS FOIS'] },
   lessons: [
     { name: 'LE PONT DE PÉTALES', text: 'Montez la rampe à gauche du crâne : les deux batteurs y mènent.', steps: [{ shots: ['petales'], need: 2, text: 'LE PONT DE PÉTALES' }] },

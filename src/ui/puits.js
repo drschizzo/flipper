@@ -7,7 +7,7 @@ const FLOOR = 1.05, LIFT = 0.3, [LX, LY] = POSE.look, W = 0.6025, CORNERS = [[0,
 const PENS = [['axe', 0.8, 0.22], ['pied', 0.8, 0.26], ['fin', 1, 0.62], ['rampe', 1.2, 0.95], ['gros', 1.5, 0.85], ['cible', 1.3, 0.95], ['batteur', 1.4, 0.95]];
 const smooth = (v) => { const k = Math.max(0, Math.min(1, v)); return k * k * (3 - 2 * k); };
 export class Puits {
-  /** `floors` : { id, open } de haut en bas ; `load(id)` promet { lines, shots }. */
+  /** `floors` : { id, light } de haut en bas (`light` : 0, dans le noir ; 1, ouverte) ; `load(id)` promet { lines, shots }. */
   constructor(canvas, floors, load) {
     Object.assign(this, { canvas, g: canvas.getContext('2d'), load, at: 0, goal: 0, v: 0, rise: 0, time: 0, yaw: 0, pitch: 0, mouse: [0, 0], over: false, shot: 0, run: -0.6, calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
     this.floors = floors.map((f) => ({ ...f, img: Object.assign(new Image(), { decoding: 'async' }), plan: null }));
@@ -63,7 +63,7 @@ export class Puits {
       f.ready = Math.min(1, f.ready + dt * 3);
       const c = flat(LX, LY, -d * FLOOR), z = c[2] / home[2], s = side * z, x = ox + side * c[0] - s * home[0] - this.yaw * side * 0.05, y = oy + side * c[1] - s * home[1] + this.pitch * side * 0.05;
       const near = d < 0 ? 1 - smooth(-d / 0.7) : 0.2 ** Math.min(2, d) * (d > 1 ? 0.8 : 1) * (this.tall ? 1 - 0.7 * smooth(d) : 1), top = Math.max(0, 1 - Math.abs(d));
-      g.globalAlpha = f.ready * near * (f.open || this.all ? 1 - 0.32 * top * smooth(this.rise) : 0.5);
+      g.globalAlpha = f.ready * near * (f.light < 1 ? f.light : 1 - 0.32 * top * smooth(this.rise));
       g.drawImage(f.img, x, y, s, s);
     }
     const f = floors[this.goal];

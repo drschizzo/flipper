@@ -6,12 +6,13 @@ import { planOf, tourOf } from './plans.js';
 import { Puits } from './puits.js';
 import { Regles } from './regles.js';
 import { releve, shots } from './releve.js';
-import { LONG, SHORT } from '../tables/list.js';
+import { CIRCLES, circle } from '../career.js';
+import { LONG, SHORT, deal, ready, thread as tie } from '../tables/list.js';
 
-export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES, route }) {
+export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES }) {
   menu.hidden = false;
   const rules = new Regles(document.getElementById('regles')), left = el('div', '', 'liste'), shaft = el('div', '', 'etages'), file = el('div'), scene = el('canvas', '', 'scene'), string = el('canvas', '', 'corde');
-  const opened = OPENABLE.filter((t) => career.open(t)).length, back = career.data.revanche, named = (t) => TABLES.find((q) => q.id === t).title;
+  const may = { open: (id) => career.open(id), met: (id) => career.met(id) }, { keys, hunt } = career, ring = circle(keys), named = (t) => TABLES.find((q) => q.id === t).title;
   scene.setAttribute('aria-hidden', 'true');
   string.setAttribute('aria-hidden', 'true');
   shaft.append(file);
@@ -19,28 +20,58 @@ export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES, route })
   menu.replaceChildren(scene, left, string);
   const link = (text, href, cls = '') => el('a', text, cls, { href });
   let shown = -1, chain = null; // tables enfilées, dans l'ordre ; null : on ne compose pas
+  const many = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`;
+  /** Ce que dit le Comptoir : où l'on en est de la chasse aux clefs. */
+  const news = () => {
+    if (!OPENABLE.some(may.met)) return 'Un flipper de café. Au milieu, une petite fenêtre… Chaque table du dessous a son gardien ; battez-le, la table est à vous.';
+    const next = CIRCLES[ring] - keys, far = keys === OPENABLE.length ? endless() : ring < 3 ? `Encore ${many(next, 'clef')}, et ${ring === 1 ? 'un deuxième cercle s’ouvre' : 'le dernier cercle s’ouvre'}.` : `${many(OPENABLE.length - keys, 'gardien')} ${OPENABLE.length - keys > 1 ? 'tiennent' : 'tient'} encore.`;
+    return hunt ? `${named(hunt)} vous attend : son gardien a gardé sa clef. ${far}` : far;
+  };
+  const endless = () => {
+    const nights = OPENABLE.filter((id) => !career.marks(id).includes('nuit')).length, finals = OPENABLE.filter((id) => !career.marks(id).includes('final')).length;
+    return nights || finals ? `Toutes les clefs sont à vous.${nights ? ` ${many(nights, 'gardien')} à battre de nuit.` : ''}${finals ? ` ${many(finals, 'final')} à gagner.` : ''}` : 'Clefs, nuits, finals : tout est gravé. Jusqu’où tomberez-vous ?';
+  };
+  const MARKS = { clef: 'à vous', nuit: 'battue de nuit', final: 'final gagné' };
   const rows = [COUNTER, ...TABLES].map((t, i) => {
-    const counter = !i, open = counter || career.open(t.id), row = el('article', '', open ? '' : 'close'), learnt = counter ? 0 : career.lessons(t.id).filter(Boolean).length;
-    const title = el('h2'), name = el('button', t.title, '', { type: 'button' }), sheet = el('div', '', 'fiche'), body = el('div'), acts = el('nav');
+    const counter = !i, open = counter || career.open(t.id), met = counter || career.met(t.id), won = counter || career.won(t.id), marks = counter ? [] : career.marks(t.id);
+    const row = el('article', '', open ? '' : met ? 'close' : 'close ombre'), learnt = counter ? 0 : career.lessons(t.id).filter(Boolean).length;
+    const title = el('h2'), name = el('button', t.title, '', { type: 'button' }), sheet = el('div', '', 'fiche'), body = el('div'), acts = el('nav'), said = el('p');
     title.append(name);
     name.addEventListener('click', () => { const was = shown; choose(i); if (chain && !counter) thread(t.id); else if (was === i) row.roll?.(); });
-    let text = `${t.text} Tombez-y une fois pour l’ouvrir.`;
+    let { text } = t, anew = null;
     if (counter) {
-      const why = back ? `Une revanche vous attend : ${named(back.table)}.` : opened < OPENABLE.length ? `Cinq tables tirées au sort, ou votre propre itinéraire. ${opened} table${opened > 1 ? 's' : ''} ouverte${opened > 1 ? 's' : ''} sur ${OPENABLE.length}.` : 'Toutes les tables sont ouvertes. Jusqu’où tomberez-vous ?';
-      text = opened ? why : 'Un flipper de café. Au milieu, une petite fenêtre… Chaque table où vous tombez s’ouvre ici.';
-      const make = el('button', 'Composer', '', { type: 'button' });
-      make.addEventListener('click', compose);
-      acts.append(link('Descente au hasard', '?descente'), make);
-    } else if (open) {
-      text = t.text;
-      acts.append(link('Jouer', `?table=${t.id}`), link(`S’entraîner ${learnt}/5`, `?descente&stage=${t.id}`));
+      text = news();
+      acts.append(link('Descente', '?descente'));
+      if (OPENABLE.filter(may.open).length >= SHORT) {
+        const make = el('button', 'Composer', '', { type: 'button' });
+        make.addEventListener('click', compose);
+        acts.append(make);
+      }
+      if (OPENABLE.some(may.met)) {
+        // Deux gestes : le premier dit ce qu'on perd, le second le fait ; s'en aller annule.
+        anew = el('button', 'Recommencer', '', { type: 'button' });
+        const calm = () => { anew.textContent = 'Recommencer'; said.textContent = text; };
+        anew.addEventListener('click', () => {
+          if (anew.textContent === 'Tout effacer') return career.fresh(), location.assign('?');
+          anew.textContent = 'Tout effacer';
+          said.textContent = 'Une carrière neuve : clefs, leçons et marques s’effacent, il ne reste qu’une bille par table. Les records restent.';
+        });
+        anew.addEventListener('blur', calm);
+      }
+    } else {
+      const train = () => link(`S’entraîner ${learnt}/5`, `?descente&stage=${t.id}`);
+      if (open) acts.append(link('Jouer', `?table=${t.id}`), train());
+      else acts.append(...(met ? [train()] : []), link('Essayer une bille', `?table=${t.id}&essai`));
+      if (!met) text = t.rang > ring ? `${t.text} Elle attend dans ${t.rang === 2 ? 'le deuxième' : 'le dernier'} cercle : encore ${many(CIRCLES[t.rang - 1] - keys, 'clef')}.` : `${t.text} Tombez-y en Descente pour vous y entraîner.`;
+      else if (!won) text = `${t.text} ${open ? 'Son gardien tient encore.' : 'Battez son gardien en Descente : elle est à vous.'}`;
     }
-    else acts.append(link('Essayer une bille', `?table=${t.id}&essai`));
-    body.append(el('small', !counter && career.sealed(t.id) ? `${t.sub} · gardien vaincu` : t.sub), el('p', text));
+    said.textContent = text;
+    const sub = counter ? `${many(keys, 'clef')} sur ${OPENABLE.length}` : [t.sub, ...marks.map((k) => MARKS[k])].join(' · ');
+    body.append(el('small', sub), said);
     {
       const book = el('button', 'Règles', '', { type: 'button' }), ball = el('i');
       book.addEventListener('click', () => rules.show(t.id));
-      acts.append(book, ball);
+      acts.append(book, ...(anew ? [anew] : []), ball);
       // La bille roule sous l'action choisie.
       const roll = (o) => { ball.style.transform = `translateX(${o.offsetLeft + o.offsetWidth / 2}px)`; for (const q of acts.children) q.classList.toggle('la', q === o); };
       for (const o of acts.querySelectorAll('a, button')) (o.addEventListener('focus', () => roll(o)), o.addEventListener('pointerenter', () => roll(o)));
@@ -54,36 +85,38 @@ export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES, route })
     sheet.append(body);
     row.append(title, sheet);
     file.append(row);
-    return Object.assign(row, { table: t, open, name, acts });
+    return Object.assign(row, { table: t, open, met, won, marks, name, acts });
   });
   // La Descente que l'on compose : son compte, et ce qu'on en fait.
   const tray = el('div', '', 'trajet'), count = el('p'), go = link('Partir', '?descente'), dice = el('button', 'Tirer au sort', '', { type: 'button' }), drop = el('button', 'Annuler', '', { type: 'button' });
   tray.append(count, go, dice, drop);
-  dice.addEventListener('click', () => { chain = route({ isOpen: (id) => career.open(id) }).slice(1).map((t) => t.id); corde.pluck(0.5, 700); thread(); });
+  dice.addEventListener('click', () => { chain = deal(may); corde.pluck(0.5, 700); thread(); });
   drop.addEventListener('click', leave);
-  go.addEventListener('click', (e) => { if (chain.length < SHORT) return e.preventDefault(); career.data.route = chain; career.save(); });
-  function compose() { chain = (career.data.route ?? []).filter((id) => OPENABLE.includes(id)); thread(); choose(1); }
+  go.addEventListener('click', (e) => { if (!ready(chain, may.open)) return e.preventDefault(); career.data.route = chain; career.save(); });
+  function compose() { chain = (career.data.route ?? []).reduce((c, id) => (c.includes(id) ? c : tie(c, id, may)), []); thread(); choose(1); }
   function leave() { chain = null; thread(); choose(0); }
   /** Enfile la table `id`, ou la retire ; puis redit l'itinéraire. */
   function thread(id = null) {
-    if (id) { const at = chain.indexOf(id); if (at >= 0) chain.splice(at, 1); else if (chain.length < LONG) chain.push(id); corde.pluck(0.25 + 0.6 * (shown / rows.length), at >= 0 ? -380 : 520); }
+    if (id) { const was = chain; chain = tie(chain, id, may); if (chain !== was) corde.pluck(0.25 + 0.6 * (shown / rows.length), chain.length < was.length ? -380 : 520); }
     menu.classList.toggle('compose', !!chain);
-    well.all = !!chain;
+    const base = chain?.filter(may.open) ?? [], prey = chain?.find((id) => !may.open(id));
     rows.forEach((r, i) => {
       const at = chain ? chain.indexOf(r.table.id) : -1;
       r.floor = !chain ? 0 : i ? at + 1 : 0;
       r.classList.toggle('pris', at >= 0 || (!!chain && !i));
-      r.put.textContent = !i ? 'Quitter la composition' : at >= 0 ? `Retirer de l’étage ${at + 2}` : chain && chain.length >= LONG ? `${LONG} tables au plus` : `En faire l’étage ${(chain?.length ?? 0) + 2}`;
+      const full = r.met && (r.open ? chain?.length >= LONG : base.length >= LONG);
+      r.put.textContent = !i ? 'Quitter la composition' : at >= 0 ? `Retirer de l’étage ${at + 2}` : !r.met ? 'Pas encore rencontrée' : full ? `${LONG} tables au plus` : r.open ? `En faire l’étage ${base.length + 2}` : prey ? 'En faire la proie, à sa place' : 'En faire la proie, tout en bas';
+      r.put.setAttribute('aria-disabled', !!i && at < 0 && (!r.met || full));
     });
     if (!chain) return;
-    const n = chain.length;
-    count.textContent = n < SHORT ? `Touchez les tables dans l’ordre de la chute, ${SHORT} au moins.` : `Le Comptoir, puis ${n} tables.`;
+    const fit = ready(chain, may.open);
+    count.textContent = !fit ? `Enfilez ${SHORT} tables ouvertes au moins, puis, si vous voulez, une proie : une table rencontrée, dont le gardien tient encore.` : prey ? `Le Comptoir, ${many(base.length, 'table')}, et ${named(prey)} pour proie.` : `Le Comptoir, puis ${many(base.length, 'table')}.`;
     go.href = `?descente&route=${chain.join()}`;
-    go.setAttribute('aria-disabled', n < SHORT);
+    go.setAttribute('aria-disabled', !fit);
   }
   left.append(tray, el('footer', matchMedia('(hover: none)').matches ? 'Glissez pour changer d’étage · touchez la table pour son plan' : '↑ ↓ : changer d’étage · Entrée : jouer · R : règles · survolez la table pour son plan'));
 
-  const well = new Puits(scene, rows.map((r) => ({ id: r.table.id, open: r.open })), async (id) => { const [plan, labels] = await Promise.all([planOf(id), tourOf(id)]); return { lines: releve(plan), shots: shots(plan, labels) }; });
+  const well = new Puits(scene, rows.map((r) => ({ id: r.table.id, light: r.open ? 1 : r.met ? 0.62 : 0.34 })), async (id) => { const [plan, labels] = await Promise.all([planOf(id), tourOf(id)]); return { lines: releve(plan), shots: shots(plan, labels) }; });
   function choose(i, first = false) {
     const to = Math.max(0, Math.min(rows.length - 1, i));
     if (to === shown) return;
@@ -131,7 +164,7 @@ export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES, route })
       const b = o.name.getBoundingClientRect(), mid = b.top + b.height / 2, at = corde.at(b.top + b.height / 2 + 10), here = i === shown;
       if (!b.height || mid < box.top || mid > box.bottom) return;
       g.globalAlpha = Math.min(1, (slid > 1 ? (mid - box.top) / 60 : 1), (slid < file.offsetHeight - box.height - 1 ? (box.bottom - mid) / 60 : 1));
-      if (!chain) return bead(g, at, here ? 7.5 : 4.4, o.open ? 1 : 0, here ? PLASMA : '#b99a63');
+      if (!chain) return bead(g, at, here ? 7.5 : 4.4, o.won ? 1 : 0, here ? PLASMA : '#b99a63');
       if (!o.floor && i) return bead(g, at, here ? 5.5 : 3, 0, here ? PLASMA : '#6b655a');
       bead(g, at, 9.5, 1, i ? PLASMA : '#b99a63');
       Object.assign(g, { fillStyle: '#0b0c0e', font: '700 12px "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif', textAlign: 'center' });

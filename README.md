@@ -47,8 +47,14 @@ six missions. Un même tir paie le jackpot et avance la mission. Les règles com
 
 Chaque table : six missions, un final, des multibilles, enchaînements ×2 à ×7, renvois, prime, bille en plus, tir d'adresse, tilt.
 
-Une **Descente** part toujours du Comptoir. Au hasard, elle tire cinq tables, de la plus simple à la plus retorse, dont trois jamais atteintes
-s'il en reste ; composée au salon, elle en enchaîne de deux à huit, dans l'ordre choisi (`?descente&route=opera,foire,noir`).
+Une **Descente** part toujours du Comptoir, puis enchaîne cinq tables tirées au sort, de la plus simple à la plus retorse, dont trois à
+conquérir tant qu'il en reste. **Le gardien garde la clef** : toute table se prête pour une bille ; y tomber ouvre son entraînement ; battre
+son gardien en Descente la donne pour de bon, même si l'on perd ensuite. Les tables moyennes entrent au tirage après trois clefs, les plus
+retorses après huit. La table qui vous bat revient au tirage suivant ; après deux défaites de suite, elle passe son tour.
+
+Deux tables ouvertes suffisent pour **composer** sa Descente au salon : de deux à huit tables, et une seule proie (une table rencontrée,
+gardien debout), tout en bas (`?descente&route=opera,foire,noir`). Trois marques se frappent sur le tablier : la clef, le gardien battu
+de nuit, le final gagné.
 
 ## Organisation
 
@@ -57,12 +63,12 @@ s'il en reste ; composée au salon, elle en enchaîne de deux à huit, dans l'or
 | `src/tables/<id>/plan.js` | Plan : seule source pour la physique, l'image et la lumière |
 | `src/tables/<id>/look.js`, `art.js`, `live.js` | Pièces fixes, voyants et lampes ; illustration ; pièces mobiles |
 | `src/tables/<id>/rules.js`, `show.js` | Règles et voyants ; afficheur, cartes et partition |
-| `src/tables/list.js` | Les tables, leur rang, et l'itinéraire d'une Descente (`route`) |
-| `src/career.js` | La carrière (la Descente) : tables ouvertes en y tombant, leçons acquises, gardiens vaincus, mission à revanche ; dans `localStorage`. `?table=<id>&libre` ouvre une table fermée, `&essai` la prête pour une bille |
+| `src/tables/list.js` | Les tables, leur rang, le tirage d'une Descente (`route`) et l'itinéraire composé (`thread`, `readRoute`) |
+| `src/career.js` | La carrière (la Descente) : tables rencontrées, conquises, leçons acquises, marques, table qui vous a battu ; dans `localStorage`. `&libre` passe outre (table ou itinéraire), `&essai` prête une table pour une bille |
 | `src/kit/lessons.js`, `src/kit/watch.js` | L'entraînement (`?descente&stage=<id>`) : cinq leçons par table ; relevé des tirs essayés, trop courts, et des billes perdues, pour le bilan de défaite |
 | `src/kit/` | Commun : meuble, plan, règles de base, voyants |
 | `src/kit/descent.js`, `src/view/dive.js` | La Descente (`?descente`, ou `?descente&tour=2` pour essayer directement la nuit) : du Comptoir de table en table, jusqu'à la dernière… qui contient le Comptoir, un tour plus raide et, une fois sur deux, de nuit ; règles, puis caméra et raccord |
-| `src/kit/descent.js` (`fund`, `arrive`, `settle`), `src/kit/act.js` (`earn`, `stay`, `overtime`) | Trois billes pour toute la Descente ; chaque table en rend deux, à deux scores faits sur elle (`balls` dans ses règles). Gardien battu, on tombe ou l'on reste pour la bille suivante. Réglage : `node tools/descente.mjs 16 0.6 carriere` |
+| `src/kit/descent.js` (`fund`, `arrive`, `settle`), `src/kit/act.js` (`earn`, `stay`, `overtime`) | Trois billes pour toute la Descente ; chaque table en rend deux, à deux scores faits sur elle (`balls` dans ses règles). Gardien battu, on tombe ou l'on reste pour la bille suivante. Réglage : `node tools/descente.mjs 16 0.6 carriere` ; part des premiers gardiens battus, table par table : `… 12 0.6 gardiens` |
 | `src/view/warm.js` | Programmes graphiques préparés en parallèle au chargement : sans lui, une première visite fige la page plus d'une minute |
 | `src/kit/hatch.js` | La fenêtre d'une table sur la suivante, et le choix d'un bonus |
 | `src/kit/act.js` | Une table de la descente est un acte : deux missions tirées parmi cinq (des tirs à réussir dans l'ordre, un certain nombre de fois), puis son gardien ; surprises en cours de partie, jauge du « tir offert ». Les missions sont décrites en tête de chaque `src/tables/*/rules.js` |

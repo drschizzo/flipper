@@ -123,8 +123,8 @@ function warmed(level) {
 }
 /** Un acte entier, de l'arrivée à la chute ou à la dernière bille perdue. */
 /** `purse` : la bourse commune d'une Descente entière ; `stays(g)` : ce que répond le robot sur le seuil. */
-function act(seed, skill, level, ids, { lap = 0, limit = 480, purse = null, stays = () => false } = {}) {
-  const [plan, rules] = FLOORS[level], depth = lap * 6 + level;
+function act(seed, skill, level, ids, { lap = 0, limit = 480, purse = null, stays = () => false, floor = level } = {}) {
+  const [plan, rules] = FLOORS[level], depth = lap * 6 + floor;
   const g = new rules.Game(new World(plan.build())), play = robot(seed, skill, warmed(level)), land = landing(seed);
   const run = { phases: [], coincees: [], chute: null, silence: 0, foule: 0, etapes: [], surprises: [0, 0] };
   Object.assign(g, { nested: true, night: lap % 2 === 1, lap, purse });
@@ -179,6 +179,8 @@ function jobs(only, n) {
   const list = [], add = (nom, level, lap, ids) => { for (let i = 0; i < n; i++) list.push({ nom, level, lap, i, ids: typeof ids === 'function' ? ids(i) : ids }); };
   const m = /^(etage|nuit)(\d)$/.exec(only ?? '');
   if (m) { const level = m[2] - 1, lap = m[1] === 'nuit' ? 1 : 0; add(`${NAMES[level]}${lap ? ', la nuit' : ''}`, level, lap, (i) => pockets(i, lap * 11 + Math.max(0, 2 * level - 1))); }
+  // Chaque table de l'itinéraire comme premier étage, avec la vraie bourse : la part des premiers gardiens battus.
+  if (only === 'gardiens') for (let level = 1; level < FLOORS.length; level++) { add(NAMES[level], level, 0, (i) => pockets(i, 1)); for (const q of list.slice(-n)) q.first = true; }
   if (!only) for (let level = 1; level < 6; level++) add(NAMES[level], level, 0, (i) => pockets(i, 2 * level - 1));
   if (only === 'bonus') { add('sans', 2, 0, []); for (const id of Object.keys(BONUS)) add(`${id} ×2`, 2, 0, [id, id]); }
   if (only === 'paires') for (const f of Object.keys(FAMILIES)) { const ids = Object.keys(BONUS).filter((k) => BONUS[k].family === f); add(`${f} entière`, 3, 0, ids); }
@@ -210,6 +212,6 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
     for (let i = k; i < n; i += cores) haut.push({ nom: 'Comptoir', ...counter(i, skill) });
     for (let i = k; i < 120; i += cores) FLOORS.forEach((f, j) => bas.push({ nom: NAMES[j], ...arrival(i, skill, landing(i), f) }));
   }
-  jobs(only, n).forEach((q, j) => { if (j % cores === k) actes.push({ nom: q.nom, ...act(q.i, skill, q.level, q.ids, { lap: q.lap, limit: only === 'bonus' ? 150 : 480 }) }); });
+  jobs(only, n).forEach((q, j) => { if (j % cores === k) actes.push({ nom: q.nom, ...act(q.i, skill, q.level, q.ids, { lap: q.lap, limit: only === 'bonus' ? 150 : q.first ? 900 : 480, ...(q.first ? { floor: 1, purse: { n: 3, max: 5, won: 0, free: false } } : {}) }) }); });
   parentPort.postMessage({ haut, bas, actes, descentes });
 }

@@ -13,6 +13,7 @@ import { roomReady } from './view/room.js';
 import { Sound, prepare } from './audio.js';
 import { Dmd } from './dmd.js';
 import { Bilan } from './ui/bilan.js';
+import { honours } from './view/bonus.js';
 import { Fil, Verdict, Seuil } from './ui/fil.js';
 import { Regles } from './ui/regles.js';
 import { V } from './view/geo.js';
@@ -25,8 +26,11 @@ const params = new URLSearchParams(location.search);
 const nested = params.has('descente');
 let store = null;
 try { store = localStorage; } catch { /* sans mémoire, la carrière dure le temps de la page */ }
-const career = nested ? new Career(OPENABLE, store) : null, trial = params.has('essai');
-const entries = nested ? readRoute(params.get('route')) ?? route({ isOpen: (id) => career.open(id), must: [params.get('stage') ?? career.data.revanche?.table].filter(Boolean) }) : [TABLES.find((t) => t.id === params.get('table'))];
+const career = new Career(OPENABLE, store), trial = params.has('essai');
+/** Ce que la carrière permet (`&libre` : tout, pour le développement). */
+const may = params.has('libre') ? {} : { open: (id) => career.open(id), met: (id) => career.met(id) }, stage = params.get('stage');
+const chosen = readRoute(params.get('route'), may);
+const entries = nested ? chosen ?? route({ won: (id) => career.won(id), free: (id) => career.open(id), must: [(may.met?.(stage) ?? stage) ? stage : career.hunt].filter(Boolean), avoid: career.tired }) : [TABLES.find((t) => t.id === params.get('table'))];
 const fail = (text) => { $('wait').textContent = text; throw new Error(text); };
 document.title = nested ? 'La Descente' : entries[0].title;
 if (!navigator.gpu) fail('Ce jeu demande un navigateur récent avec WebGPU (Chrome, Edge ou Safari 26).');
@@ -46,11 +50,13 @@ const games = machines.map((m) => m.game);
 /** Ce qui mène la partie : la descente, ou une table toute seule. */
 const play = nested ? new Descent(games, true, Number(params.get('tour'))) : { level: 0, state: 'jeu', games, game: games[0], start: () => games[0].start(), press() {}, rate: 1, eased: () => 0, advance: (t, heard) => advance(games[0].world, games[0], t, heard) };
 if (nested && play.tour === 1) {
-  Object.assign(play, { career, entries });
+  Object.assign(play, { career, entries, redraw: chosen ? null : () => location.assign('?descente') });
 }
 if (nested) play.entries = entries;
 if (trial) games[0].short = true; // une bille, pour voir
 const dive = nested ? new Dive(renderer, machines, play) : null;
+const engraved = nested ? null : honours(machines[0].moving);
+engraved?.(career.marks(entries[0].id));
 let view = Number(params.get('vue') ?? 0);
 
 // ── Image finale
@@ -190,7 +196,8 @@ function frame(now) {
     simulate(t0);
     for (const g of games) for (const s of g.sounds.splice(0)) {
       sound.game(s);
-      if (s.kind === 'over' && !play.stage) try { for (const o of games) o.best = g.best; localStorage.setItem(RECORD, g.best); } catch { /* idem */ }
+      if (!nested && !trial && g.finals) career.mark(entries[0].id, 'final'), engraved(career.marks(entries[0].id));
+      if (s.kind === 'over' && !play.stage && !trial) try { for (const o of games) o.best = g.best; localStorage.setItem(RECORD, g.best); } catch { /* idem */ }
     }
   } else at0.real = 0;
   const t1 = performance.now();
@@ -265,6 +272,6 @@ await rehearse(drawn);
 }
 // Entraînement choisi au salon : la première leçon qui reste.
 const school = play.career ? entries.findIndex((t) => t.id === params.get('stage')) : -1;
-if (school > 0 && play.career.open(entries[school].id)) play.train(school, Math.max(0, play.career.nextLesson(entries[school].id)));
+if (school > 0 && play.career.met(entries[school].id)) play.train(school, Math.max(0, play.career.nextLesson(entries[school].id)));
 renderer.setAnimationLoop(frame);
 $('wait').classList.add('done');

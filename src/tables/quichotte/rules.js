@@ -26,22 +26,22 @@ export const RULES = {
   final: { name: 'LA BLANCHE LUNE', sub: 'DERNIER DUEL : TOUS LES TIRS', shot: 'auberge', scene: 'lune', balls: 4, lit: ['UN CHEVALIER VOUS DÉFIE', 'RENDEZ-VOUS À L’AUBERGE'], last: 'RENTREZ AU VILLAGE', win: 'ALONSO QUIJANO LE BON', winSub: 'IL A RETROUVÉ LA RAISON', lost: ['VOUS AVEZ MORDU LA POUSSIÈRE', 'RETOUR À L’AUBERGE'] },
 };
 export const ACT = {
-  balls: [20e6, 45e6], dare: 'auberge', need: 6, full: 30, guard: 4, main: MAIN, choices: ['chevauchee', 'moulin', 'auberge'], pick: 'UN TIR, UN BONUS', fall: 'PLONGEZ DANS LE SOLEIL', scene: 'moulin',
+  balls: [20e6, 45e6], dare: 'auberge', need: 6, full: 15, guard: 8, main: MAIN, choices: ['chevauchee', 'moulin', 'auberge'], pick: 'UN TIR, UN BONUS', fall: 'PLONGEZ DANS LE SOLEIL', scene: 'moulin',
   missions: [
     { name: 'LA VEILLÉE D’ARMES', scene: 'livres', steps: [
       { shots: ['livre'], need: 3, do: 'shelve', text: 'LISEZ TROIS ROMANS' }, { shots: ['auberge'], text: 'UN CHÂTEAU ! ENTREZ' }, { shots: ['lice'], text: 'SOYEZ ARMÉ CHEVALIER' }] },
     { name: 'TRENTE OU QUARANTE GÉANTS', scene: 'moulin', steps: [
-      { shots: ['bouee'], need: 4, text: 'PROVOQUEZ LES PETITS' }, { shots: ['lance'], need: 1, do: 'rouse', text: 'LANCE EN ARRÊT : CHARGEZ' }, { shots: ['moulin'], text: 'SUS AU PLUS GRAND' }] },
+      { shots: ['bouee'], need: 3, text: 'PROVOQUEZ LES PETITS' }, { shots: ['lance'], need: 1, do: 'rouse', text: 'LANCE EN ARRÊT : CHARGEZ' }, { shots: ['moulin'], text: 'SUS AU PLUS GRAND' }] },
     { name: 'LES DEUX ARMÉES', scene: 'moutons', steps: [
       { shots: ['mouton'], need: 4, do: 'muster', text: 'CHARGEZ LES MOUTONS' }, { shots: ['chevauchee'], text: 'FUYEZ LES BERGERS' }, { shots: ['proie'], need: 3, twist: 'proies', text: 'RATTRAPEZ LES POULES' }] },
     { name: 'L’ARMET DE MAMBRIN', scene: 'plat', steps: [
       { shots: ['sierra'], text: 'PASSEZ LA SIERRA MORENA' }, { shots: ['moulin'], text: 'UNE AILE VOUS EMPORTE' }, { shots: ['orbite-d', 'chevauchee'], need: 1, time: 40, text: 'RATTRAPEZ LE BARBIER' }] },
     { name: 'CLAVILÈGNE LE VÉLOCE', scene: 'cheval', steps: [
-      { shots: ['chevauchee'], text: 'ENFOURCHEZ LE CHEVAL DE BOIS' }, { shots: ['tourniquet'], need: 6, text: 'TOURNEZ LA CHEVILLE' }, { shots: ['sierra', 'chevauchee'], text: 'VOLEZ, LES YEUX BANDÉS' }, { shots: ['auberge'], text: 'ATTERRISSEZ' }] },
+      { shots: ['chevauchee'], text: 'ENFOURCHEZ LE CHEVAL DE BOIS' }, { shots: ['tourniquet'], need: 4, text: 'TOURNEZ LA CHEVILLE' }, { shots: ['sierra', 'chevauchee'], text: 'VOLEZ, LES YEUX BANDÉS' }, { shots: ['auberge'], text: 'ATTERRISSEZ' }] },
   ],
   boss: { name: 'LE GÉANT BRIARÉE', scene: 'geant', steps: [
-    { shots: ['bouee'], need: 4, text: 'COUPEZ-LUI DES BRAS' }, { shots: ['lice'], text: 'DÉFIEZ-LE SUR LA LICE' }, { shots: ['moulin'], own: true, do: 'giant', text: 'IL SE LÈVE : FRAPPEZ' },
-    { shots: ['chevauchee', 'sierra', 'orbite-d', 'lice'], need: 4, text: 'TENEZ BON : TOUTES LES ROUTES' }, { shots: ['moulin'], own: true, text: 'ABATTEZ LE GÉANT !' }] },
+    { shots: ['bouee'], need: 3, text: 'COUPEZ-LUI DES BRAS' }, { shots: ['lice'], text: 'DÉFIEZ-LE SUR LA LICE' }, { shots: ['moulin'], own: true, do: 'giant', text: 'IL SE LÈVE : FRAPPEZ' },
+    { shots: ['chevauchee', 'sierra', 'orbite-d', 'lice'], need: 3, text: 'TENEZ BON : TOUTES LES ROUTES' }, { shots: ['moulin'], own: true, text: 'ABATTEZ LE GÉANT !' }] },
   twists: { proies: ['LES POULES DE L’AUBERGE', 'TOUCHEZ-EN TROIS'], miroirs: ['LE CHEVALIER AUX MIROIRS', 'TRAVERSEZ-EN DEUX'], tempete: ['LE VENT SE LÈVE', 'DEUX GRANDS TIRS'], colosse: ['CARACULIAMBRO', 'FRAPPEZ-LE TROIS FOIS'] },
   lessons: [
     { name: 'LE GRAND MOULIN', text: 'Tout droit, sous les ailes. L’une d’elles emporte la bille.', steps: [{ shots: ['moulin'], need: 2, text: 'LE GRAND MOULIN' }] },

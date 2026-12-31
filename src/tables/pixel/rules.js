@@ -29,21 +29,21 @@ export const RULES = {
 
 /** Dans la descente : deux de ces cinq jeux, puis l'écran qui déraille. */
 export const ACT = {
-  balls: [36e6, 84e6], dare: 'fente', need: 6, full: 30, guard: 4, main: MAIN, choices: ['fente', 'echelle', 'manette'], pick: 'UN TIR, UN BONUS', fall: 'PLONGEZ DANS LE TUNNEL', scene: 'piece',
+  balls: [36e6, 84e6], dare: 'fente', need: 6, full: 15, guard: 8, main: MAIN, choices: ['fente', 'echelle', 'manette'], pick: 'UN TIR, UN BONUS', fall: 'PLONGEZ DANS LE TUNNEL', scene: 'piece',
   missions: [
     { name: 'LE MUR', scene: 'mur', steps: [
       { shots: ['brique'], need: 5, do: 'raise', text: 'CASSEZ CINQ BRIQUES' }, { shots: ['borne'], do: 'breach', own: true, text: 'ENTREZ DANS LA BORNE' }, { shots: ['echelle', 'manette'], text: 'SORTEZ PAR LES RAMPES' }] },
     { name: 'L’ESCADRE', scene: 'envahisseurs', steps: [
-      { shots: ['vaisseau'], need: 4, do: 'rally', text: 'ILS DESCENDENT : TIREZ' }, { shots: ['bouton'], need: 2, text: 'RECHARGEZ : LES BOUTONS' }, { shots: ['proie'], need: 4, twist: 'proies', text: 'CHASSEZ LES BOGUES' }, { shots: ['orbite-g', 'orbite-d'], need: 1, text: 'DÉCROCHEZ, EN ORBITE' }] },
+      { shots: ['vaisseau'], need: 4, do: 'rally', text: 'ILS DESCENDENT : TIREZ' }, { shots: ['bouton'], need: 2, text: 'RECHARGEZ : LES BOUTONS' }, { shots: ['proie'], need: 3, twist: 'proies', text: 'CHASSEZ LES BOGUES' }, { shots: ['orbite-g', 'orbite-d'], need: 1, text: 'DÉCROCHEZ, EN ORBITE' }] },
     { name: 'LE LABYRINTHE', scene: 'labyrinthe', steps: [
-      { shots: ['orbite-g', 'orbite-d'], need: 1, text: 'PAR UNE ORBITE' }, { shots: ['bouee'], need: 4, text: 'LES GROS BOUTONS ROUGES' }, { shots: ['fente'], text: 'LA FENTE, PAR LE HAUT OU LE BAS' }, { shots: ['manette'], text: 'REPRENEZ LA MANETTE' }] },
+      { shots: ['orbite-g', 'orbite-d'], need: 1, text: 'PAR UNE ORBITE' }, { shots: ['bouee'], need: 3, text: 'LES GROS BOUTONS ROUGES' }, { shots: ['fente'], text: 'LA FENTE, PAR LE HAUT OU LE BAS' }, { shots: ['manette'], text: 'REPRENEZ LA MANETTE' }] },
     { name: 'LE SERPENT', scene: 'serpent', steps: [
       { shots: ['brique', 'vaisseau'], need: 3, text: 'NOURRISSEZ LE SERPENT' }, { shots: ['serpent'], need: 1, do: 'rouse', text: 'LA MANETTE, ET MENEZ-LE' }, { shots: ['echelle'], text: 'QU’IL MONTE À L’ÉCHELLE' }] },
     { name: 'MEILLEUR SCORE', scene: 'bolide', steps: [
-      { shots: ['tourniquet'], need: 10, text: 'FAITES TOURNER LE COMPTEUR' }, { shots: ['echelle', 'manette'], order: true, text: 'L’ÉCHELLE, PUIS LA MANETTE' }, { shots: ['bouton'], need: 3, text: 'SIGNEZ : TROIS BOUTONS' }, { shots: ['fente'], text: 'ET UNE PIÈCE DE PLUS' }] },
+      { shots: ['tourniquet'], need: 7, text: 'FAITES TOURNER LE COMPTEUR' }, { shots: ['echelle', 'manette'], order: true, text: 'L’ÉCHELLE, PUIS LA MANETTE' }, { shots: ['bouton'], need: 3, text: 'SIGNEZ : TROIS BOUTONS' }, { shots: ['fente'], text: 'ET UNE PIÈCE DE PLUS' }] },
   ],
   boss: { name: 'L’ÉCRAN CORROMPU', scene: 'corrompu', steps: [
-    { shots: ['brique'], need: 4, do: 'raise', text: 'IL S’EST EMMURÉ' }, { shots: ['vaisseau'], need: 3, do: 'rally', text: 'ABATTEZ SA GARDE' }, { shots: ['orbite-g', 'orbite-d', 'echelle', 'manette'], need: 5, text: 'EFFACEZ-LE LIGNE À LIGNE' },
+    { shots: ['brique'], need: 4, do: 'raise', text: 'IL S’EST EMMURÉ' }, { shots: ['vaisseau'], need: 3, do: 'rally', text: 'ABATTEZ SA GARDE' }, { shots: ['orbite-g', 'orbite-d', 'echelle', 'manette'], need: 4, text: 'EFFACEZ-LE LIGNE À LIGNE' },
     { shots: ['fente'], text: 'COUPEZ LE CRÉDIT' }, { shots: ['borne'], do: 'breach', own: true, text: 'DÉBRANCHEZ LA BORNE !' }] },
   twists: { proies: ['LES BOGUES', 'TOUCHEZ-EN TROIS'], miroirs: ['LE PASSAGE SECRET', 'TRAVERSEZ-EN DEUX'], apesanteur: ['GRAVITÉ ZÉRO', 'DEUX GRANDS TIRS'], griffe: ['LA PINCE À PELUCHES', 'ARRACHEZ-LUI LA BILLE'], colosse: ['LE ROI DES PIXELS', 'FRAPPEZ-LE TROIS FOIS'] },
   lessons: [

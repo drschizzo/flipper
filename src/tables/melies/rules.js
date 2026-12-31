@@ -27,22 +27,22 @@ export const RULES = {
 };
 
 export const ACT = {
-  balls: [24e6, 58e6], dare: 'trappe', need: 6, full: 30, guard: 4, main: MAIN, choices: ['comete', 'lune', 'parapluie'], pick: 'UN TIR, UN BONUS', fall: 'PASSEZ PAR L’IRIS', scene: 'obus',
+  balls: [24e6, 58e6], dare: 'trappe', need: 6, full: 15, guard: 8, main: MAIN, choices: ['comete', 'lune', 'parapluie'], pick: 'UN TIR, UN BONUS', fall: 'PASSEZ PAR L’IRIS', scene: 'obus',
   missions: [
     { name: 'LE CONGRÈS DES SAVANTS', scene: 'congres', steps: [
       { shots: ['lunette', 'comete'], need: 2, text: 'OBSERVEZ LE CIEL' }, { shots: ['trappe'], text: 'DESCENDEZ À L’ATELIER' }, { shots: ['obus'], do: 'rouse', text: 'DANS L’ŒIL !' }] },
     { name: 'SILENCE, ON TOURNE', scene: 'camera', steps: [
-      { shots: ['tourniquet'], need: 8, text: 'TOURNEZ LA MANIVELLE' }, { shots: ['lunette', 'orbite-g', 'orbite-d'], need: 2, text: 'CHANGEZ LE DÉCOR' }, { shots: ['trappe'], text: 'ARRÊT DE CAMÉRA : LA TRAPPE' }] },
+      { shots: ['tourniquet'], need: 6, text: 'TOURNEZ LA MANIVELLE' }, { shots: ['lunette', 'orbite-g', 'orbite-d'], need: 2, text: 'CHANGEZ LE DÉCOR' }, { shots: ['trappe'], text: 'ARRÊT DE CAMÉRA : LA TRAPPE' }] },
     { name: 'SOUS LES ÉTOILES', scene: 'terre', steps: [
-      { shots: ['parapluie'], text: 'DESCENDEZ EN PARAPLUIE' }, { shots: ['proie'], need: 4, twist: 'proies', text: 'RÉVEILLEZ LES ÉTOILES' }, { shots: ['lune'], need: 2, text: 'CHATOUILLEZ LA LUNE' }] },
+      { shots: ['parapluie'], text: 'DESCENDEZ EN PARAPLUIE' }, { shots: ['proie'], need: 3, twist: 'proies', text: 'RÉVEILLEZ LES ÉTOILES' }, { shots: ['lune'], need: 2, text: 'CHATOUILLEZ LA LUNE' }] },
     { name: 'LA GROTTE AUX CHAMPIGNONS', scene: 'champignons', steps: [
-      { shots: ['bouee'], need: 6, text: 'FAITES-LES POUSSER' }, { shots: ['selenite'], need: 3, do: 'lift', text: 'LES SÉLÉNITES ATTAQUENT' }, { shots: ['mer', 'parapluie'], need: 1, time: 35, text: 'FUYEZ, PAR MER OU PAR AIR' }] },
+      { shots: ['bouee'], need: 4, text: 'FAITES-LES POUSSER' }, { shots: ['selenite'], need: 3, do: 'lift', text: 'LES SÉLÉNITES ATTAQUENT' }, { shots: ['mer', 'parapluie'], need: 1, time: 35, text: 'FUYEZ, PAR MER OU PAR AIR' }] },
     { name: 'AMERRISSAGE', scene: 'mer', steps: [
       { shots: ['mer'], text: 'TOMBEZ À LA MER' }, { shots: ['orbite-g', 'orbite-d'], need: 1, text: 'LE NAVIRE VOUS REMORQUE' }, { shots: ['mer', 'comete', 'parapluie'], order: true, text: 'LE PORT, DANS L’ORDRE' }] },
   ],
   boss: { name: 'LE ROI DES SÉLÉNITES', scene: 'roi', steps: [
     { shots: ['selenite'], need: 3, do: 'lift', text: 'DISPERSEZ SA GARDE' }, { shots: ['trappe'], text: 'ENTREZ DANS SON PALAIS' }, { shots: ['parapluie'], own: true, text: 'UN COUP DE PARAPLUIE' },
-    { shots: ['orbite-g', 'mer', 'comete', 'orbite-d'], need: 4, text: 'ILS VOUS POURSUIVENT' }, { shots: ['lune'], own: true, text: 'SAUTEZ DE LA LUNE !' }] },
+    { shots: ['orbite-g', 'mer', 'comete', 'orbite-d'], need: 3, text: 'ILS VOUS POURSUIVENT' }, { shots: ['lune'], own: true, text: 'SAUTEZ DE LA LUNE !' }] },
   twists: { proies: ['LES ÉTOILES À VISAGE', 'TOUCHEZ-EN TROIS'], miroirs: ['LA DOUBLE EXPOSITION', 'TRAVERSEZ-LA DEUX FOIS'], apesanteur: ['ON NE PÈSE PLUS RIEN', 'DEUX GRANDS TIRS'], colosse: ['LE GÉANT DES NEIGES', 'FRAPPEZ-LE TROIS FOIS'] },
   lessons: [
     { name: 'LA LUNE', text: 'Tout droit, au milieu. Bouche ouverte, elle avale la bille.', steps: [{ shots: ['lune'], need: 2, text: 'LA LUNE' }] },

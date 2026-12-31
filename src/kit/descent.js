@@ -7,6 +7,7 @@ import { millions, money } from './game.js';
 import { AIMS } from './aims.js';
 import { Coach } from './coach.js';
 import { LESSONS, lessonFor } from './lessons.js';
+import { circle } from '../career.js';
 
 export const DIVE = 2.4, AGAIN = 1.7, RISE = 2.6; // (s) première plongée, suivantes, remontée
 const BALLS = 3, PITCH = 6.5, STEEPER = 0.5, STEEPEST = 8; // (°) pente du plateau, ce qu'un tour y ajoute, et la limite
@@ -31,7 +32,7 @@ const smooth = (t) => t * t * (3 - 2 * t);
 export class Descent {
   /** `loop` : la dernière table s'ouvre sur la première. `tour` : pour essayer, chaque partie commence en tombant dans ce tour. */
   constructor(games, loop = false, tour = 1) {
-    Object.assign(this, { games, loop, tour: loop && tour >= 2 ? Math.min(9, Math.floor(tour)) : 1, land: LANDING, level: 0, lap: 0, state: 'jeu', t: 0, span: 1, ball: null, dives: 0, hurry: 1, deepest: 0, crowd: 0, purse: null, poised: null, owed: null, career: null, entries: [], bilan: null, stage: null });
+    Object.assign(this, { games, loop, tour: loop && tour >= 2 ? Math.min(9, Math.floor(tour)) : 1, land: LANDING, level: 0, lap: 0, state: 'jeu', t: 0, span: 1, ball: null, dives: 0, hurry: 1, deepest: 0, crowd: 0, purse: null, poised: null, owed: null, career: null, redraw: null, prizes: [], entries: [], bilan: null, stage: null });
     games.slice(0, loop ? undefined : -1).forEach((g) => (g.nested = true)); // sans la boucle, la dernière n'a pas de fenêtre
   }
   get game() { return this.games[this.level]; }
@@ -74,7 +75,7 @@ export class Descent {
   /** Tout en haut, une partie neuve. */
   again() {
     if (this.tour > 1) return this.skip();
-    Object.assign(this, { level: 0, lap: 0, state: 'jeu', hurry: 1, bilan: null, stage: null });
+    Object.assign(this, { level: 0, lap: 0, state: 'jeu', hurry: 1, bilan: null, stage: null, prizes: [] });
     for (const g of this.games) g.coach = null;
     const [g] = this.games;
     Object.assign(g, { boon: null, lap: 0 });
@@ -105,25 +106,27 @@ export class Descent {
   skipLesson() { if (this.stage && this.state === 'jeu') this.train(this.stage.level, (this.stage.i + 1) % this.lessonsOf(this.stage.level).length); }
   /** Ce qu'on affiche une fois la partie perdue, ou la leçon finie : à chaque batteur sa réponse. */
   reckon(won = false) {
-    const g = this.game, id = this.id(), { career, stage } = this, again = { label: 'REPARTIR', go: 'haut' };
+    const g = this.game, id = this.id(), { career, stage } = this, again = { label: this.spent ? 'NOUVEAU TIRAGE' : 'REPARTIR', go: 'haut' };
     const done = career.lessons(id), next = (i) => ({ label: `${done[i] ? 'REFAIRE' : 'LEÇON'} ${i + 1} : ${this.lessonName(id, i)}`, go: i });
     if (stage) {
       g.best = stage.best; // l'entraînement n'entre pas au tableau des records
       const to = won ? career.nextLesson(id, stage.i + 1) : stage.i;
-      this.bilan = { at: 0, tag: `Entraînement, ${this.entries[this.level].title}`, title: won ? 'Leçon acquise' : 'L’épreuve vous résiste', name: g.lesson.name, shot: won ? null : g.report?.shot ?? null, lines: [`Leçons acquises : ${done.filter(Boolean).length} sur 5`, ...(won && g.lesson.boss ? ['Table scellée : un raccourci vers le gardien vous attend en carrière.'] : [])], left: next(to < 0 ? stage.i : to), right: { ...again, label: 'REPARTIR EN CARRIÈRE' } };
+      this.bilan = { at: 0, tag: `Entraînement, ${this.entries[this.level].title}`, title: won ? 'Leçon acquise' : 'L’épreuve vous résiste', name: g.lesson.name, shot: won ? null : g.report?.shot ?? null, lines: [`Leçons acquises : ${done.filter(Boolean).length} sur 5`, ...(won && g.lesson.boss ? ['En Descente, un raccourci mène maintenant droit au gardien. C’est là qu’il rend sa clef.'] : [])], left: next(to < 0 ? stage.i : to), right: { ...again, label: this.spent ? 'NOUVEAU TIRAGE' : 'REPARTIR EN CARRIÈRE' } };
       return;
     }
     const r = g.report, i = r?.phase === 2 && done.slice(0, 4).every(Boolean) ? 4 : lessonFor(this.lessonsOf(this.level, id), r?.shot, done);
     const { goal, lacks } = this.owed ?? {};
     career.lose(id, r && r.phase < 2 ? r.mission : -1);
-    const lines = [];
+    if (this.spent) again.label = 'NOUVEAU TIRAGE';
+    const lines = [], mine = career.won(id);
+    if (this.prizes.length) lines.push(`${this.prizes.length > 1 ? 'Conquises' : 'Conquise'} : ${this.prizes.join(', ')}.`);
     if (r) lines.push(`Il manquait : ${r.text.toLowerCase()}${r.need > 1 ? ` (${r.done} sur ${r.need})` : ''}`);
     if (r?.label && r.tries >= 3) lines.push(`${r.label} : ${r.tries} essais${r.short ? `, ${r.short} trop court${r.short > 1 ? 's' : ''}` : ''}`);
     if (g.bout) lines.push('La porte était ouverte.');
     if (goal) lines.push(`Il manquait ${millions(lacks)} de points pour gagner une bille.`);
     if (g.seen?.ways) lines.push(`Billes perdues : ${g.seen.ways}`);
     if (r && r.phase < 2) lines.push('Cette mission reviendra à votre prochain passage : prenez votre revanche.');
-    this.bilan = { at: 0, tag: `Étage ${this.depth + 1} · ${money(g.score)} points`, title: `${this.entries[this.level].title} vous garde`, name: r?.name ?? '', lines, shot: r?.shot ?? null, lost: g.seen?.lost, left: { label: `S’ENTRAÎNER : ${this.lessonName(id, i)}`, go: i }, right: again };
+    this.bilan = { at: 0, tag: `Étage ${this.depth + 1} · ${money(g.score)} points`, title: `${this.entries[this.level].title} ${mine ? 'vous garde' : 'garde sa clef'}`, name: r?.name ?? '', lines, shot: r?.shot ?? null, lost: g.seen?.lost, left: { label: `S’ENTRAÎNER : ${this.lessonName(id, i)}`, go: i }, right: again };
   }
   /** Les leçons d'une table : les siennes, ou celles du tableau commun. */
   lessonsOf(level, id = this.id(level)) { return this.games[level].hatch.lessons ?? LESSONS[id]; }
@@ -139,6 +142,8 @@ export class Descent {
     else this.climb();
     return true;
   }
+  /** Cet itinéraire a donné ce qu'il avait, ou sa table vous résiste : au prochain départ, un autre tirage. */
+  get spent() { return !!this.redraw && (this.prizes.length > 0 || !!this.career?.tired); }
   /** La bille est sur le seuil. S'il reste une bille à gagner ici, le temps se suspend et le joueur répond. */
   arrive(b) {
     const g = this.game;
@@ -260,7 +265,7 @@ export class Descent {
     const { game: g, depth } = this;
     if (this.state === 'jeu') {
       if (depth) g.boon?.tick(dt);
-      if (this.level && g.open && !this.stage) this.career?.seal(this.id()); // gardien battu : c'est acquis, même si l'on reste et que l'on perd
+      if (this.level && g.open && !this.stage && this.career?.conquer(this.id(), this.lap % 2 === 1)) this.prizes.push((this.prize = this.entries[this.level].title)); // la clef est à nous, même si l'on reste et que l'on perd
       if (depth && !g.over && g.goal !== undefined) this.owed = g.goal === null ? null : { goal: g.goal, lacks: g.lacks };
       if (this.stage && g.learnt && !g.over && g.now > g.burst + 1.2) {
         this.career?.learn(this.id(), this.stage.i);
@@ -290,7 +295,10 @@ export class Descent {
       this.state = 'jeu';
       if (!this.level) this.lap++;
       this.dusk();
-      if (this.career?.reach(this.id())) low.after(2.2, () => { low.say('TABLE DÉBLOQUÉE', 'JOUEZ-LA QUAND VOUS VOULEZ', 3.2, 'jackpot'); low.sound('fanfare', 0); });
+      const { prize } = this, ring = prize && circle(this.career.keys) > circle(this.career.keys - 1), met = this.career?.reach(this.id());
+      this.prize = null;
+      if (prize) low.after(2.2, () => { low.say(prize.toUpperCase(), ring ? 'EST À VOUS · UN NOUVEAU CERCLE S’OUVRE' : 'EST À VOUS : JOUEZ-LA QUAND VOUS VOULEZ', 3.6, 'jackpot'); low.sound('fanfare', 0); });
+      else if (met && !this.career.won(this.id())) low.after(2.2, () => low.say('SON GARDIEN A LA CLEF', 'BATTEZ-LE : LA TABLE EST À VOUS', 3.2));
       low.boon?.arrive(land);
       if (!this.level) {
         low.after(2.4, () => low.say(`TOUR ${this.lap + 1}`, this.game.night ? 'LA NUIT TOMBE, LA PENTE MONTE' : 'LE JOUR SE LÈVE, LA PENTE MONTE', 3.5, 'chute'));
@@ -301,6 +309,7 @@ export class Descent {
       this.windows();
       if (this.t < this.span) return;
       for (const q of this.games) q.ajar = false;
+      if (this.spent) { if (!this.gone) this.redraw(); this.gone = true; return; } // la page se recharge sur d'autres tables
       this.again();
     }
   }

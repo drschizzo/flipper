@@ -157,4 +157,29 @@ export function gear(stage) {
     lamp.value = b.ready ? 0.75 + 0.25 * Math.sin(stage.time * 4) : 0.02;
   };
 }
+/** Marques d'une table conquise, frappées dans le laiton sur son tablier : la clef, la nuit, le final. */
+const STAMPS = {
+  clef: (g, c) => { ring(g, 0, -0.42, 0.3, 0.17, c); line(g, 0.17, c, [[0, -0.1], [0, 0.78]]); line(g, 0.15, c, [[0, 0.74], [0.32, 0.74]]); line(g, 0.15, c, [[0, 0.44], [0.24, 0.44]]); },
+  nuit: (g, c) => { g.beginPath(); g.arc(-0.08, 0, 0.72, 0.75, 5.53); g.arc(0.3, 0, 0.52, 5.0, 1.28, true); g.closePath(); g.fillStyle = c; g.fill(); },
+  final: (g, c) => shape(g, Array.from({ length: 12 }, (_, n) => { const a = (n * Math.PI) / 6 - Math.PI / 2, r = n % 2 ? 0.36 : 0.86; return [r * Math.cos(a), r * Math.sin(a)]; }), c),
+};
+function stamp(g, w, h, id) {
+  const m = g.createLinearGradient(0, 0, w, h);
+  for (const [k, c] of [[0, '#8a6228'], [0.35, '#d9b468'], [0.55, '#c0934a'], [1, '#5c3e18']]) m.addColorStop(k, c);
+  g.fillStyle = m; g.fillRect(0, 0, w, h);
+  ring(g, w / 2, h / 2, w * 0.41, w * 0.014, '#4a3110');
+  // En creux : le bord haut dans l'ombre, le bord bas pris par la lumière.
+  for (const [d, c] of [[0.012, '#f3d999'], [-0.008, '#2a1a08'], [0, '#5a3c16']]) { g.save(); g.translate(w / 2, h / 2 + d * h); g.scale(w * 0.3, w * 0.3); STAMPS[id](g, c); g.restore(); }
+}
+export function honours(stage) {
+  const all = Object.keys(STAMPS).map((id, i) => {
+    const holder = stage.group(V(AXIS + 0.1375 + 0.0235 * i, 0.0515 + 0.0046 * i, 0.0402));
+    holder.rotation.x = -Math.PI / 2;
+    holder.scale.setScalar(0.5);
+    stage.panel(0.04, 0.04, (g, w, h) => stamp(g, w, h, id), { px: 256, parent: holder, level: 0.55 }).mesh.geometry = new THREE.CircleGeometry(0.02, 40);
+    stage.add(new THREE.TorusGeometry(0.0203, 0.0013, 8, 48), stage.brass, holder);
+    return [id, holder];
+  });
+  return (marks) => { for (const [id, holder] of all) holder.visible = marks.includes(id); };
+}
 function badge(g, w, h, id, rank = 1) { g.fillStyle = NIGHT; g.fillRect(0, 0, w, h); medallion(g, id, w / 2, h / 2, w * 0.47); if (rank > 1) stars(g, w / 2, h * 0.85, w * 0.1, rank); }
