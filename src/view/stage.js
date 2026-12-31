@@ -2,6 +2,7 @@
 // Le thème y ajoute les siennes (`theme.live(stage)` rend une fonction appelée à chaque image).
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { AXIS, LANE } from '../kit/cabinet.js';
 import { RADIUS } from '../physics/world.js';
 import { MAX_BALLS, ballMaterial, ballSpots, flipperSpots, lampMaterial, movingMaterial, translite } from './materials.js';
@@ -12,6 +13,8 @@ import { engines } from './engines.js';
 import { V, hull, plate, tube, turned, slab } from './geo.js';
 
 const WHITE = [1, 1, 1];
+/** Une pièce telle qu'on l'a posée : visible, sans déplacement, avec son support, sa matière et sa forme. */
+const settled = ({ visible, position: p, quaternion: q, scale: s, parent, material, geometry }, home, skin, shape, side) => visible && parent === home && material === skin && material.side === side && !material.transparent && geometry === shape && p.x === 0 && p.y === 0 && p.z === 0 && q.w === 1 && s.x === 1 && s.y === 1 && s.z === 1;
 const linear = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 export class Stage {
   constructor(scene, world, lights, theme) {
@@ -140,6 +143,70 @@ export class Stage {
     parent.add(mesh);
     return mesh;
   }
+  /**
+   * Hors du champ, une pièce ne se dessine pas : les reflets de la bille, filmés face par face, en sautent les deux tiers.
+   * Celles que la carte graphique déforme gardent leur passe-droit, comme celles dont la table retouche les sommets.
+   */
+  weldFirst() {
+    this.weldBounds = [];
+    this.weldGroups = [];
+    const alike = new Map();
+    this.scene.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || o.frustumCulled || o.material.positionNode || o.material.vertexNode) return;
+      const { geometry: g } = o;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      if (!(g.boundingSphere.radius > 0)) return;
+      o.frustumCulled = true;
+      this.weldBounds.push({ o, at: g.attributes.position, version: g.attributes.position.version });
+      if (o.material.transparent || o.renderOrder || o.children.length || !settled(o, o.parent, o.material, g, o.material.side) || Object.keys(g.attributes).sort().join() !== 'normal,position,uv' || g.drawRange.count !== Infinity) return;
+      const { skin } = o.material.userData, key = `${o.parent.uuid}${skin ? `${skin.metal}${skin.deep}${o.material.side}` : o.material.uuid}`;
+      alike.has(key) ? alike.get(key).push(o) : alike.set(key, [o]);
+    });
+    for (const list of alike.values()) if (list.length > 1) this.weldAll(list);
+  }
+  /** Des pièces de même matière, à la teinte près, immobiles sur un même support, se dessinent d'un coup. On garde les originales, au cas où l'une d'elles bougerait. */
+  weldAll(list) {
+    const { parent, material: first } = list[0], mixed = list.some((o) => o.material !== first), { skin } = first.userData;
+    const geometry = mergeGeometries(list.map(({ geometry: g }) => {
+      const c = new THREE.BufferGeometry();
+      for (const k of ['position', 'normal', 'uv']) c.setAttribute(k, g.attributes[k]);
+      return c.setIndex(g.index ?? Array.from({ length: g.attributes.position.count }, (_, i) => i));
+    }));
+    if (!geometry) return;
+    let material = first;
+    if (mixed) {
+      const skins = new Float32Array(geometry.attributes.position.count * 4);
+      let at = 0;
+      for (const o of list) for (let i = 0; i < o.geometry.attributes.position.count; i++, at += 4) skins.set(o.material.userData.skin.value, at);
+      geometry.setAttribute('skin', new THREE.BufferAttribute(skins, 4));
+      this.weldSkins ??= new Map();
+      const key = `${skin.metal}${skin.deep}${first.side}`;
+      if (!this.weldSkins.has(key)) this.weldSkins.set(key, Object.assign(movingMaterial([1, 1, 1], { metal: skin.metal, deep: skin.deep, lights: this.lights, skins: true }), { side: first.side }));
+      material = this.weldSkins.get(key);
+    }
+    geometry.computeBoundingSphere();
+    const whole = new THREE.Mesh(geometry, material);
+    parent.add(whole);
+    for (const o of list) o.layers.disableAll(); // `visible` reste à la table, qui peut s'en servir
+    this.weldGroups.push({ whole, parent, parts: list.map((o) => ({ o, g: o.geometry, m: o.material, side: o.material.side })) });
+  }
+  /** Une pièce remodelée n'a plus de contour sûr ; une pièce soudée qui bouge, change ou disparaît rend leur liberté aux autres. */
+  weldCheck() {
+    for (const q of this.weldBounds) if (q.at.version !== q.version || q.o.geometry.attributes.position !== q.at) (q.o.frustumCulled = false), (q.loose = true);
+    if (this.weldBounds.some((q) => q.loose)) {
+      const loose = new Set(this.weldBounds.filter((q) => q.loose).map((q) => q.o));
+      this.weldBounds = this.weldBounds.filter((q) => !q.loose);
+      for (const w of this.weldGroups) if (w.parts.some((q) => loose.has(q.o))) this.weldUndo(w);
+    }
+    for (const w of this.weldGroups) if (!w.done && !w.parts.every((q) => settled(q.o, w.parent, q.m, q.g, q.side))) this.weldUndo(w);
+    if (this.weldGroups.some((w) => w.done)) this.weldGroups = this.weldGroups.filter((w) => !w.done);
+  }
+  weldUndo(w) {
+    w.done = true;
+    w.whole.removeFromParent();
+    w.whole.geometry.dispose();
+    for (const { o } of w.parts) o.layers.set(0);
+  }
   group(at, parent = this.scene) {
     const g = new THREE.Group();
     g.position.copy(at);
@@ -241,6 +308,7 @@ export class Stage {
     this.engine(game, dt);
     (this.aimer ??= aimer(this))(game, dt);
     this.shake.update(dt);
+    this.weldBounds ? this.weldCheck() : this.weldFirst();
   }
 
   /** Reflets : une bille à la fois. Celles qui roulent passent d'abord ; les autres de temps en temps.

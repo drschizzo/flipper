@@ -21,6 +21,8 @@ export const env = { node: null, share: uniform(1) };
 
 const toEye = () => normalize(cameraPosition.sub(positionWorld));
 const envAt = (direction, rough) => env.node.context ? pmremTexture(env.texture, direction, rough) : vec3(0);
+/** Une couleur est un réglage, pas une constante : toutes les teintes d'une matière partagent alors le même programme. */
+export const tone3 = (c) => (c?.isNode ? c : uniform(new THREE.Vector3(...c)));
 const lum = (c) => dot(c, vec3(0.2126, 0.7152, 0.0722));
 const schlick = (c, f0) => f0.add(f0.oneMinus().mul(pow(clamp(c.oneMinus(), 0, 1), 5)));
 
@@ -152,7 +154,7 @@ const brushed = (amount) => {
 const woodAt = (color, { across = false } = {}) => {
   const q = planar(positionGeometry, normalLocal);
   const t = texture(timber(), (across ? q.yx : q).mul(vec2(2.2, 8.5)).add(vec2(0.13, 0.37)));
-  const c = vec3(...color);
+  const c = color.isNode ? color : vec3(...color);
   return mix(c.mul(c).mul(1.9).add(c.mul(0.12)), c.mul(1.25), smoothstep(0.35, 1.1, t.r.mul(1.4))).mul(t.r.mul(0.7).add(0.5)).mul(t.g.mul(0.25).add(0.75));
 };
 
@@ -186,20 +188,20 @@ export function staticMaterial(kind, range, maps) {
   ground = maps.lights ? maps : null;
   const metal = (albedo, rough, jitter = 0.05) => {
     const t = grainOf();
-    return lit({ albedo: vec3(...albedo).mul(t.a.mul(0.16).add(0.88)), rough: float(rough).add(t.a.sub(0.5).mul(0.08)).add(t.b.mul(0.08)).clamp(0.05, 1), metal: true, range, normal: brushed(jitter) });
+    return lit({ albedo: (albedo.isNode ? albedo : vec3(...albedo)).mul(t.a.mul(0.16).add(0.88)), rough: float(rough).add(t.a.sub(0.5).mul(0.08)).add(t.b.mul(0.08)).clamp(0.05, 1), metal: true, range, normal: brushed(jitter) });
   };
   // Matières à couleur libre : « sorte#rrggbb ». La même couleur sert au calcul de lumière.
   const [sort, hex, group] = kind.split(/[#:]/);
   if (hex) {
-    const c = new THREE.Color(`#${hex}`), tint = vec3(c.r, c.g, c.b);
+    const tint = attribute('tint', 'vec3'); // les teintes d'une même sorte tiennent dans une seule pièce, voir `families`
     if (sort === 'paint') return lit({ albedo: tint, rough: 0.22, coat: 0.75, range });
     if (sort === 'matte') return lit({ albedo: tint.mul(texture(surface(), planar(positionGeometry, normalLocal).mul(11)).a.mul(0.35).add(0.82)), rough: 0.75, range });
-    if (sort === 'metal') return metal([c.r, c.g, c.b], 0.22, 0.025);
+    if (sort === 'metal') return metal(tint, 0.22, 0.025);
     if (sort === 'aged') {
       const t = grainOf(), worn = smoothstep(0.45, 0.72, t.a);
       return lit({ albedo: mix(tint, tint.mul(0.35), worn), rough: mix(float(0.26), float(0.55), worn), metal: true, range, normal: brushed(0.05) });
     }
-    if (sort === 'wood') return lit({ albedo: woodAt([c.r, c.g, c.b]), rough: 0.42, coat: 0.45, range });
+    if (sort === 'wood') return lit({ albedo: woodAt(tint), rough: 0.42, coat: 0.45, range });
     if (sort === 'stone') {
       const q = planar(positionGeometry, normalLocal), t = texture(surface(), q.mul(7)), u = texture(surface(), q.mul(23).add(0.3));
       const k = t.a.mul(0.7).add(u.a.mul(0.5));
@@ -383,9 +385,11 @@ export function ballMaterial(map, center, tint) {
 }
 
 /** Pièces mobiles : pas de lumière précalculée, elles prennent celle du plateau sous elles et la salle au-dessus. */
-export function movingMaterial(albedo, { rough = 0.3, metal = false, lights, glow = null, deep = false, map = null }) {
-  const tone = uniform(new THREE.Vector3(...albedo)); // une valeur, pas une constante : les couleurs partagent le même programme
+/** `skins` : teinte et poli rangés par sommet (attribut `skin`), pour des pièces de couleurs différentes soudées en une seule. */
+export function movingMaterial(albedo, { rough = 0.3, metal = false, lights, glow = null, deep = false, map = null, skins = false }) {
+  const skin = skins ? attribute('skin', 'vec4') : null, tone = skin ? skin.xyz : tone3(albedo), dull = skin ? skin.w : uniform(rough);
   const m = new THREE.MeshBasicNodeMaterial();
+  if (!skins && !glow && !map && !albedo.isNode) m.userData.skin = { value: [...albedo, rough], metal, deep }; // ce qu'il faut pour la souder à une autre
   m.colorNode = Fn(() => {
     const v = toEye().toVar();
     const n = normalize(normalWorld).toVar();
@@ -400,7 +404,7 @@ export function movingMaterial(albedo, { rough = 0.3, metal = false, lights, glo
     const side = n.y.mul(0.42).add(0.58);
     const foot = deep || map ? float(1) : smoothstep(-0.004, 0.018, positionWorld.y).mul(0.6).add(0.4);
     const a = map ? texture(map, uv()).rgb : tone;
-    const image = pmremTexture(env.texture, reflect(v.negate(), n), float(rough)).rgb;
+    const image = pmremTexture(env.texture, reflect(v.negate(), n), dull).rgb;
     const out = metal ? image.mul(a).add(a.mul(e).mul(0.09)) : a.mul(e).mul(side).div(Math.PI).mul(1.15).add(image.mul(schlick(nv, float(0.045))));
     return out.mul(foot).add(glow ? glow : vec3(0));
   })();
@@ -410,6 +414,7 @@ export function movingMaterial(albedo, { rough = 0.3, metal = false, lights, glo
 /** Dôme de bouée : verre dépoli teinté, plein de lumière quand elle frappe. */
 export function domeMaterial(flash, color = [1, 0.22, 0.07]) {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+  color = tone3(color);
   m.outputNode = Fn(() => {
     const v = toEye();
     const n = normalize(normalWorld);
@@ -417,34 +422,36 @@ export function domeMaterial(flash, color = [1, 0.22, 0.07]) {
     const f = schlick(nv, float(0.05));
     const shine = pmremTexture(env.texture, reflect(v.negate(), n), float(0.05)).rgb.mul(f).mul(1.2);
     const ribs = sin(atan(n.z, n.x).mul(24)).mul(0.12).add(0.88);
-    const inside = (color.isNode ? color : vec3(...color)).mul(pow(nv, 2).mul(1.6).add(0.25)).mul(ribs).mul(flash.mul(5).add(0.35));
+    const inside = color.mul(pow(nv, 2).mul(1.6).add(0.25)).mul(ribs).mul(flash.mul(5).add(0.35));
     return vec4(inside.add(shine), clamp(f.add(0.62), 0, 1));
   })();
   return m;
 }
 /** Verre teinté bombé : cloche, casque, boule de cristal. */
 export function glassMaterial(color = [0.8, 0.95, 1], { alpha = 0.12, glow = null } = {}) {
+  const tint = tone3(color), body0 = uniform(alpha);
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
   m.outputNode = Fn(() => {
     const v = toEye(), n = normalize(normalWorld).mul(faceDirection);
     const nv = abs(dot(n, v)).toVar();
     const f = schlick(nv, float(0.05)).toVar();
     const shine = pmremTexture(env.texture, reflect(v.negate(), n), float(0.03)).rgb.min(6).mul(f).mul(1.3);
-    const a = clamp(f.add(alpha).add(pow(nv.oneMinus(), 3).mul(0.35)), 0, 0.92);
-    const body = vec3(...color).mul(0.05).mul(a).add(glow ? vec3(...color).mul(glow).mul(pow(nv, 1.5).mul(0.6).add(0.2)) : vec3(0));
+    const a = clamp(f.add(body0).add(pow(nv.oneMinus(), 3).mul(0.35)), 0, 0.92);
+    const body = tint.mul(0.05).mul(a).add(glow ? tint.mul(glow).mul(pow(nv, 1.5).mul(0.6).add(0.2)) : vec3(0));
     return vec4(shine.add(body).div(a), a);
   })();
   return m;
 }
 /** Lave, braise : croûte sombre fendue de lumière, qui coule. */
 export function lavaMaterial(level, time, { hot = [1, 0.3, 0.04], crust = [0.05, 0.025, 0.02], scale = 9 } = {}) {
+  const cold = tone3(crust), warm = tone3(hot), size = uniform(scale);
   const m = new THREE.MeshBasicNodeMaterial();
   m.colorNode = Fn(() => {
-    const q = positionLocal.xz.mul(scale).add(vec2(time.mul(0.02), time.mul(0.05)));
+    const q = positionLocal.xz.mul(size).add(vec2(time.mul(0.02), time.mul(0.05)));
     const a = texture(surface(), q).a, b = texture(surface(), q.mul(2.3).add(vec2(time.mul(-0.03), 0.4))).a;
     const crack = smoothstep(0.1, 0.0, abs(a.add(b).sub(1.0))).add(smoothstep(0.62, 0.9, a.mul(b).mul(2)).mul(0.6));
     const heat = crack.mul(level.mul(3).add(0.5));
-    return vec3(...crust).mul(0.3).add(vec3(...hot).mul(heat)).add(vec3(1, 0.75, 0.3).mul(pow(crack, 3)).mul(level).mul(1.6));
+    return cold.mul(0.3).add(warm.mul(heat)).add(vec3(1, 0.75, 0.3).mul(pow(crack, 3)).mul(level).mul(1.6));
   })();
   return m;
 }
@@ -516,10 +523,11 @@ export function paneMaterial(dusk) {
 }
 /** Tache de lumière d'un petit projecteur, posée sur le plateau : le tir demandé, montré par la machine elle-même. */
 export function poolMaterial(level, color = [1, 0.62, 0.16]) {
+  const tint = tone3(color);
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   m.outputNode = Fn(() => {
     const d = length(uv().sub(0.5)).mul(2), core = smoothstep(1, 0.25, d), rim = smoothstep(0.12, 0, abs(d.sub(0.72))).mul(0.55);
-    return vec4(vec3(...color).mul(core.mul(core).mul(0.75).add(rim)).mul(level), 1);
+    return vec4(tint.mul(core.mul(core).mul(0.75).add(rim)).mul(level), 1);
   })();
   return m;
 }
@@ -536,13 +544,14 @@ export function windowMaterial(map, level) {
 }
 /** Œil du kraken : verre lumineux fendu, qui suit la bille. */
 export function eyeMaterial(anger, calm = [0.25, 2.1, 1.2], cross = [3.2, 0.35, 0.08]) {
+  const still = tone3(calm), angry = tone3(cross);
   const m = new THREE.MeshBasicNodeMaterial();
   m.colorNode = Fn(() => {
     const p = normalize(positionLocal);
     const iris = smoothstep(0.35, 0.95, p.z);
     const rays = sin(atan(p.y, p.x).mul(26)).mul(0.15).add(0.85);
     const slit = smoothstep(0.17, 0.1, abs(p.x)).mul(smoothstep(0.75, 0.55, abs(p.y))).mul(step(0, p.z));
-    const c = mix(vec3(...calm), vec3(...cross), anger);
+    const c = mix(still, angry, anger);
     const shine = pmremTexture(env.texture, reflect(toEye().negate(), normalize(normalWorld)), float(0.04)).rgb.mul(0.12);
     return mix(c.mul(iris.mul(0.9).add(0.12)).mul(rays), vec3(0.004), slit).add(shine);
   })();
@@ -550,21 +559,23 @@ export function eyeMaterial(anger, calm = [0.25, 2.1, 1.2], cross = [3.2, 0.35, 
 }
 /** Verre éclairé de l'intérieur : hublots du sous-marin, lanterne. */
 export function lampMaterial(color, level) {
+  const tint = tone3(color);
   const m = new THREE.MeshBasicNodeMaterial();
   m.colorNode = Fn(() => {
     const nv = clamp(dot(normalize(normalWorld), toEye()), 0, 1);
     const shine = pmremTexture(env.texture, reflect(toEye().negate(), normalize(normalWorld)), float(0.05)).rgb.mul(0.1);
-    return vec3(...color).mul(level.mul(3.2).add(0.05)).mul(nv.mul(0.7).add(0.3)).add(shine);
+    return tint.mul(level.mul(3.2).add(0.05)).mul(nv.mul(0.7).add(0.3)).add(shine);
   })();
   return m;
 }
 /** Faisceau du phare dans la brume. */
 export function beamMaterial(level, color = [1, 0.82, 0.5]) {
+  const tint = tone3(color);
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
   m.outputNode = Fn(() => {
     const nv = abs(dot(normalize(normalWorld), toEye()));
     const k = pow(uv().y, 1.6).mul(pow(nv, 1.5)).mul(level).mul(0.32);
-    return vec4(vec3(...color).mul(k), 1);
+    return vec4(tint.mul(k), 1);
   })();
   return m;
 }

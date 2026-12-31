@@ -241,6 +241,39 @@ export function box(x0, y0, z0, x1, y1, z1, step = 0.03) {
 
 const WIDE = new Set(['cabinet', 'walnut', 'apron', 'printed', 'card', 'sea1', 'sea2', 'sand', 'reef', 'stone', 'wood', 'wall']);
 
+/** `mergeVertices(g, 1e-5)` de three.js, au sommet près, sans passer par des chaînes de caractères : dix fois plus vite. */
+export function weldVertices(g) {
+  const scale = 10 ** Math.log10(1 / 1e-5), half = 1e-5 * 0.5 * scale, names = Object.keys(g.attributes), lists = names.map((k) => g.attributes[k]);
+  const wide = lists.reduce((t, a) => t + a.itemSize, 0), from = g.index?.array, n = from?.length ?? lists[0].count, count = lists[0].count;
+  const cells = new Float64Array(count * wide), hashes = new Int32Array(count);
+  for (let i = 0; i < count; i++) {
+    let h = 0, c = i * wide;
+    for (const { array, itemSize } of lists) for (let k = 0; k < itemSize; k++) { const v = Math.trunc(array[i * itemSize + k] * scale + half); cells[c++] = v; h = Math.imul(h ^ v, 0x01000193) + (h >>> 15) | 0; }
+    hashes[i] = h ^ (h >>> 13);
+  }
+  let size = 16;
+  while (size < 2 * count) size *= 2;
+  const slots = new Int32Array(size).fill(-1), kept = [], index = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const v = from ? from[i] : i;
+    for (let s = hashes[v] & (size - 1); ; s = (s + 1) & (size - 1)) {
+      if (slots[s] < 0) { slots[s] = kept.length; index[i] = kept.length; kept.push(v); break; }
+      const o = kept[slots[s]] * wide;
+      let k = 0;
+      while (k < wide && cells[o + k] === cells[v * wide + k]) k++;
+      if (k === wide) { index[i] = slots[s]; break; }
+    }
+  }
+  const out = new THREE.BufferGeometry();
+  names.forEach((name, j) => {
+    const { array, itemSize, normalized } = lists[j], to = new array.constructor(kept.length * itemSize);
+    kept.forEach((v, i) => { for (let k = 0; k < itemSize; k++) to[i * itemSize + k] = array[v * itemSize + k]; });
+    out.setAttribute(name, new THREE.BufferAttribute(to, itemSize, normalized));
+  });
+  out.setIndex(index);
+  return out;
+}
+
 /** Pièces rangées par matière, puis fusionnées. */
 export class Parts {
   constructor() {
@@ -260,9 +293,9 @@ export class Parts {
           return c;
         }));
         // La lumière est rangée par sommet : les grandes faces ont besoin de points intermédiaires.
-        if (!WIDE.has(kind.split('#')[0])) return [kind, mergeVertices(g, 1e-5)];
+        if (!WIDE.has(kind.split('#')[0])) return [kind, weldVertices(g)];
         const fine = new TessellateModifier(kind === 'cabinet' ? 0.03 : 0.014, 7).modify(g);
-        return [kind, mergeVertices(fine, 1e-5)];
+        return [kind, weldVertices(fine)];
       }),
     );
   }

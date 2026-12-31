@@ -24,15 +24,22 @@ const canvasMap = (c, aniso = 16) => {
   return t;
 };
 
-export async function load(entry, renderer, fail) {
-  const theme = { ...(await themes[`./tables/${entry.id}/index.js`]()), id: entry.id };
-  useTheme(theme);
-  const { parts, table } = staticParts(theme);
-  const [info, floorData, pieceData] = await Promise.all([
+/** Ce qu'une table a sur le disque : demandé d'avance, toutes à la fois. */
+export const pack = (entry) => {
+  const files = Promise.all([
     fetch(`bake/${entry.id}/table.json`).then((r) => r.json()),
     fetch(`bake/${entry.id}/plateau.bin`).then((r) => r.arrayBuffer()),
     fetch(`bake/${entry.id}/pieces.bin`).then((r) => r.arrayBuffer()),
-  ]).catch(() => fail('Lumière précalculée absente : lancer « npm run bake ».'));
+    themes[`./tables/${entry.id}/index.js`](),
+  ]);
+  files.catch(() => {}); // une panne se dit à l'ouverture de la table, dans `load`
+  return files;
+};
+export async function load(entry, renderer, fail, files = pack(entry)) {
+  const theme = { ...(await themes[`./tables/${entry.id}/index.js`]()), id: entry.id };
+  useTheme(theme);
+  const { parts, table } = staticParts(theme);
+  const [info, floorData, pieceData] = await files.catch(() => fail('Lumière précalculée absente : lancer « npm run bake ».'));
   const stale = import.meta.env.DEV ? info.signature !== signature(parts) : JSON.stringify(info.kinds) !== JSON.stringify([...parts].map(([kind, g]) => [kind, g.attributes.position.count]));
   if (stale) fail('La table a changé depuis le calcul de la lumière : lancer « npm run bake ».');
   const lights = Array.from({ length: info.groups }, (_, g) => {
@@ -45,6 +52,44 @@ export async function load(entry, renderer, fail) {
     return t;
   });
   return new Machine({ entry, theme, parts, table, info, pieceData, lights, renderer });
+}
+
+/**
+ * Pièces fixes et leur lumière (16 octets par sommet, dans l'ordre de `parts`). Celles d'une même sorte (« paint#… »)
+ * n'en font plus qu'une, leur teinte rangée par sommet : trois fois moins à dessiner, et la même image.
+ */
+function families(parts, light) {
+  const sorts = new Map();
+  let at = 0;
+  for (const [kind, g] of parts) {
+    const [sort, hex, group] = kind.split(/[#:]/), key = hex ? `${sort}#*${group ? `:${group}` : ''}` : kind, n = g.attributes.position.count;
+    if (!sorts.has(key)) sorts.set(key, []);
+    sorts.get(key).push({ g, hex, n, bytes: new Uint8Array(light, at * 16, n * 16) });
+    at += n;
+  }
+  return [...sorts].map(([key, list]) => {
+    const total = list.reduce((t, q) => t + q.n, 0), g = new THREE.BufferGeometry(), index = new (total < 65536 ? Uint16Array : Uint32Array)(list.reduce((t, q) => t + q.g.index.count, 0)), bytes = new Uint8Array(total * 16);
+    for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]]) {
+      const out = new Float32Array(total * size);
+      let k = 0;
+      for (const q of list) out.set(q.g.attributes[name].array, k), (k += q.n * size);
+      g.setAttribute(name, new THREE.BufferAttribute(out, size));
+    }
+    const tint = list[0].hex ? new Float32Array(total * 3) : null, c = new THREE.Color();
+    let v = 0, i = 0;
+    for (const q of list) {
+      const { array } = q.g.index;
+      for (let k = 0; k < array.length; k++) index[i++] = array[k] + v;
+      bytes.set(q.bytes, v * 16);
+      if (tint) { c.set(`#${q.hex}`); for (let k = v; k < v + q.n; k++) tint.set([c.r, c.g, c.b], k * 3); }
+      v += q.n;
+    }
+    g.setIndex(new THREE.BufferAttribute(index, 1));
+    if (tint) g.setAttribute('tint', new THREE.BufferAttribute(tint, 3));
+    const buffer = new THREE.InterleavedBuffer(bytes, 16);
+    for (let k = 0; k < 4; k++) g.setAttribute(`light${k}`, new THREE.InterleavedBufferAttribute(buffer, 4, k * 4, true));
+    return [key, g];
+  });
 }
 
 class Machine {
@@ -66,12 +111,7 @@ class Machine {
 
     const artwork = theme.art();
     const maps = { lights, art: canvasMap(artwork), apron: canvasMap(apronArt({ ...entry, font: theme.font, motif: theme.motif })), cards: canvasMap(cardsArt(theme.cards, { font: theme.font, ...theme.paper })), plastics: theme.plastics ? canvasMap(theme.plastics()) : null };
-    let at = 0;
-    for (const [kind, g] of parts) {
-      const n = g.attributes.position.count;
-      const buffer = new THREE.InterleavedBuffer(new Uint8Array(pieceData, at * 16, n * 16), 16);
-      for (let k = 0; k < 4; k++) g.setAttribute(`light${k}`, new THREE.InterleavedBufferAttribute(buffer, 4, k * 4, true));
-      at += n;
+    for (const [kind, g] of families(parts, pieceData)) {
       const m = new THREE.Mesh(g, staticMaterial(kind, info.range, maps));
       m.name = kind;
       if (kind === 'clear') m.renderOrder = 5;

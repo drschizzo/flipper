@@ -7,7 +7,7 @@ import { advance } from './kit/clock.js';
 import { Descent } from './kit/descent.js';
 import { warm } from './view/warm.js';
 import { LANE } from './kit/cabinet.js';
-import { load } from './machine.js';
+import { load, pack } from './machine.js';
 import { Dive } from './view/dive.js';
 import { roomReady } from './view/room.js';
 import { Sound, prepare } from './audio.js';
@@ -42,8 +42,22 @@ useBakery(renderer);
 const programs = warm(renderer);
 await roomReady();
 
+/** Durée d'une étape du chargement, lue par tools/cadence.mjs. */
+const step = (name, from) => performance.measure(name, { start: from, end: performance.now() });
+let began = performance.now();
+step('moteur', 0);
 const machines = [];
-for (const entry of entries) machines.push(await load(entry, renderer, fail));
+const breathe = () => new Promise((r) => setTimeout(r));
+const files = entries.map(pack);
+for (const [i, entry] of entries.entries()) {
+  const m = await load(entry, renderer, fail, files[i]);
+  machines.push(m);
+  // Ses programmes se préparent déjà pendant que la table suivante se construit.
+  if (nested) m.film(true);
+  m.film();
+  await breathe();
+}
+step('tables', began);
 const RECORD = nested ? (Number(params.get('tour')) >= 2 ? 'descente.essai' : 'descente.record') : `${entries[0].id}.record`;
 try { for (const m of machines) m.game.best = Number(localStorage.getItem(RECORD)) || 0; } catch { /* navigation privée : pas de mémoire */ }
 const games = machines.map((m) => m.game);
@@ -171,7 +185,7 @@ const dmds = machines.map((m) => new Dmd($('dmd'), m.theme));
 const fil = new Fil($('fil'), $('dmd')), verdict = new Verdict($('verdict')), seuil = new Seuil($('rester'), $('tomber')), bilan = new Bilan($('bilan'), (side) => push(performance.now(), () => play.answer(side)));
 let shown = 0;
 const meter = { times: [], phys: 0, cpu: 0, n: 0, since: 0 };
-let last = 0, known = false;
+let last = 0, known = false, turn = 0;
 /** Chaque événement s'entend une fois, dès qu'il existe. */
 const heard = (events, g) => { const { shake } = machines[g ? games.indexOf(g) : 0].moving; for (const e of events) if (!e.felt) (e.felt = true), shake.feel(e), (!g || g === play.game) && fil.feel(e); if (g && g !== play.game && play.state !== 'plonge') return; for (const e of events) if (!e.heard) (e.heard = true), sound.event(e); };
 function simulate(now) {
@@ -204,8 +218,15 @@ function frame(now) {
   // Table entendue et affichée : celle du dessous dès que l'on tombe.
   const heardAt = play.state === 'plonge' ? play.under : play.level, m = machines[heardAt], { game } = m;
   sound.roll(still || play.state !== 'jeu' ? [] : game.world.balls.filter((b) => !b.held));
-  for (const q of machines) q.update(dt);
-  for (const q of machines) q.aim(dt, view, innerWidth / innerHeight);
+  // Une table qu'on ne voit pas ne se met à jour qu'une image sur huit, chacune à son tour ; en remontant, on les traverse toutes.
+  turn++;
+  for (const [i, q] of machines.entries()) {
+    q.late = Math.min(0.05, (q.late ?? 0) + dt);
+    if (i !== play.level && i !== play.under && play.state !== 'monte' && (turn + i) % 8) continue;
+    q.update(q.late);
+    q.aim(q.late, view, innerWidth / innerHeight);
+    q.late = 0;
+  }
   sound.setMusic(still ? null : game.music, m.theme.songs, m.entry.id, nested ? entries[(heardAt + 1) % entries.length].id : null);
   if (heardAt !== shown) (shown = heardAt), (dmds[shown].key = '');
   dmds[shown].draw(game, now);
@@ -237,7 +258,7 @@ function frame(now) {
   last = now;
 }
 
-globalThis.jeu = { machines, play, dive, games, renderer, sound, exposure, DT, setView: (v) => (view = v), get game() { return play.game; }, get world() { return play.game.world; }, frame, post };
+globalThis.jeu = { programs, machines, play, dive, games, renderer, sound, exposure, DT, setView: (v) => (view = v), get game() { return play.game; }, get world() { return play.game.world; }, frame, post };
 // Répétition derrière le rideau : tout est dessiné une fois, même ce qui est caché ou hors champ, et l'on attend la
 // carte graphique. Sans cela, elle prépare ses programmes pendant la partie et l'image se fige à la première visite.
 const drawn = () => renderer.backend.device?.queue.onSubmittedWorkDone();
@@ -255,13 +276,15 @@ async function rehearse(done) {
   await dive?.rehearse(post, scenePass, done);
 }
 // D'abord pour demander tous les programmes, jusqu'à ce qu'il n'en manque plus ; puis pour de bon.
-const breathe = () => new Promise((r) => setTimeout(r));
+began = performance.now();
 for (let round = 0, had = -1; round < 5 && had !== programs.asked; round++) {
   had = programs.asked;
-  light();
+  if (round) light(); // la première photo est prise : chaque table l'a faite en arrivant
   await rehearse(breathe);
   await programs.settle((k) => { if (!round) $('wait').firstElementChild.firstChild.data = `Mise en lumière… ${Math.floor(100 * k)} %`; });
 }
+step('programmes', began);
+began = performance.now();
 light();
 prepare(); // les bruits se calculent derrière le rideau
 await rehearse(drawn);
@@ -270,6 +293,7 @@ await rehearse(drawn);
   Object.assign(meter, { times: [], phys: 0, cpu: 0, n: 0, since: performance.now() });
   last = at0.real = 0;
 }
+step('répétition', began);
 // Entraînement choisi au salon : la première leçon qui reste.
 const school = play.career ? entries.findIndex((t) => t.id === params.get('stage')) : -1;
 if (school > 0 && play.career.met(entries[school].id)) play.train(school, Math.max(0, play.career.nextLesson(entries[school].id)));

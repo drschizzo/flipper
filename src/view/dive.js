@@ -102,7 +102,7 @@ class Passage {
     portal.gain.value = veil.gain.value * this.lit; // vue de loin, elle doit briller assez pour attirer l'œil
     // Le bord de la fenêtre sort du cadre : le voile prend le relais, et couvre tout avant l'arrivée.
     const open = Math.max(0, (e - 0.42) / 0.4), veiled = moving && open > 0;
-    if (!veiled) top.reflect(2);
+    if (!veiled) top.reflect(near ? 2 : skip ? 3 : 1); // les reflets avancent surtout quand la fenêtre se repose : chaque image coûte pareil
     top.wear();
     top.playfield.material = veiled ? top.matte : top.glossy;
     veil.mesh.visible = veiled;

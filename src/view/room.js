@@ -2,6 +2,7 @@
 // Elle donne son fond à l'image, et ses reflets à l'acier et au vernis.
 import * as THREE from 'three/webgpu';
 import { Fn, abs, float, length, max, mix, normalize, positionLocal, positionWorld, pow, smoothstep, texture, uv, vec2, vec3 } from 'three/tsl';
+import { tone3 } from './materials.js';
 import { AXIS } from '../kit/cabinet.js';
 
 const SIGNS = [
@@ -33,11 +34,11 @@ export function buildRoom(LAMPS, dusk = float(0)) {
   g.add(new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2).translate(0, -0.13, 0), under));
   for (const l of LAMPS.room) {
     const u = new THREE.Vector3(l.u[0], l.u[2], -l.u[1]), v = new THREE.Vector3(l.v[0], l.v[2], -l.v[1]);
-    const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
+    const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), glow = tone3(l.color.map((c) => c * l.power * 1.25));
     m.colorNode = Fn(() => {
       const q = abs(uv().sub(0.5)).mul(2);
       const soft = smoothstep(1, 0.9, q.x).mul(smoothstep(1, 0.75, q.y));
-      return vec3(...l.color).mul(l.power * 1.25).mul(soft.mul(0.95).add(0.05)).mul(mix(vec3(1), vec3(0.01, 0.016, 0.034), dusk));
+      return glow.mul(soft.mul(0.95).add(0.05)).mul(mix(vec3(1), vec3(0.01, 0.016, 0.034), dusk));
     })();
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m);
     mesh.userData.ceiling = true;
@@ -48,7 +49,7 @@ export function buildRoom(LAMPS, dusk = float(0)) {
   for (const [x, y, z, c, s] of SIGNS) {
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false });
     const k = new THREE.Color(c);
-    m.colorNode = vec3(k.r, k.g, k.b).mul(2.2);
+    m.colorNode = tone3([k.r * 2.2, k.g * 2.2, k.b * 2.2]);
     m.opacityNode = Fn(() => { const q = abs(uv().sub(0.5)).mul(2); return smoothstep(1.0, 0.0, length(q)).pow(1.6).mul(0.6); })();
     const p = new THREE.Mesh(new THREE.PlaneGeometry(s * 1.15, s), m);
     p.position.set(x, y, z);

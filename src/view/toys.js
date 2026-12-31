@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { Fn, atan, float, length, mix, sin, smoothstep, uniform, uv, vec3, vec4 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { AXIS } from '../kit/cabinet.js';
-import { beamMaterial } from './materials.js';
+import { beamMaterial, tone3 } from './materials.js';
 import { V, tube, turned } from './geo.js';
 
 const ball = (x, y, z, r, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, 22, 16).scale(sx, sy, sz).translate(x, y, z);
@@ -167,18 +167,18 @@ const LOOK = {
 
 /** Miroir tourbillonnant ; `k` : éclat. */
 function swirl(color, k, time) {
-  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
+  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), tint = tone3(color);
   m.colorNode = Fn(() => {
     const p = uv().sub(0.5).mul(2), r = length(p), a = atan(p.y, p.x);
     const arms = sin(a.mul(3).add(r.mul(9)).sub(time.mul(5))).mul(0.5).add(0.5);
-    return mix(vec3(...color).mul(arms.mul(1.7).add(0.25)), vec3(2.2), smoothstep(0.42, 0.0, r)).mul(smoothstep(1.0, 0.8, r).mul(0.75).add(0.25)).mul(k);
+    return mix(tint.mul(arms.mul(1.7).add(0.25)), vec3(2.2), smoothstep(0.42, 0.0, r)).mul(smoothstep(1.0, 0.8, r).mul(0.75).add(0.25)).mul(k);
   })();
   return m;
 }
 /** Halo au sol. */
 function halo(color, k) {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  m.outputNode = Fn(() => { const r = length(uv().sub(0.5)).mul(2); return vec4(vec3(...color).mul(smoothstep(1, 0.35, r)).mul(k), float(1)); })();
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), tint = tone3(color);
+  m.outputNode = Fn(() => { const r = length(uv().sub(0.5)).mul(2); return vec4(tint.mul(smoothstep(1, 0.35, r)).mul(k), float(1)); })();
   return m;
 }
 
