@@ -5,9 +5,10 @@ import { HEART } from '../kit/descent.js';
 import { V } from './geo.js';
 import { veilMaterial } from './materials.js';
 import { gear } from './bonus.js';
+import { frugal } from './regime.js';
 
 const target = (w, h) => {
-  const t = new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+  const t = new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, samples: frugal ? 0 : 4 });
   t.depthTexture = new THREE.DepthTexture(w, h);
   return t;
 };
@@ -17,7 +18,7 @@ const RAW = new THREE.Vector2(), P = new THREE.Vector3();
 class Passage {
   constructor(renderer, [top, low], play, full, deeper) {
     Object.assign(this, { renderer, top, low, play, full, deeper, lit: 0 });
-    this.small = target(448, 448); // en jeu : la seule fenêtre
+    this.small = target(...(frugal ? [256, 256] : [448, 448])); // en jeu : la seule fenêtre
     this.eye = new THREE.PerspectiveCamera(30, 1, 0.05, 40);
     this.over = new THREE.PerspectiveCamera(30, 1, 0.05, 30);
     const veil = (this.veil = veilMaterial());
@@ -75,7 +76,7 @@ class Passage {
     renderer.getDrawingBufferSize(RAW);
     const image = near ? this.full : this.small;
     // En jeu, la fenêtre se redessine une image sur deux : elle est petite et lointaine, et le regard bouge à peine.
-    const skip = !near && this.drawn && (this.odd = !this.odd);
+    const skip = !near && this.drawn && (frugal ? (this.turn = ((this.turn ?? 0) + 1) % 10) !== 0 : (this.odd = !this.odd)); // en mode léger, une sur dix
     this.drawn = !near;
     if (near && (image.width !== RAW.x || image.height !== RAW.y)) image.setSize(RAW.x, RAW.y);
     if (near) portal.box.value.set(0, 0, 1, 1);
@@ -151,7 +152,7 @@ export class Dive {
   }
   /** Derrière le rideau : chaque façon de dessiner sert une fois, pour que la première chute ne se fige pas. */
   async rehearse(post, scenePass, drawn) {
-    for (const [i, p] of this.passages.entries()) for (const e of [0, 0.3, 0.6, 0.9, 0.999]) { p.draw(post, scenePass, e, e > 0, i === 0); await drawn(); }
+    for (const [i, p] of this.passages.entries()) for (const e of frugal ? [0, 0.6] : [0, 0.3, 0.6, 0.9, 0.999]) { p.draw(post, scenePass, e, e > 0, i === 0); await drawn(); }
     this.passages.forEach((p) => (p.lit = 0));
   }
 }

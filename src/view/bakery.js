@@ -9,6 +9,7 @@ import { DataTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Nod
 import { Fn, Loop, abs, cos, dot, exp, float, floor, fract, int, length, max, min, mix, mod, pow, select, sin, smoothstep, uint, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 import { atOnce } from './warm.js';
+import { frugal } from './regime.js';
 
 let renderer = null;
 const baked = new Map();
@@ -55,6 +56,7 @@ export const fbm = (at, px, py, seed, octaves = 5, gain = 0.5) => {
 /** Cuit `fn(uv)` → vec4 dans une texture répétée de `w` × `h` pixels. */
 export function bake(name, w, h, fn, { half = false, passing = false } = {}) {
   if (baked.has(name)) return baked.get(name);
+  if (frugal) (w /= 2), (h /= 2); // quatre fois moins à calculer d'un seul tenant
   let texture;
   let spare = null;
   if (!renderer) {
@@ -64,7 +66,7 @@ export function bake(name, w, h, fn, { half = false, passing = false } = {}) {
     const target = new RenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, format: RGBAFormat, type: half ? HalfFloatType : UnsignedByteType });
     texture = target.texture;
     spare = target;
-    texture.anisotropy = 16;
+    texture.anisotropy = frugal ? 2 : 16;
     const material = new NodeMaterial();
     material.fragmentNode = Fn(() => fn(uv()))();
     material.depthTest = material.depthWrite = false;

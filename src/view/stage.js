@@ -5,7 +5,8 @@ import { uniform } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { AXIS, LANE } from '../kit/cabinet.js';
 import { RADIUS } from '../physics/world.js';
-import { MAX_BALLS, ballMaterial, ballSpots, flipperSpots, lampMaterial, movingMaterial, translite } from './materials.js';
+import { MAX_BALLS, ballMaterial, ballSpots, flipperSpots, lampMaterial, movingMaterial, plainBallMaterial, translite } from './materials.js';
+import { frugal } from './regime.js';
 import { Shake } from './shake.js';
 import { playthings } from './toys.js';
 import { aimer } from './aim.js';
@@ -45,6 +46,11 @@ export class Stage {
     // Billes, chacune avec sa caméra de reflets.
     const ball = new THREE.SphereGeometry(RADIUS, 64, 40);
     this.balls = Array.from({ length: MAX_BALLS }, () => {
+      if (frugal) { // sans caméra : huit images de moins par table
+        const center = uniform(new THREE.Vector3()), tint = uniform(new THREE.Vector3(1, 1, 1)), mesh = add(ball, plainBallMaterial(tint));
+        mesh.visible = false;
+        return { mesh, center, tint, ball: null, age: 0 };
+      }
       const target = new THREE.CubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
       const camera = new THREE.CubeCamera(0.004, 12, target);
       const center = uniform(new THREE.Vector3()), tint = uniform(new THREE.Vector3(1, 1, 1));
@@ -314,6 +320,7 @@ export class Stage {
   /** Reflets : une bille à la fois. Celles qui roulent passent d'abord ; les autres de temps en temps.
    *  Filmer la table dans les six directions coûte plus que l'image elle-même : on n'en fait que `faces` par image. */
   reflect(renderer, scene, before, after, faces = 3) {
+    if (frugal) return;
     let f = this.filming;
     if (!f?.o.mesh.visible) {
       let best = null, top = 0;

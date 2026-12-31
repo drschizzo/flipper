@@ -5,6 +5,7 @@ import * as THREE from 'three/webgpu';
 import { Fn, cameraProjectionMatrix, dFdx, dFdy, log2, screenSize, Loop, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, length, max, min, mix, normalLocal, normalWorld, normalize, positionGeometry, positionLocal, positionWorld, pmremTexture, pow, reflect, reflector, screenUV, select, sin, smoothstep, step, texture, cubeTexture, uniform, uniformArray, uv, vec2, vec3, vec4, faceDirection, varying, modelWorldMatrix, atan } from 'three/tsl';
 import { surface, timber } from './bakery.js';
 import { tremor } from './shake.js';
+import { frugal } from './regime.js';
 import { AXIS, H, LANE, W } from '../kit/cabinet.js';
 
 /** Le thème de la table en jeu : à fixer avant de créer la moindre matière. */
@@ -39,7 +40,7 @@ const vertexLight = (range) => {
 /** Ombre de contact des billes et des batteurs sur le plateau (forme exacte pour une sphère). */
 const shade = Fn(([p]) => {
   const open = float(1).toVar();
-  Loop(MAX_BALLS, ({ i }) => {
+  Loop(frugal ? 4 : MAX_BALLS, ({ i }) => {
     const b = ballSpots.element(i);
     const d = b.xyz.sub(p).toVar();
     const l2 = dot(d, d).toVar();
@@ -85,6 +86,19 @@ const floorSeen = (ground, r, shine) => {
 };
 let ground = null;
 
+/** La même matière en mode léger : un seul reflet, celui de la photo de la table ; ni usure, ni plateau renvoyé. */
+const plain = ({ E, albedo, rough, f0, metal, normal, lean, coat, extra, shadow }) => Fn(() => {
+  const e = E.toVar();
+  if (shadow) e.mulAssign(shade(positionWorld));
+  const v = toEye().toVar(), n = normalize(vec3(normal).add(lean)).toVar(), nv = clamp(dot(n, v), 0.02, 1).toVar(), a = vec3(albedo).toVar();
+  const shine = max(coat ? float(0.1) : float(rough), min(0.55, length(fwidth(normalWorld)).mul(metal ? 0.5 : 0.22))); // une arête plus fine que le pixel scintillerait
+  const seen = clamp(lum(e).mul(1.5).add(0.06), 0, 1), image = pmremTexture(env.texture, reflect(v.negate(), n), shine).rgb.mul(seen).mul(moonlight.mul(-0.7).add(1)).toVar();
+  const out = vec3(0).toVar();
+  if (metal) out.assign(image.div(lum(image).sub(1.6).max(0).mul(0.3).add(1)).mul(mix(a, vec3(1), pow(nv.oneMinus(), 5))).add(a.mul(e).mul(0.11)));
+  else out.assign(a.mul(e).div(Math.PI).add(image.mul(schlick(nv, float(f0))).mul(coat ? float(coat) : float(1).sub(float(rough).mul(0.6)))));
+  if (extra) out.addAssign(extra({ e, n, v, nv }));
+  return out;
+})();
 /** Matière à lumière précalculée : `albedo` diffus, reflet d'environnement par-dessus. */
 function lit({ albedo, rough = 0.5, f0 = 0.04, metal = false, range, normal = normalWorld, coat = 0, extra = null, shadow = false, rod = 0 }) {
   const m = new THREE.MeshBasicNodeMaterial();
@@ -95,6 +109,7 @@ function lit({ albedo, rough = 0.5, f0 = 0.04, metal = false, range, normal = no
     m.positionNode = positionGeometry.add(move);
     if (tilt) lean = varying(tilt);
   }
+  if (frugal) return Object.assign(m, { colorNode: plain({ E, albedo, rough, f0, metal, normal, lean, coat, extra, shadow }) });
   const build = Fn(() => {
     const e = E.toVar();
     if (shadow) e.mulAssign(shade(positionWorld));
@@ -144,7 +159,7 @@ const planar = (p, n) => {
   return select(a.y.greaterThan(a.x).and(a.y.greaterThan(a.z)), p.zx, select(a.x.greaterThan(a.z), p.zy, p.xy));
 };
 /** Le grain, suivi selon la pièce et non selon l'image : quand l'axe bascule d'un pixel à l'autre, la lecture ne saute pas. */
-const grainOf = () => texture(surface(), planar(positionGeometry, normalLocal).mul(9)).grad(planar(dFdx(positionGeometry), normalLocal).mul(9), planar(dFdy(positionGeometry), normalLocal).mul(9));
+const grainOf = () => frugal ? vec4(0.5, 0.5, 0.12, 0.5) : texture(surface(), planar(positionGeometry, normalLocal).mul(9)).grad(planar(dFdx(positionGeometry), normalLocal).mul(9), planar(dFdy(positionGeometry), normalLocal).mul(9));
 /** Micro-relief d'un métal : la normale tremble un peu, et des rayures l'éraillent. */
 const brushed = (amount) => {
   const t = grainOf();
@@ -312,6 +327,10 @@ export function playfieldMaterial(art, lights, { mirror = null, tracks = null } 
       c.assign(mix(c, c.mul(0.82).add(vec3(0.16, 0.115, 0.07)), worn.mul(0.42)).mul(worn.mul(fine.b).mul(0.35).oneMinus()));
     }
     const out = c.mul(e).mul(shade(positionWorld)).div(Math.PI).toVar();
+    if (frugal) { // le vernis renvoie la photo de la table, et non les pièces une à une
+      const v = toEye().toVar(), up = vec3(0, 1, 0);
+      out.addAssign(pmremTexture(env.texture, reflect(v.negate(), up), float(0.12)).rgb.min(5).mul(schlick(clamp(v.y, 0, 1), float(0.045))).mul(0.6));
+    }
     if (mirror) {
       const nv = clamp(dot(vec3(0, 1, 0), toEye()), 0, 1);
       out.addAssign(mirror.rgb.min(5).mul(schlick(nv, float(0.045))).mul(worn.mul(0.5).oneMinus()).mul(1.15));
@@ -362,6 +381,18 @@ export function insertMaterial(lights) {
   return m;
 }
 
+/** Bille du mode léger : la salle au-dessus, le vrai plateau en dessous, sans rien filmer. */
+export function plainBallMaterial(tint) {
+  const m = new THREE.MeshBasicNodeMaterial(), floor = ground;
+  m.colorNode = Fn(() => {
+    const v = toEye().toVar(), n = normalize(normalWorld).toVar(), r = reflect(v.negate(), n).toVar(), nv = clamp(dot(n, v), 0, 1);
+    const image = pmremTexture(env.texture, r, float(0.06)).rgb.mul(moonlight.mul(-0.7).add(1)).toVar();
+    if (floor) { const f = floorSeen(floor, r, float(0.06)); image.assign(mix(image, f.color.mul(1.6), f.share)); }
+    const contact = smoothstep(-1, -0.72, normalWorld.y), rim = vec3(0.5, 0.68, 1.1).mul(pow(nv.oneMinus(), 1.6).mul(1.1).add(0.08)).mul(moonlight);
+    return image.min(40).add(rim).mul(mix(vec3(0.83, 0.84, 0.86), vec3(1), pow(nv.oneMinus(), 5)).mul(tint)).mul(contact.mul(0.75).add(0.25));
+  })();
+  return m;
+}
 /** Bille : miroir d'acier. Le reflet est filmé depuis son centre, puis corrigé pour ce qui est tout près d'elle. */
 export function ballMaterial(map, center, tint) {
   const m = new THREE.MeshBasicNodeMaterial();

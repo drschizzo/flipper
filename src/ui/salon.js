@@ -6,6 +6,7 @@ import { planOf, tourOf } from './plans.js';
 import { Puits } from './puits.js';
 import { Regles } from './regles.js';
 import { releve, shots } from './releve.js';
+import { choose as setFrugal, frugal } from '../view/regime.js';
 import { CIRCLES, circle } from '../career.js';
 import { LONG, SHORT, deal, ready, thread as tie } from '../tables/list.js';
 
@@ -114,7 +115,18 @@ export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES }) {
     go.href = `?descente&route=${chain.join()}`;
     go.setAttribute('aria-disabled', !fit);
   }
-  left.append(tray, el('footer', matchMedia('(hover: none)').matches ? 'Glissez pour changer d’étage · touchez la table pour son plan' : '↑ ↓ : changer d’étage · Entrée : jouer · R : règles · survolez la table pour son plan'));
+  // Mode léger : le choix vaut pour toutes les parties, jusqu'à ce qu'on en change.
+  const foot = el('footer'), ease = el('button', '', 'leger', { type: 'button' }), why = el('small');
+  let eased = frugal;
+  const tell = (kept = true) => {
+    ease.textContent = `Mode léger : ${eased ? 'oui' : 'non'}`;
+    ease.setAttribute('aria-pressed', eased);
+    why.textContent = !kept ? 'Ce navigateur ne retient pas les réglages.' : eased ? 'Moins de reflets, image plus fluide.' : 'Pour un téléphone, ou si l’image saccade.';
+  };
+  ease.addEventListener('click', () => { const kept = setFrugal(!eased); if (kept) eased = !eased; tell(kept); });
+  tell();
+  foot.append(ease, why, el('span', matchMedia('(hover: none)').matches ? 'Glissez pour changer d’étage · touchez la table pour son plan' : '↑ ↓ : changer d’étage · Entrée : jouer · R : règles · survolez la table pour son plan'));
+  left.append(tray, foot);
 
   const well = new Puits(scene, rows.map((r) => ({ id: r.table.id, light: r.open ? 1 : r.met ? 0.62 : 0.34 })), async (id) => { const [plan, labels] = await Promise.all([planOf(id), tourOf(id)]); return { lines: releve(plan), shots: shots(plan, labels) }; });
   function choose(i, first = false) {

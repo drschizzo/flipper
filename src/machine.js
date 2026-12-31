@@ -11,12 +11,19 @@ import { Stage } from './view/stage.js';
 import { inflate, unpackFloor } from './view/lumiere.js';
 import { buildRoom } from './view/room.js';
 import { V } from './view/geo.js';
+import { frugal } from './view/regime.js';
 
 const themes = import.meta.glob('./tables/*/index.js');
 const GOLD = new THREE.Vector3(1, 0.55, 0.04);
 const CLOSE = 0.74; // champ de la vue de jeu, par rapport à la table entière
 const copy = (list) => list.map((v) => v.clone?.() ?? v);
 const canvasMap = (c, aniso = 16) => {
+  if (frugal) { // moitié moins large et moins haute : quatre fois moins de mémoire
+    const half = document.createElement('canvas');
+    half.width = c.width >> 1; half.height = c.height >> 1;
+    half.getContext('2d').drawImage(c, 0, 0, half.width, half.height);
+    [c, aniso] = [half, 4];
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = aniso;
@@ -122,10 +129,10 @@ class Machine {
     }
     const outline = new THREE.Shape([[0.001, -0.05], [W, -0.05], [W, H], [0.001, H]].map(([x, y]) => new THREE.Vector2(x - AXIS, y)));
     for (const { x, y, r } of openings(table)) outline.holes.push(new THREE.Path().absarc(x - AXIS, y, r, 0, Math.PI * 2, true));
-    const mirror = varnishMirror();
-    board.add(mirror.target);
-    const glossy = (this.glossy = playfieldMaterial(maps.art, lights, { mirror, tracks: trackMap(table, { SLINGS: [1, -1].map((s) => [AXIS + s * 0.145, 0.27]) }) }));
-    this.matte = playfieldMaterial(maps.art, lights);
+    const mirror = frugal ? null : varnishMirror();
+    if (mirror) board.add(mirror.target);
+    const glossy = (this.glossy = playfieldMaterial(maps.art, lights, frugal ? {} : { mirror, tracks: trackMap(table, { SLINGS: [1, -1].map((s) => [AXIS + s * 0.145, 0.27]) }) }));
+    this.matte = frugal ? glossy : playfieldMaterial(maps.art, lights);
     const playfield = this.playfield = new THREE.Mesh(new THREE.ShapeGeometry(outline, 48).rotateX(-Math.PI / 2), glossy);
     board.add(playfield);
 
@@ -222,6 +229,7 @@ class Machine {
   }
   /** La sonde filme la table éclairée : les métaux se reflètent les uns les autres, et non une salle vide. */
   film(night = false) {
+    if (night && frugal) return; // une seule photo par table, assombrie la nuit
     // De nuit, sa propre image : sinon l'acier brillerait encore des lampes éteintes.
     if (night) this.moon ??= this.probe.fromScene(this.room, 0, 0.05, 20, { size: 256 });
     this.game.night = night;

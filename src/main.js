@@ -17,6 +17,8 @@ import { honours } from './view/bonus.js';
 import { Fil, Verdict, Seuil } from './ui/fil.js';
 import { Regles } from './ui/regles.js';
 import { V } from './view/geo.js';
+import { frugal } from './view/regime.js';
+import { plainImage } from './view/image.js';
 import { Career } from './career.js';
 import { OPENABLE, TABLES, readRoute, route } from './tables/list.js';
 
@@ -77,11 +79,11 @@ let view = Number(params.get('vue') ?? 0);
 const exposure = uniform(1.75);
 const frameNo = uniform(0);
 const post = new THREE.RenderPipeline(renderer);
-const scenePass = pass(machines[0].scene, machines[0].camera, { samples: 4, type: THREE.HalfFloatType });
+const scenePass = pass(machines[0].scene, machines[0].camera, { samples: frugal ? 0 : 4, type: THREE.HalfFloatType });
 const color = scenePass.getTextureNode('output');
-const glow = bloom(color, 0.16, 0.55, 1.6);
+const glow = frugal ? null : bloom(color, 0.16, 0.55, 1.6);
 post.outputColorTransform = false;
-post.outputNode = Fn(() => {
+post.outputNode = frugal ? plainImage(color, exposure) : Fn(() => {
   const q = screenUV.sub(0.5), far = length(q);
   // Objectif : les couleurs se séparent à peine dans les coins, la lumière forte déborde un peu, et le verre voile les noirs.
   const split = q.mul(far.mul(far)).mul(0.0032);
@@ -98,14 +100,24 @@ post.outputNode = Fn(() => {
 })();
 void vec3;
 
-const PIXELS = { haute: 3.4e6, moyenne: 2.1e6, basse: 1.2e6 }[params.get('qualite') ?? 'haute'] ?? 3.4e6;
+let PIXELS = frugal ? 0.75e6 : { haute: 3.4e6, moyenne: 2.1e6, basse: 1.2e6 }[params.get('qualite') ?? 'haute'] ?? 3.4e6;
 function resize() {
   const [w, h] = [innerWidth, innerHeight];
+  if (frugal) return renderer.setPixelRatio(Math.min(devicePixelRatio, Math.sqrt(PIXELS / (w * h)))), renderer.setSize(w, h, false);
   // Même budget de pixels partout : un écran ordinaire calcule plus fin qu'il n'affiche, et ses bords s'adoucissent.
   renderer.setPixelRatio(Math.min(Math.max(2, devicePixelRatio), Math.sqrt(PIXELS / (w * h))));
   renderer.setSize(w, h, false);
 }
 addEventListener('resize', resize);
+let late = 0;
+/** Mode léger : deux secondes de suite sous 55 images/s à cause de la carte graphique, et l'image s'allège d'un quart. */
+function relieve(median, cpu) {
+  late = median > 18.2 && cpu < 13 ? late + 1 : 0;
+  if (late < 2 || PIXELS <= 0.3e6) return;
+  late = 0;
+  PIXELS = Math.max(0.3e6, PIXELS * 0.75);
+  resize();
+}
 resize();
 
 // ── Commandes : chaque appui est daté, et appliqué au pas de calcul de son instant exact
@@ -252,6 +264,7 @@ function frame(now) {
     const s = meter.times.sort((a, b) => a - b);
     const q = (p) => s[Math.min(s.length - 1, Math.floor(p * s.length))]?.toFixed(1);
     globalThis.__mesures = { ips: +((1000 * meter.n) / (now - meter.since)).toFixed(1), median: q(0.5), pire1: q(0.99), max: q(1), physique: +(meter.phys / meter.n).toFixed(2), processeur: +(meter.cpu / meter.n).toFixed(2), taille: `${$('view').width}×${$('view').height}` };
+    if (frugal && !still) relieve(Number(q(0.5)), meter.cpu / meter.n);
     if (!$('stats').hidden) { const m = globalThis.__mesures; $('stats').textContent = `${m.ips} images/s\nimage la plus lente ${m.max} ms\nphysique ${m.physique} ms\nprocesseur ${m.processeur} ms\n${m.taille}`; }
     Object.assign(meter, { times: [], phys: 0, cpu: 0, n: 0, since: now });
   }
