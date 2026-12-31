@@ -184,19 +184,20 @@ function halo(color, k) {
 
 export function playthings(stage, id) {
   const { toys } = stage.world.table;
-  if (!toys || !PREY[id]) return () => {};
-  const look = LOOK[id], flat = (r) => new THREE.PlaneGeometry(2 * r, 2 * r).rotateX(-Math.PI / 2);
+  const { figures } = stage.theme, prowl = PREY[id] ?? figures?.prey, walk = COLOSSUS[id] ?? figures?.colossus;
+  if (!toys || !prowl) return () => {};
+  const look = LOOK[id] ?? figures.look, flat = (r) => new THREE.PlaneGeometry(2 * r, 2 * r).rotateX(-Math.PI / 2);
   // Proies : un halo au sol pour ne jamais les perdre de vue.
   const glow = uniform(0), prey = toys.prey.map((s, i) => {
     const g = stage.group(V(s.x, s.y)), body = stage.group(new THREE.Vector3(), g), spot = stage.add(flat(0.028).translate(0, 0.0007, 0), halo([1.3, 0.95, 0.3], glow), g);
     spot.renderOrder = 2;
-    const run = PREY[id](stage, body, i);
+    const run = prowl(stage, body, i);
     weld(body);
     body.scale.setScalar(1.18);
     return { s, g, body, spot, run, yaw: 0 };
   });
   // Colosse : sur son socle tournant, il sort d'une trappe.
-  const giant = toys.colossus, plinth = stage.group(V(giant.x, giant.y)), figure = stage.group(new THREE.Vector3(0, 0.004, 0), plinth), act = COLOSSUS[id](stage, figure), menace = uniform(0);
+  const giant = toys.colossus, plinth = stage.group(V(giant.x, giant.y)), figure = stage.group(new THREE.Vector3(0, 0.004, 0), plinth), act = walk(stage, figure), menace = uniform(0);
   stage.add(turned([[0.0195, 0], [0.0195, 0.003], [0.0175, 0.0045], [0, 0.0045]], null, 40), stage.brass, plinth);
   stage.add(flat(0.04).translate(0, 0.0008, 0), halo([1.5, 0.45, 0.12], menace), plinth).renderOrder = 2;
   weld(figure);
@@ -236,7 +237,7 @@ export function playthings(stage, id) {
     fingers.push({ ship, run: PREY.titan(stage, ship) });
     stage.add(new THREE.CylinderGeometry(0.008, 0.03, 0.1, 40, 1, true).translate(0, 0.055, 0), beamMaterial(pull, [0.3, 1.6, 0.6]), grab).renderOrder = 7;
   } else {
-    const flesh = stage.mat([0.62, 0.17, 0.12], { rough: 0.22 }), cup = stage.mat('#f0c8a0', { rough: 0.35 });
+    const flesh = stage.mat(look.claw?.[0] ?? [0.62, 0.17, 0.12], { rough: 0.22 }), cup = stage.mat(look.claw?.[1] ?? '#f0c8a0', { rough: 0.35 });
     for (let k = 0; k < 5; k++) {
       const arm = stage.group(new THREE.Vector3(), grab), hinge = stage.group(new THREE.Vector3(0.026, 0, 0), arm);
       arm.rotation.y = (k * 2 * Math.PI) / 5;

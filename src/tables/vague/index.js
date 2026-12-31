@@ -1,0 +1,12 @@
+import { AXIS } from '../../kit/cabinet.js';
+export * from './look.js';
+export { art, plastics, FONT as font } from './art.js';
+export { live, face } from './live.js';
+export { Game } from './rules.js';
+export { SCENES, attract, cards, songs } from './show.js';
+export { figures } from './figures.js';
+export const VIEWS = [{ eye: [AXIS + 0.03, 0.4, 0.46], look: [AXIS - 0.02, 0.98, 0.05], fov: 45 }, { eye: [AXIS + 0.09, 0.5, 0.17], look: [AXIS - 0.03, 0.87, 0.08], fov: 46 }];
+export const TOP = [[0.03, 1.4, 0.24], [0.56, 1.4, 0.24]];
+export const motif = 'greque';
+export const paper = { paper: '#f3e9cf', ink: '#12305a', accent: '#b52a1c' };
+export const plates = { gold: '#ecd9a8', won: ['#1f4f86', '#0a1c38'], empty: ['#2c4a68', '#0e1c2c'] };

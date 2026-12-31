@@ -1,6 +1,6 @@
 # Le Salon des flippers
 
-Cinq flippers originaux dans le navigateur (WebGPU) : physique de bille dédiée, lumière précalculée, musique et images
+Quinze flippers originaux dans le navigateur (WebGPU) : physique de bille dédiée, lumière précalculée, musique et images
 faites ici, sauf la musique d'ambiance (voir « Musique »). **Jouer : https://drschizzo.github.io/flipper/** (navigateur avec WebGPU conseillé)
 
 ```bash
@@ -17,6 +17,16 @@ npm run bake -- titan 20     # à relancer pour une table dont la géométrie ou
 | **Le Grand Automate** (1889) | étage à deux batteurs et trois cloches, balancier devant le cœur, horloge que les tirs font avancer |
 | **Cap sur Titan** (1957) | trou noir où la bille tourne avant de tomber, fusée qui la rend à la verticale, champ d'astéroïdes |
 | **Le Temple du Volcan** (1936) | pont-levis à abattre, rail en spirale qui garde trois billes jusqu'à l'éruption, serpent qui crache la bille au signal du joueur |
+| **La Nuit étoilée** (1889) | trois tourbillons de ciel que les batteurs retournent, onze étoiles à allumer, cyprès qui barre la rue, lune qui garde les billes |
+| **La Grande Vague** (1831) | lame qui prend la bille et la jette du haut de sa crête, trois barques à charger, houle qui incline le plateau, mont Fuji |
+| **Le Jardin des délices** (vers 1500) | triptyque dont les volets ferment l'Éden ou l'enfer, fraise géante à pousser, prince-oiseau, harpe |
+| **Le Fantôme de l'Opéra** (1881) | orgue à cinq tuyaux, lustre qui descend puis tombe, rideau de scène, barque sur le lac |
+| **Le Terrier du lapin** (1865) | tasses tournantes, cartes-gardes, chat qui s'efface jusqu'au sourire, croquet, montre |
+| **La Créature** (1818) | bobines à charger, table d'opération hissée dans l'orage, levier à couteaux, aimant à arc |
+| **Quai numéro 13** (1947) | coffre à combinaison, porte à tambour, métro aérien, projecteur ; tout en noir et blanc, et un rouge |
+| **Pluie de néons** (2099) | ascenseur à trois étages, aiguillage, mur de données à percer, drone à piloter à deux batteurs |
+| **Une pièce de plus** (1982) | mur de neuf briques, escadre qui descend, labyrinthe à aiguilles, serpent à diriger, borne à écran animé |
+| **Carnaval de Venise** (1757) | gondole dont on choisit le canal, Rialto en rampe, masques qui se retournent, acqua alta |
 
 Chaque table a aussi son mécanisme, qui change ce que l'on fait de la bille : **écluse** qui se remplit sous elle (Léviathan), **train
 fantôme** qui l'emporte au batteur du haut (Foire), **aiguille** qui la fait tourner et d'où on la lâche (Automate), **amarrage** d'une bille
@@ -27,6 +37,9 @@ six missions. Un même tir paie le jackpot et avance la mission. Les règles com
 
 Chaque table : six missions, un final, des multibilles, enchaînements ×2 à ×7, renvois, prime, bille en plus, tir d'adresse, tilt.
 
+Une **Descente** part toujours du Comptoir. Au hasard, elle tire cinq tables, de la plus simple à la plus retorse, dont trois jamais atteintes
+s'il en reste ; composée au salon, elle en enchaîne de deux à huit, dans l'ordre choisi (`?descente&route=opera,foire,noir`).
+
 ## Organisation
 
 | Fichier | Rôle |
@@ -34,20 +47,22 @@ Chaque table : six missions, un final, des multibilles, enchaînements ×2 à ×
 | `src/tables/<id>/plan.js` | Plan : seule source pour la physique, l'image et la lumière |
 | `src/tables/<id>/look.js`, `art.js`, `live.js` | Pièces fixes, voyants et lampes ; illustration ; pièces mobiles |
 | `src/tables/<id>/rules.js`, `show.js` | Règles et voyants ; afficheur, cartes et partition |
-| `src/tables/list.js` | Les tables du menu |
-| `src/career.js` | La carrière (la Descente) : tables ouvertes en y tombant, leçons acquises, gardiens vaincus, mission à revanche ; dans `localStorage`. `?table=<id>&libre` ouvre une table fermée |
+| `src/tables/list.js` | Les tables, leur rang, et l'itinéraire d'une Descente (`route`) |
+| `src/career.js` | La carrière (la Descente) : tables ouvertes en y tombant, leçons acquises, gardiens vaincus, mission à revanche ; dans `localStorage`. `?table=<id>&libre` ouvre une table fermée, `&essai` la prête pour une bille |
 | `src/kit/lessons.js`, `src/kit/watch.js` | L'entraînement (`?descente&stage=<id>`) : cinq leçons par table ; relevé des tirs essayés, trop courts, et des billes perdues, pour le bilan de défaite |
 | `src/kit/` | Commun : meuble, plan, règles de base, voyants |
-| `src/kit/descent.js`, `src/view/dive.js` | La Descente (`?descente`, ou `?descente&tour=2` pour essayer directement la nuit) : du Comptoir à la Foire, au Grand Automate, au Léviathan, au Temple du Volcan, à Titan… qui contient le Comptoir, un tour plus raide et, une fois sur deux, de nuit ; règles, puis caméra et raccord |
+| `src/kit/descent.js`, `src/view/dive.js` | La Descente (`?descente`, ou `?descente&tour=2` pour essayer directement la nuit) : du Comptoir de table en table, jusqu'à la dernière… qui contient le Comptoir, un tour plus raide et, une fois sur deux, de nuit ; règles, puis caméra et raccord |
 | `src/kit/descent.js` (`fund`, `arrive`, `settle`), `src/kit/act.js` (`earn`, `stay`, `overtime`) | Trois billes pour toute la Descente ; chaque table en rend deux, à deux scores faits sur elle (`balls` dans ses règles). Gardien battu, on tombe ou l'on reste pour la bille suivante. Réglage : `node tools/descente.mjs 16 0.6 carriere` |
 | `src/view/warm.js` | Programmes graphiques préparés en parallèle au chargement : sans lui, une première visite fige la page plus d'une minute |
 | `src/kit/hatch.js` | La fenêtre d'une table sur la suivante, et le choix d'un bonus |
 | `src/kit/act.js` | Une table de la descente est un acte : deux missions tirées parmi cinq (des tirs à réussir dans l'ordre, un certain nombre de fois), puis son gardien ; surprises en cours de partie, jauge du « tir offert ». Les missions sont décrites en tête de chaque `src/tables/*/rules.js` |
 | `src/kit/toys.js`, `src/view/toys.js` | Les mécanismes qui surgissent sur le plateau : proies, canon, miroirs, griffe, tempête, apesanteur, colosse. En partie libre, en gagner trois lance la Grande Folie |
-| `src/kit/engines.js`, `src/view/engines.js` | Le mécanisme propre à chaque table : physique et règles, puis image |
+| `src/kit/engines.js`, `src/view/engines.js` | Le mécanisme propre aux cinq premières tables ; les suivantes portent le leur dans leur dossier |
+| `src/kit/mecas.js` | Mécanismes à partager : rotor, nacelle, porte, tourbillon |
+| `test/contrat.test.js` | Ce qu'une table doit tenir pour être un étage de n'importe quelle Descente |
 | `src/kit/coach.js`, `src/kit/aims.js`, `src/view/aim.js` | Aide au tir de l'entraînement : zone éclairée sur le batteur, trois tops, verdict en millisecondes. `aims.js` est écrit par `tools/visee.mjs` : à relancer si une rampe, un trou ou un batteur bouge |
 | `src/ui/fil.js`, `src/ui/corde.js` | L'interface de jeu : un fil à plomb simulé qui vibre avec la table et porte les étapes |
-| `src/ui/salon.js`, `src/ui/puits.js`, `src/ui/releve.js` | Le salon : les six tables l'une sous l'autre, et le relevé en 3D qui se décolle de la photo ; `src/ui/pose.js` est la caméra commune |
+| `src/ui/salon.js`, `src/ui/puits.js`, `src/ui/releve.js` | Le salon : les tables l'une sous l'autre, et le relevé en 3D qui se décolle de la photo ; `src/ui/pose.js` est la caméra commune |
 | `src/ui/epure.js` | Le plan d'une table au trait, tiré de sa géométrie physique ; sert aux règles, au salon et au bilan |
 | `src/ui/regles.js`, `src/ui/notice.js` | Les règles : les nombres viennent des règles jouées, les explications de `notice.js` |
 | `src/sfx.js`, `src/audio.js`, `src/music.js`, `src/kit/airs.js` | Bruits mécaniques calculés au chargement ; mélange ; lecture des boucles |
@@ -72,7 +87,7 @@ Toucher : `Flipper` dans `src/physics/shapes.js`, pente dans `src/kit/plan.js`. 
 
 ## Musique
 
-Les airs sont des œuvres du domaine public (Satie, Joplin, Offenbach, Tchaïkovski, Holst, Grieg…, liste dans `tools/musique.mjs`),
+Les airs sont des œuvres du domaine public (Satie, Joplin, Offenbach, Tchaïkovski, Holst, Grieg, Bach, Vivaldi, Debussy, Gershwin…, liste dans `tools/musique.mjs`),
 réorchestrées et rendues ici. Les **transcriptions MIDI** de départ viennent de la bibliothèque Lakh ; leurs auteurs et leurs licences ne
 sont pas connus. À vérifier, ou à remplacer, avant une diffusion large. Instruments : banque MuseScore_General (MIT) de S. Christian
 Collins, d'après FluidR3 de Frank Wen, adaptée par Michael Cowgill. Les fanfares (`tools/fanfares.mjs`) et tous les bruits sont composés ici.

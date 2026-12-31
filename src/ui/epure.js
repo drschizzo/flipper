@@ -18,6 +18,7 @@ const middle = (s) => [s.ax + s.ux / 2, s.ay + s.uy / 2];
 
 /** Où se trouve le tir `key`, et ce qu'il parcourt : { at: [x, y], path } ; null s'il n'a pas de lieu. */
 export function place(plan, key) {
+  if (plan.places?.[key]) return { at: plan.places[key] };
   const ramp = plan.ramps[{ kraken: '', eclipse: '' }[key] ?? key];
   if (ramp) return { at: ramp.point(0), path: rail(ramp, 0, 0, ramp.n > 200 ? 0.98 : 1) };
   if (key === 'orbite-g') return { at: [0.034, 0.66], path: [[0.034, 0.62], [0.034, 0.93], [0.08, 1.06]] };
@@ -37,6 +38,7 @@ export function place(plan, key) {
   const wall = plan.shapes.find((q) => q.name === key && q.ux !== undefined);
   if (wall) return { at: middle(wall), marks: [wall] };
   if (sensor) return { at: [sensor.x, sensor.y], path: [[sensor.x, sensor.y - 0.06], [sensor.x, sensor.y + 0.08]] };
+  if (plan.engine?.kind === key && plan.engine.at) return { at: plan.engine.at, r: plan.engine.r ?? 0.034 };
   if (plan.engine?.kind === key) { const e = plan.engine, at = { train: [0.27, 0.585], aiguille: [0.28, 0.415], ecluse: [0.034, 0.895], totem: [e.shape?.ax, e.shape?.ay], amarrage: [0.24, 0.55] }[key]; return { at, r: key === 'aiguille' ? 0.062 : 0.034 }; }
   return null;
 }

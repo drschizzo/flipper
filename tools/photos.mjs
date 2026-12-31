@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { POSE } from '../src/ui/pose.js';
-import { DESCENT } from '../src/tables/list.js';
+import { COUNTER, TABLES } from '../src/tables/list.js';
 
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', BASE = process.env.SALON ?? 'http://localhost:5310/';
 const OUT = process.env.OUT ?? new URL('../public/vignettes/', import.meta.url).pathname, list = process.argv.slice(2);
@@ -20,7 +20,7 @@ try {
   ws = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise((r) => (ws.onopen = r));
   ws.onmessage = (e) => { const m = JSON.parse(e.data); wait.get(m.id)?.(m.result); };
-  for (const { id } of DESCENT.filter((t) => !list.length || list.includes(t.id))) {
+  for (const { id } of [COUNTER, ...TABLES].filter((t) => !list.length || list.includes(t.id))) {
     await cmd('Page.navigate', { url: `${BASE}?${id === 'comptoir' ? 'descente' : `table=${id}&libre`}` });
     for (let i = 0; i < 180; i++) { await nap(0.5); if (await run(`return !!globalThis.jeu && document.querySelector('#wait').className === 'done'`).catch(() => false)) break; }
     const url = await run(`

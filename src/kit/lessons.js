@@ -38,4 +38,4 @@ export const LESSONS = {
   ],
 };
 /** La leçon qui travaille le tir `shot` ; à défaut, la mission. */
-export const lessonFor = (id, shot, learnt = []) => { const at = (LESSONS[id] ?? []).findIndex((l, i) => !learnt[i] && l.steps?.some((s) => s.shots.includes(shot))); return at < 0 ? 3 : at; };
+export const lessonFor = (list, shot, learnt = []) => { const at = list.findIndex((l, i) => !learnt[i] && l.steps?.some((s) => s.shots.includes(shot))); return at < 0 ? 3 : at; };

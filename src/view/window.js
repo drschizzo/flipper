@@ -82,7 +82,7 @@ export function hatchway(stage, { x, y, r, z = 0 }, { hub, mats, parent, rim = s
 export function markers(stage, spots) {
   const { bumpers } = stage.world.table, mid = (k) => bumpers.reduce((a, b) => a + b[k], 0) / (bumpers.length || 1);
   const { engine } = stage.world.table;
-  const all = [...spots, ...(engine ? [ENGINE_SPOT[engine.kind]] : []), ...(bumpers.length ? [['bouee', mid('ax'), mid('ay'), 0, 0.03]] : [])];
+  const all = [...spots, ...(engine ? [ENGINE_SPOT[engine.kind] ?? [engine.kind, ...engine.at]] : []), ...(bumpers.length ? [['bouee', mid('ax'), mid('ay'), 0, 0.03]] : [])];
   const disc = new THREE.CircleGeometry(0.036, 40).rotateX(-Math.PI / 2);
   const list = all.map(([key, x, y, , lift = 0]) => {
     // Le sol sous le repère : le plateau, l'étage du dessous (-0.07) ou celui du haut (0.088).

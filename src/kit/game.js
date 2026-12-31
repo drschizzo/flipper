@@ -466,7 +466,7 @@ export class Game {
     const { purse } = this;
     if (this.extra > 0) (this.extra--, this.ball--);
     else if (purse && !purse.free) purse.n--;
-    if (purse ? purse.n > 0 : this.ball < BALLS) return this.next();
+    if (purse ? purse.n > 0 : this.ball < (this.short ? 1 : BALLS)) return this.next();
     this.over = true;
     this.endAt = 0;
     const record = this.score > this.best;

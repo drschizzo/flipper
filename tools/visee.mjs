@@ -1,20 +1,22 @@
 // Où doit être la bille sur le batteur à l'instant de l'appui, pour chaque tir : c'est ce que montre l'aide de l'entraînement.
 // Bille calée puis relâchée, et bille du couloir de retour à trois vitesses ; l'appui est essayé toutes les 2 ms. À relancer
-// quand un plan ou la physique change.   node tools/visee.mjs   → src/kit/aims.js
-import { writeFileSync } from 'node:fs';
+// quand un plan ou la physique change.   node tools/visee.mjs [table…]   → src/kit/aims.js
+import { existsSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { DT, World } from '../src/physics/world.js';
 import { AXIS, X } from '../src/kit/cabinet.js';
 import { touched } from '../src/kit/act.js';
+import { TABLES as LIST } from '../src/tables/list.js';
 
-const TABLES = ['foire', 'automate', 'leviathan', 'volcan', 'titan'], STEP = 2, FEEDS = [0, 0.35, 0.55, 0.85];
+const ids = LIST.map((t) => t.id).filter((id) => existsSync(new URL(`../src/tables/${id}/plan.js`, import.meta.url)));
+const want = process.argv.slice(2), TABLES = want.length ? want : ids, STEP = 2, FEEDS = [0, 0.35, 0.55, 0.85];
 if (isMainThread) {
   const jobs = [];
   for (const id of TABLES) for (const side of [0, 1]) for (const feed of FEEDS) for (const part of [0, 1]) jobs.push({ id, side, feed, part });
   const all = [], turn = async () => { for (let j; (j = jobs.shift()); ) all.push({ ...j, list: await new Promise((ok, no) => new Worker(new URL(import.meta.url), { workerData: j }).on('message', ok).on('error', no)) }); };
   await Promise.all(Array.from({ length: Math.max(1, os.cpus().length - 2) }, turn));
-  const aims = {};
+  const { AIMS: aims } = await import('../src/kit/aims.js'); // les tables non demandées gardent les leurs
   for (const id of TABLES) {
     const table = (aims[id] = {});
     for (const side of [0, 1]) for (const feed of FEEDS) {

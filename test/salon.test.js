@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync } from 'node:fs';
-import { DESCENT } from '../src/tables/list.js';
+import { TABLES } from '../src/tables/list.js';
 import { lens } from '../src/ui/pose.js';
 import { releve, shots } from '../src/ui/releve.js';
 
@@ -13,7 +13,7 @@ test('la table entière tient dans la photo, le lointain plus petit que le proch
   assert.ok(see(0.3, 0.6, 0.3)[1] < see(0.3, 0.6, 0)[1], 'monter, c’est monter à l’image');
 });
 test('chaque table a sa photo, un relevé fini, et des tirs à montrer', async () => {
-  for (const { id } of DESCENT) {
+  for (const { id } of TABLES) {
     assert.ok(existsSync(new URL(`../public/vignettes/${id}.webp`, import.meta.url)), id);
     const [{ build }, { RULES, TOUR }] = await Promise.all([import(`../src/tables/${id}/plan.js`), import(`../src/tables/${id}/rules.js`)]), plan = build();
     for (const [pen, list] of Object.entries(releve(plan))) for (const p of list.flat()) assert.ok(p.length === 3 && p.every(Number.isFinite), `${id} : ${pen}`);

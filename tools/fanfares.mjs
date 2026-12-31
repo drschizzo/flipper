@@ -1,16 +1,18 @@
 // Fanfares du jeu : quelques secondes composées ici, note à note, et jouées par l'orchestre de chaque table → public/musique/fanfare-<table>.opus
 // Toutes tiennent dans un seul fichier par table, à la suite ; `src/kit/fanfares.js` dit où commence chacune.
-//   node tools/fanfares.mjs <banque .sf3> <dossier spessasynth_core>
+//   node tools/fanfares.mjs <banque .sf3> <dossier spessasynth_core> [table…]
 import { execFileSync } from 'node:child_process';
 import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const RATE = 48000, [BANK, CORE] = process.argv.slice(2);
+const RATE = 48000, [BANK, CORE, ...want] = process.argv.slice(2);
 // Pupitres : chant, nappe, basse, étincelle (instruments General MIDI, à partir de 0) ; percussions au canal 9.
 const BANDS = {
   comptoir: [21, 21, 32, 14], foire: [61, 16, 58, 9], automate: [60, 48, 43, 8], leviathan: [57, 52, 58, 14], volcan: [61, 48, 58, 12], titan: [56, 48, 57, 11],
+  etoiles: [60, 48, 43, 8], vague: [77, 48, 58, 107], delices: [109, 19, 58, 75], opera: [61, 19, 58, 14], terrier: [68, 48, 70, 13],
+  foudre: [57, 19, 58, 14], noir: [59, 48, 57, 11], neon: [81, 90, 38, 98], pixel: [80, 80, 87, 80], venise: [56, 6, 43, 46],
 };
 const L = 0, P = 1, B = 2, S = 3, D = 9;
 const run = (at, notes, gap, long, v, c) => notes.map((n, i) => [at + i * gap, n, long, v, c]);
@@ -35,6 +37,7 @@ const cues = {};
 let start = 0;
 for (const [k, [span]] of Object.entries(SCORES)) (cues[k] = [Math.round(start * 1000) / 1000, span + 0.5]), (start += span + 0.7);
 for (const [table, band] of Object.entries(BANDS)) {
+  if (want.length && !want.includes(table)) continue;
   const synth = new core.SpessaSynthProcessor(RATE, { eventsEnabled: false });
   synth.soundBankManager.addSoundBank(bank, 'main');
   await synth.ready;

@@ -41,13 +41,54 @@ const AIRS = {
   'titan-mission': { work: 'Gustav Holst, Mars', id: 'f5998cfe01', per: 5, from: 0, to: 700, long: 70, kit: 'none' },
   'titan-multi': { work: 'Gustav Holst, Jupiter', id: '22e0c2068f', per: 2, from: 0, to: 430, long: 70, kit: 'none' },
   'titan-final': { work: 'Gustav Holst, Uranus', id: '6009daf2b4', per: 6, from: 0, to: 1470, long: 70, kit: 'none' },
+  'etoiles-calme': { work: 'Claude Debussy, Clair de lune', id: '8736b3513d', per: 4.5, from: 0, to: 310, long: 80, double: { 0: CELESTA } },
+  'etoiles-mission': { work: 'Gabriel Fauré, Sicilienne', id: '32b8e67b47', per: 3, from: 0, to: 221, long: 60, speed: 1.08 },
+  'etoiles-multi': { work: 'Georges Bizet, Symphonie en ut, finale', id: 'de5a56c167', per: 2, from: 0, to: 1240, long: 65 },
+  'etoiles-final': { work: 'Georges Bizet, Farandole de L’Arlésienne', id: '9e87c119f5', per: 4, from: 0, to: 63, long: 30, speed: 1.05, kit: 'galop' },
+  'vague-calme': { work: 'Claude Debussy, Première Arabesque', id: '1c1da23795', per: 4, from: 0, to: 420, long: 70, all: 107 },
+  'vague-mission': { work: 'Giacomo Puccini, Un bel dì vedremo', id: '8499fb2dbe', per: 4, from: 0, to: 497, long: 60, speed: 1.12, as: { 0: 77, 1: 107 }, kit: 'houle' },
+  'vague-multi': { work: 'Felix Mendelssohn, Symphonie écossaise, finale', id: '7fec9d25c7', per: 4, from: 0, to: 1800, long: 65, kit: 'taiko' },
+  'vague-final': { work: 'Antonio Vivaldi, L’Été, presto', id: '3e200559db', per: 3, from: 0, to: 391, long: 65, kit: 'taiko' },
+  'delices-calme': { work: 'Anonyme, Greensleeves', id: '8130621b9a', per: 3, from: 0, to: 98, long: 50, as: { 0: 74, 1: 24, 2: HARP, 3: 24, 4: 74, 5: 24 } },
+  'delices-mission': { work: 'Jean-Sébastien Bach, Polonaise', id: '7f56d7e9a9', per: 3, from: 0, to: 218, long: 50, speed: 1.15, as: { 0: 109, 1: 68, 2: 68, 3: 24, 4: 58 }, kit: 'manege' },
+  'delices-multi': { work: 'Jean-Sébastien Bach, Badinerie', id: '5638ba4b3a', per: 2, from: 0, to: 359, long: 50, as: { 0: 75, 1: 68, 2: 24, 3: 109 }, kit: 'jungle' },
+  'delices-final': { work: 'Franz Liszt, Totentanz sur le Dies iræ', id: '835064bc6a', per: 4, from: 0, to: 1777, long: 70, kit: 'none' },
+  'opera-calme': { work: 'Wolfgang Amadeus Mozart, Là ci darem la mano', id: '82f91807ee', per: 2, from: 0, to: 418, long: 60 },
+  'opera-mission': { work: 'Charles Gounod, valse de Faust', id: '23d62cd828', per: 3, from: 0, to: 900, long: 65 },
+  'opera-multi': { work: 'Jean-Sébastien Bach, Toccata et fugue en ré mineur', id: '35e0b65cd5', per: 4, from: 0, to: 620, long: 70, all: CHURCH },
+  'opera-final': { work: 'Camille Saint-Saëns, Danse macabre', id: 'bc9c43de65', per: 3, from: 60, to: 1400, long: 70 },
+  'terrier-calme': { work: 'Piotr Tchaïkovski, Danse des mirlitons', id: 'ba1478758f', per: 2, from: 0, to: 156, long: 60 },
+  'terrier-mission': { work: 'Frédéric Chopin, Valse minute', id: 'bd674de1b2', per: 3, from: 0, to: 337, long: 50, as: { 0: XYLO, 1: 6 } },
+  'terrier-multi': { work: 'Nikolaï Rimski-Korsakov, Le Vol du bourdon', id: 'd4424b27e4', per: 2, from: 0, to: 142, long: 45 },
+  'terrier-final': { work: 'Wolfgang Amadeus Mozart, ouverture des Noces de Figaro', id: 'dac24a6d92', per: 4, from: 0, to: 1170, long: 65 },
+  'foudre-calme': { work: 'Jean-Sébastien Bach, Passacaille en ut mineur', id: '25a0e23211', per: 3, from: 0, to: 870, long: 75 },
+  'foudre-mission': { work: 'Franz Schubert, Le Roi des aulnes', id: '2860a34ede', per: 4, from: 0, to: 590, long: 60, kit: 'taiko' },
+  'foudre-multi': { work: 'Franz Liszt, Méphisto-Valse', id: '476f98ec66', per: 1.5, from: 0, to: 1600, long: 65 },
+  'foudre-final': { work: 'Ludwig van Beethoven, ouverture d’Egmont', id: '4f779f0e69', per: 3, from: 100, to: 1185, long: 70, kit: 'none' },
+  'noir-calme': { work: 'Erik Satie, Première Gnossienne', id: 'e7bbe8189c', per: 4, from: 0, to: 321, long: 75, all: VIBE, kit: 'brosses' },
+  'noir-mission': { work: 'George Gershwin, Concerto en fa', id: '8d956a0e5e', per: 4, from: 0, to: 2100, long: 65 },
+  'noir-multi': { work: 'George Gershwin, Rhapsody in Blue', id: '86db04f448', per: 4, from: 0, to: 1600, long: 65 },
+  'noir-final': { work: 'George Gershwin, Un Américain à Paris', id: 'c6dafbb77d', per: 2, from: 0, to: 850, long: 65 },
+  'neon-calme': { work: 'Erik Satie, Première Gymnopédie', id: '59e85b8ba8', per: 3, from: 0, to: 531, long: 75, as: { 0: 4, 1: 89 }, double: { 0: 88 } },
+  'neon-mission': { work: 'Jean-Sébastien Bach, Prélude en ut mineur', id: '2b30f5052c', per: 4, from: 0, to: 420, long: 55, all: 81, kit: 'electro' },
+  'neon-multi': { work: 'Antonio Vivaldi, L’Hiver, allegro', id: '3062cbc7cd', per: 4, from: 0, to: 227, long: 60, all: 81, kit: 'electro' },
+  'neon-final': { work: 'Antonio Vivaldi, L’Hiver, finale', id: 'cc55bdda8c', per: 4, from: 0, to: 248, long: 60, all: 90, kit: 'electro' },
+  'pixel-calme': { work: 'Jean-Sébastien Bach, Invention à deux voix', id: 'df1af387a6', per: 4, from: 0, to: 112, long: 50, all: 80 },
+  'pixel-mission': { work: 'Jean-Sébastien Bach, Badinerie', id: '7e2c9c1d81', per: 4, from: 0, to: 332, long: 50, all: 80, kit: 'puce' },
+  'pixel-multi': { work: 'Wolfgang Amadeus Mozart, Petite musique de nuit', id: 'e23c14d9f7', per: 4, from: 0, to: 770, long: 55, speed: 1.1, all: 80, kit: 'puce' },
+  'pixel-final': { work: 'Wolfgang Amadeus Mozart, Quarantième Symphonie', id: '849c2e2cdc', per: 4, from: 0, to: 264, long: 55, speed: 1.15, all: 80, kit: 'puce' },
+  'venise-calme': { work: 'Antonio Vivaldi, Le Printemps, danse pastorale', id: '0864a12cf7', per: 6, from: 0, to: 531, long: 70 },
+  'venise-mission': { work: 'Barcarolle', id: '6880cf2ac4', per: 3, from: 0, to: 425, long: 60 },
+  'venise-multi': { work: 'Antonio Vivaldi, Le Printemps, allegro', id: '4fbe60d3a4', per: 4, from: 0, to: 328, long: 60 },
+  'venise-final': { work: 'Antonio Vivaldi, L’Automne, allegro', id: 'd295d0e8d6', per: 4, from: 0, to: 467, long: 60 },
 };
-// Fenêtre ouverte : l'air d'en dessous, en boîte à musique.
-const BELOW = { comptoir: 'foire', foire: 'automate', automate: 'leviathan', leviathan: 'volcan', volcan: 'titan', titan: 'comptoir' };
-for (const [t, low] of Object.entries(BELOW)) AIRS[`${t}-ouvert`] = { ...AIRS[`${low}-calme`], all: BOX, up: 12, kit: null, double: null, drop: [9], long: 40 };
+// Fenêtre ouverte, quelle que soit la route : l'air de la table du dessous, en boîte à musique.
+for (const [k, air] of Object.entries(AIRS)) if (k.endsWith('-calme')) AIRS[k.replace('-calme', '-boite')] = { ...air, as: {}, all: BOX, up: 12, kit: null, double: null, drop: [9], long: 40 };
 
 /** Percussions ajoutées : par mesure, [temps en noires, note, force]. */
 const KITS = {
+  electro: (p) => beats(p).flatMap((b) => [[b, 36, 104], [b + 0.5, 42, 56], ...(b % 2 ? [[b, 39, 70]] : []), [b + 0.75, 42, 34]]),
+  puce: (p) => beats(p).flatMap((b) => [[b, b % 2 ? 38 : 36, 84], [b + 0.5, 42, 46]]),
   brosses: (p) => [[0, 36, 46], ...beats(p).slice(1).map((b) => [b, 40, 34]), ...beats(p).map((b) => [b, 42, 30])],
   manege: (p) => [[0, 36, 84], [0, 49, 26], ...beats(p).slice(1).flatMap((b) => [[b, 38, 52], [b, 54, 40]])],
   galop: (p) => beats(p).flatMap((b) => [[b, b % 2 ? 38 : 36, b % 2 ? 74 : 92], [b + 0.5, 42, 48], [b + 0.5, 38, 34]]),
@@ -170,3 +211,7 @@ if (!CORE || !existsSync(LAKH)) { console.log('node tools/musique.mjs <lmd_full>
 mkdirSync(OUT, { recursive: true });
 const core = await import(pathToFileURL(path.join(CORE, 'dist/index.js'))), data = readFileSync(BANK), bank = core.SoundBankLoader.fromArrayBuffer(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
 for (const [name, air] of Object.entries(AIRS)) if (!only.length || only.some((o) => name === o || name.startsWith(`${o}-`))) try { await render(name, air, core, bank); } catch (e) { console.log(name, 'ÉCHEC', e.stack); process.exitCode = 1; }
+// L'index, relu dans le dossier : { table: [airs] }.
+const index = {};
+for (const f of readdirSync(OUT).sort()) { const [, id, air] = f.match(/^([a-z]+)-([a-z]+)\.opus$/) ?? []; if (id && id !== 'fanfare') (index[id] ??= []).push(air); }
+writeFileSync(new URL('../src/kit/airs.js', import.meta.url), `// Écrit par tools/musique.mjs. Airs enregistrés de chaque table : public/musique/<table>-<air>.opus\nexport const AIRS = ${JSON.stringify(index)};\n`);

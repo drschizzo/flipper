@@ -4,7 +4,12 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { DT, World } from '../src/physics/world.js';
 import { AXIS } from '../src/kit/cabinet.js';
 
+import { existsSync } from 'node:fs';
+import { TABLES as ALL } from '../src/tables/list.js';
+
+/** Trous que l'on vise, par table ; une table récente les nomme elle-même : `export const TROUS = [...]` dans son plan. */
 export const TABLES = { foire: ['roue', 'zora'], automate: ['coeur'], leviathan: ['cabine', 'gueule'], volcan: ['temple'], titan: ['fusee'] };
+for (const { id } of ALL) if (!TABLES[id] && existsSync(new URL(`../src/tables/${id}/plan.js`, import.meta.url))) { const { TROUS } = await import(`../src/tables/${id}/plan.js`); if (TROUS) TABLES[id] = TROUS; }
 export const SPEEDS = [0.8, 1.2, 1.6, 2, 2.4, 2.8, 3.2];
 /** Part des tirs avalés, par vitesse : visés du batteur vers le trou, à ±8 mm près. */
 export function swallow(build, opening, name, speeds = SPEEDS) {

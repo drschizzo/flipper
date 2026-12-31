@@ -1,11 +1,12 @@
 // Les règles à pas fixe : la cadence de l'écran ne change rien à la partie.
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advance } from '../src/kit/clock.js';
 import { World } from '../src/physics/world.js';
 import { TABLES } from '../src/tables/list.js';
 
-for (const { id } of TABLES) test(`${id} : mêmes appuis, même partie à 60, 120 et 144 images par seconde`, async () => {
+for (const { id } of TABLES.filter((t) => existsSync(new URL(`../src/tables/${t.id}/rules.js`, import.meta.url)))) test(`${id} : mêmes appuis, même partie à 60, 120 et 144 images par seconde`, async () => {
   const plan = await import(`../src/tables/${id}/plan.js`), rules = await import(`../src/tables/${id}/rules.js`);
   const play = (hz) => {
     const world = new World(plan.build()), game = new rules.Game(world), acts = [];

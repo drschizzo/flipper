@@ -241,7 +241,7 @@ export const WithEngine = (Base, E) => class extends Base {
       if (++q.prime >= E.need) return this.rouse();
       if (!this.nested && !this.mode) this.say(E.name, `ENCORE ${E.need - q.prime}`, 1.4);
     }
-    this[`_${E.key}`](e, keys, q, M);
+    this[`_${E.key}`]?.(e, keys, q, M); // une table peut décrire le sien elle-même
   }
   _train(e, keys, q) {
     if (e.type === 'train' && e.name === 'monte') { this.protect(); this.say('EN VOITURE !', 'IL VOUS MÈNE AU BATTEUR DU HAUT', 2.4, null); }

@@ -14,6 +14,14 @@ const HITS = {
   canon: [['gate', 0.8, 0.6], ['hole', 0.8, 0.8]], griffe: [['kick', 0.8, 0.8], ['metal', 0.6, 0.6]], portail: [['bell', 0.3, 0.5], ['boom', 0.35, 1.7]], colosse: [['kick', 1.1, 0.7], ['tentacle', 0.5, 0.8]], tentacle: [['tentacle', 0.7, 1]],
   shove: [['shake', 0.9, 1]], tilt: [['shake', 1.2, 0.7]], train: [['gate', 0.7, 0.7]], totem: [['target', 1, 0.65], ['playfield', 0.6, 0.8]], cran: [['spin', 0.7, 0.7]], sas: [['kick', 0.7, 0.75], ['boom', 0.3, 1.4]], capture: [['relay', 1, 0.6], ['hole', 0.5, 1.2]],
 };
+/** Mécanismes propres à une table : `world.emit('mec', { name, voice, x, y, strength })`. */
+export const VOICES = {
+  cloche: [['bell', 0.6, 0.5], ['metal', 0.4, 0.6]], gong: [['bell', 0.7, 0.25], ['boom', 0.6, 0.7]], cristal: [['bell', 0.4, 2.1], ['wire', 0.3, 1.6]], corde: [['wire', 0.9, 0.5], ['bell', 0.2, 0.75]],
+  porte: [['gate', 0.9, 0.6], ['wood', 0.8, 0.6]], verrou: [['relay', 1.2, 0.7], ['metal', 0.6, 0.8]], chaine: [['metal', 0.5, 1.3], ['wire', 0.6, 0.7], ['relay', 0.6, 1.4]], rouage: [['spin', 0.8, 0.6], ['relay', 0.7, 0.9]],
+  pierre: [['playfield', 1.1, 0.55], ['boom', 0.5, 0.9]], fracas: [['shake', 1, 0.8], ['boom', 1.1, 0.6], ['metal', 0.8, 0.45]], tonnerre: [['boom', 1.3, 0.45], ['shake', 0.8, 0.5]], arc: [['coil', 0.9, 2.2], ['spin', 0.9, 2.4], ['boom', 0.4, 1.8]],
+  eau: [['felt', 1.1, 0.5], ['tentacle', 0.8, 0.6]], vague: [['shake', 0.7, 0.45], ['felt', 1, 0.35], ['boom', 0.5, 0.5]], souffle: [['felt', 0.9, 0.8], ['shake', 0.35, 1.5]], bulle: [['tentacle', 0.6, 1.8], ['bell', 0.12, 2.6]],
+  bip: [['relay', 0.8, 2.2], ['bell', 0.3, 2.8]], pixel: [['spin', 0.7, 1.9], ['bell', 0.25, 1.5]], moteur: [['coil', 0.6, 0.5], ['gate', 0.5, 0.5]], lame: [['wire', 0.9, 1.3], ['metal', 0.7, 1.5]],
+};
 /** Fanfares : [morceau, force, silence de la musique (s), marteau ?] */
 const CALLS = { jackpot: ['jackpot', 0.8, 1.9, true], super: ['super', 0.95, 3.4, true], mode: ['mode', 0.7, 1.9], ready: ['ready', 0.6, 1], lock: ['lock', 0.7, 1.8], fanfare: ['fanfare', 0.85, 2.4, true], dive: ['dive', 0.8, 2.8], drain: ['drain', 0.6, 2], over: ['over', 0.75, 3.6], warning: ['warning', 0.6, 0.9], groan: ['groan', 0.75, 2] };
 
@@ -62,10 +70,10 @@ export class Sound {
     this.ready = true;
     this.band(this.id);
   }
-  setMusic(name, songs = this.songs, id = this.id) {
+  setMusic(name, songs = this.songs, id = this.id, below = null) {
     if (!this.ready) return;
     if (id !== this.music.id) this.band(id);
-    this.music.table(id, songs);
+    this.music.table(id, songs, below);
     this.music.set(name);
     this.music.tick();
   }
@@ -103,7 +111,7 @@ export class Sound {
     }
     if (e.type === 'stop') return this.play(e.up ? 'up' : 'down', e.up ? 1 : 0.5, { pan: e.flipper.side * -0.3 });
     if (e.type === 'coil') return this.play('coil', 0.55, { pan: e.flipper.side * -0.3 });
-    for (const [name, force, rate] of HITS[e.type] ?? []) this.play(name, force * (e.type === 'target' || e.type === 'drop' ? 0.55 + 0.45 * Math.min(1, (e.strength ?? 1) / 1.6) : 1), { pan, rate });
+    for (const [name, force, rate] of (e.type === 'mec' ? VOICES[e.voice] : HITS[e.type]) ?? []) this.play(name, force * (e.type === 'target' || e.type === 'drop' ? 0.55 + 0.45 * Math.min(1, (e.strength ?? 1) / 1.6) : 1), { pan, rate });
   }
   /** Une fanfare ; la musique s'efface derrière. */
   call(kind) {

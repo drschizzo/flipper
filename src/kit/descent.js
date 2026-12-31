@@ -16,8 +16,6 @@ const DOOR = 0.6, WAIT = 5; // (s) sur le seuil : avant qu'une réponse compte, 
 const COUNTER = 5e6; // points qu'on emporte du Comptoir, au plus : on n'y perd rien, on n'y amasse rien
 const STILL = { step() {} };
 const LOOP = 50e6; // points d'un tour bouclé
-/** Ce que l'afficheur annonce pendant la chute vers chaque étage. */
-const FLOORS = [{ title: 'LE COMPTOIR, ENCORE ?', scene: 'zinc' }, { title: 'MINUIT À LA FOIRE', scene: 'huit' }, { title: 'LE GRAND AUTOMATE', scene: 'rouages' }, { title: 'LE LÉVIATHAN', scene: 'plongee' }, { title: 'LE TEMPLE DU VOLCAN', scene: 'volcan' }, { title: 'CAP SUR TITAN', scene: 'fusee' }];
 /** Centre de la table du dessous, posé sous le centre de la fenêtre. */
 export const HEART = { x: AXIS, y: 0.66 };
 /** Arrivée : une bille lente, juste au-dessus des batteurs. */
@@ -88,7 +86,7 @@ export class Descent {
   id(level = this.level) { return this.entries[level]?.id; }
   /** Entraînement : la leçon `i` de la table `level`, tout de suite, sans repasser par le haut. */
   train(level, i) {
-    const g = this.games[level], id = this.id(level), lesson = LESSONS[id][i];
+    const g = this.games[level], id = this.id(level), lesson = this.lessonsOf(level, id)[i];
     for (const o of this.games) (o.purse = this.purse = null), o !== g && (o.over = true);
     Object.assign(this, { level, lap: 0, state: 'jeu', hurry: 1, bilan: null, stage: { level, i, best: g.best } });
     Object.assign(g, { boon: null, lap: 0, revenge: null });
@@ -104,7 +102,7 @@ export class Descent {
     g.say(g.lesson.name, `LEÇON ${i + 1} SUR 5`, 3, null);
   }
   /** Leçon suivante, sans attendre d'avoir réussi celle-ci. */
-  skipLesson() { if (this.stage && this.state === 'jeu') this.train(this.stage.level, (this.stage.i + 1) % LESSONS[this.id(this.stage.level)].length); }
+  skipLesson() { if (this.stage && this.state === 'jeu') this.train(this.stage.level, (this.stage.i + 1) % this.lessonsOf(this.stage.level).length); }
   /** Ce qu'on affiche une fois la partie perdue, ou la leçon finie : à chaque batteur sa réponse. */
   reckon(won = false) {
     const g = this.game, id = this.id(), { career, stage } = this, again = { label: 'REPARTIR', go: 'haut' };
@@ -115,7 +113,7 @@ export class Descent {
       this.bilan = { at: 0, tag: `Entraînement, ${this.entries[this.level].title}`, title: won ? 'Leçon acquise' : 'L’épreuve vous résiste', name: g.lesson.name, shot: won ? null : g.report?.shot ?? null, lines: [`Leçons acquises : ${done.filter(Boolean).length} sur 5`, ...(won && g.lesson.boss ? ['Table scellée : un raccourci vers le gardien vous attend en carrière.'] : [])], left: next(to < 0 ? stage.i : to), right: { ...again, label: 'REPARTIR EN CARRIÈRE' } };
       return;
     }
-    const r = g.report, i = r?.phase === 2 && done.slice(0, 4).every(Boolean) ? 4 : lessonFor(id, r?.shot, done);
+    const r = g.report, i = r?.phase === 2 && done.slice(0, 4).every(Boolean) ? 4 : lessonFor(this.lessonsOf(this.level, id), r?.shot, done);
     const { goal, lacks } = this.owed ?? {};
     career.lose(id, r && r.phase < 2 ? r.mission : -1);
     const lines = [];
@@ -127,7 +125,9 @@ export class Descent {
     if (r && r.phase < 2) lines.push('Cette mission reviendra à votre prochain passage : prenez votre revanche.');
     this.bilan = { at: 0, tag: `Étage ${this.depth + 1} · ${money(g.score)} points`, title: `${this.entries[this.level].title} vous garde`, name: r?.name ?? '', lines, shot: r?.shot ?? null, lost: g.seen?.lost, left: { label: `S’ENTRAÎNER : ${this.lessonName(id, i)}`, go: i }, right: again };
   }
-  lessonName(id, i) { const l = LESSONS[id][i], act = this.games[this.level].hatch; return l.boss ? 'L’ÉPREUVE' : l.name ?? act.missions[this.career.of(id).mission ?? l.mission].name; }
+  /** Les leçons d'une table : les siennes, ou celles du tableau commun. */
+  lessonsOf(level, id = this.id(level)) { return this.games[level].hatch.lessons ?? LESSONS[id]; }
+  lessonName(id, i) { const l = this.lessonsOf(this.level, id)[i], act = this.games[this.level].hatch; return l.boss ? 'L’ÉPREUVE' : l.name ?? act.missions[this.career.of(id).mission ?? l.mission].name; }
   /** `side` : 'g' ou 'd', le batteur pressé. */
   answer(side) {
     if (this.state === 'seuil') return this.settle(side);
@@ -198,7 +198,7 @@ export class Descent {
     return [HEART.x + (x - w.x) / w.scale, HEART.y + (y - w.y) / w.scale, (z + w.depth) / w.scale];
   }
   dive(b) {
-    const { game: from, next: to, well: w } = this, floor = FLOORS[this.under], depth = this.depth, wrap = !this.under;
+    const { game: from, next: to, well: w } = this, entry = this.entries[this.under], depth = this.depth, wrap = !this.under;
     this.state = 'plonge';
     this.t = 0;
     this.span = this.dives++ ? AGAIN : DIVE;
@@ -226,7 +226,7 @@ export class Descent {
     Object.assign(to, { queue: [], score: score + (wrap ? LOOP : 0), saveUntil: to.now + this.span + Math.max(5, 14 - 2 * depth), skill: null });
     to.base = to.score; // ses paliers comptent ce que l'on fait sur elle
     to.sounds.length = 0;
-    to.say(boon?.name ?? 'VOUS TOMBEZ…', boon?.text ?? floor.title, this.span + 2.4, floor.scene);
+    to.say(boon?.name ?? 'VOUS TOMBEZ…', boon?.text ?? `${(entry?.title ?? '').toUpperCase()}${wrap ? ', ENCORE ?' : ''}`, this.span + 2.4, entry?.scene);
     to.sound('dive');
     this.move();
   }

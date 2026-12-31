@@ -50,23 +50,24 @@ function stars(g, x, y, r, rank) {
 
 /** Attractions d'une table, pour ses fenêtres. */
 const FAIR = {
-  proies: (g) => { ring(g, 0, 0, 0.8, 0.09, GOLD); ring(g, 0, 0, 0.44, 0.09, GOLD); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; line(g, 0.1, PALE, [[0.62 * Math.cos(a), 0.62 * Math.sin(a)], [Math.cos(a), Math.sin(a)]]); } ball(g, 0, 0, 0.24); },
-  canon: (g) => { g.save(); g.rotate(-0.6); shape(g, [[-0.75, -0.3], [0.7, -0.22], [0.7, 0.22], [-0.75, 0.3]], GOLD); shape(g, [[0.58, -0.32], [0.8, -0.32], [0.8, 0.32], [0.58, 0.32]], PALE); g.restore(); ring(g, -0.12, 0.42, 0.34, 0.12, PALE); ball(g, 0.74, -0.62, 0.22); },
-  miroirs: (g) => { for (const x of [-0.45, 0.45]) { g.save(); g.scale(0.62, 1); ring(g, x / 0.62, 0, 0.58, 0.12, GOLD); g.restore(); } line(g, 0.08, PALE, [[-0.45, 0], [0.4, 0]]); shape(g, [[0.32, -0.17], [0.62, 0], [0.32, 0.17]], PALE); },
-  tempete: (g) => { for (const y of [-0.35, 0.1, 0.55]) line(g, 0.15, y > 0.3 ? GOLD : PALE, Array.from({ length: 17 }, (_, i) => [-0.85 + i * 0.106, y + 0.17 * Math.sin(i * 0.8)])); },
-  apesanteur: (g) => { ball(g, 0, -0.3, 0.4); for (const x of [-0.5, 0, 0.5]) { line(g, 0.1, GOLD, [[x, 0.85], [x, 0.4]]); shape(g, [[x - 0.17, 0.48], [x, 0.22], [x + 0.17, 0.48]], GOLD); } },
-  griffe: (g) => { for (const k of [-1, 0, 1]) line(g, 0.13, GOLD, [[0, -0.85], [k * 0.62, -0.3], [k * 0.42, 0.42]]); ball(g, 0, 0.42, 0.3); },
+  proies: (g, GOLD) => { ring(g, 0, 0, 0.8, 0.09, GOLD); ring(g, 0, 0, 0.44, 0.09, GOLD); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2; line(g, 0.1, PALE, [[0.62 * Math.cos(a), 0.62 * Math.sin(a)], [Math.cos(a), Math.sin(a)]]); } ball(g, 0, 0, 0.24); },
+  canon: (g, GOLD) => { g.save(); g.rotate(-0.6); shape(g, [[-0.75, -0.3], [0.7, -0.22], [0.7, 0.22], [-0.75, 0.3]], GOLD); shape(g, [[0.58, -0.32], [0.8, -0.32], [0.8, 0.32], [0.58, 0.32]], PALE); g.restore(); ring(g, -0.12, 0.42, 0.34, 0.12, PALE); ball(g, 0.74, -0.62, 0.22); },
+  miroirs: (g, GOLD) => { for (const x of [-0.45, 0.45]) { g.save(); g.scale(0.62, 1); ring(g, x / 0.62, 0, 0.58, 0.12, GOLD); g.restore(); } line(g, 0.08, PALE, [[-0.45, 0], [0.4, 0]]); shape(g, [[0.32, -0.17], [0.62, 0], [0.32, 0.17]], PALE); },
+  tempete: (g, GOLD) => { for (const y of [-0.35, 0.1, 0.55]) line(g, 0.15, y > 0.3 ? GOLD : PALE, Array.from({ length: 17 }, (_, i) => [-0.85 + i * 0.106, y + 0.17 * Math.sin(i * 0.8)])); },
+  apesanteur: (g, GOLD) => { ball(g, 0, -0.3, 0.4); for (const x of [-0.5, 0, 0.5]) { line(g, 0.1, GOLD, [[x, 0.85], [x, 0.4]]); shape(g, [[x - 0.17, 0.48], [x, 0.22], [x + 0.17, 0.48]], GOLD); } },
+  griffe: (g, GOLD) => { for (const k of [-1, 0, 1]) line(g, 0.13, GOLD, [[0, -0.85], [k * 0.62, -0.3], [k * 0.42, 0.42]]); ball(g, 0, 0.42, 0.3); },
 };
 /** Plastique d'une fenêtre : verre fumé cerclé d'or, le dessin, le nom, et une pointe vers son tir. `aim` : -1, 0 ou 1. */
-function pane(g, w, h, { id, rank = 1, fair, name, aim }) {
+function pane(g, w, h, { id, rank = 1, fair, name, aim }, plates) {
+  const { gold: GOLD, won, empty } = plates;
   g.clearRect(0, 0, w, h);
   const u = w / 100, path = (m) => { const q = m * u, r = 9 * u, y0 = 13 * u + q; g.beginPath(); g.moveTo(q + r, y0); g.lineTo(w / 2 + (aim * 24 - 9) * u, y0); g.lineTo(w / 2 + aim * 33 * u, 2 * u + q); g.lineTo(w / 2 + (aim * 24 + 9) * u, y0); g.lineTo(w - q - r, y0); g.arcTo(w - q, y0, w - q, y0 + r, r); g.lineTo(w - q, h - q - r); g.arcTo(w - q, h - q, w - q - r, h - q, r); g.lineTo(q + r, h - q); g.arcTo(q, h - q, q, h - q - r, r); g.lineTo(q, y0 + r); g.arcTo(q, y0, q + r, y0, r); g.closePath(); };
-  const [light, dark] = id ? tint(id) : fair ? ['#a8641c', '#3a1c08'] : ['#5a4630', '#241a12'], bg = g.createRadialGradient(w / 2, h * 0.45, 0, w / 2, h * 0.5, h * 0.7);
+  const [light, dark] = id ? tint(id) : fair ? won : empty, bg = g.createRadialGradient(w / 2, h * 0.45, 0, w / 2, h * 0.5, h * 0.7);
   bg.addColorStop(0, light); bg.addColorStop(1, dark);
   path(1); g.fillStyle = '#0b0806'; g.fill();
   path(4); g.fillStyle = bg; g.fill(); g.lineWidth = 2.4 * u; g.strokeStyle = GOLD; g.stroke();
   if (id) icon(g, id, w / 2, 48 * u, 24 * u);
-  else if (fair) { g.save(); g.translate(w / 2, 48 * u); g.scale(24 * u, 24 * u); FAIR[fair]?.(g); g.restore(); }
+  else if (fair) { g.save(); g.translate(w / 2, 48 * u); g.scale(24 * u, 24 * u); FAIR[fair]?.(g, GOLD); g.restore(); }
   else { g.globalAlpha = 0.5; word(g, '?', w / 2 / 1, 52 * u, 40 * u, GOLD); g.globalAlpha = 1; }
   if (rank > 1) stars(g, w / 2, 74 * u, 7 * u, rank);
   if (!name) return;
@@ -81,6 +82,7 @@ function pane(g, w, h, { id, rank = 1, fair, name, aim }) {
  * au pied de chaque tir. Table seule, ces fenêtres comptent les attractions gagnées. `spots` : [x, y] des médaillons.
  */
 export function signs(stage, spots) {
+  const plates = { gold: GOLD, won: ['#a8641c', '#3a1c08'], empty: ['#5a4630', '#241a12'], ...stage.theme?.plates }; // une table peut donner ses teintes : `plates` dans son index
   const inlay = (w, h, x, y, px, draw, parent) => {
     const c = document.createElement('canvas');
     c.width = px; c.height = Math.round((px * h) / w);
@@ -93,7 +95,7 @@ export function signs(stage, spots) {
     return { mesh, level, redraw: (f) => { f(g, c.width, c.height); map.needsUpdate = true; } };
   };
   const list = spots.map(([x, y], i) => {
-    const aim = i - 1, face = inlay(0.05, 0.0555, AXIS + aim * 0.0545, 0.1935 + 0.006 * Math.abs(aim), 384, (g, w, h) => pane(g, w, h, { aim }));
+    const aim = i - 1, face = inlay(0.05, 0.0555, AXIS + aim * 0.0545, 0.1935 + 0.006 * Math.abs(aim), 384, (g, w, h) => pane(g, w, h, { aim }, plates));
     const medal = inlay(0.04, 0.04, x, y, 256, (g, w, h) => coin(g, w, h, 'masse'));
     medal.mesh.renderOrder = 3;
     return { face, medal, i, aim, key: '', k: 0 };
@@ -105,7 +107,7 @@ export function signs(stage, spots) {
       // Une fois la fenêtre du dessous ouverte, le niveau du bonus pris change : le dessin, non.
       if (key !== s.key && !(id && game.chosen)) {
         s.key = key;
-        s.face.redraw((g, w, h) => pane(g, w, h, { id, rank, fair: f?.kind, name: id ? named(id, rank)[0] : f?.name, aim: s.aim }));
+        s.face.redraw((g, w, h) => pane(g, w, h, { id, rank, fair: f?.kind, name: id ? named(id, rank)[0] : f?.name, aim: s.aim }, plates));
         if (id) s.medal.redraw((g, w, h) => coin(g, w, h, id));
       }
       const told = game.told === s.i && !game.chosen, up = !!id && (!game.chosen || game.chosen === id) && !(game.open && game.now > game.chosenAt + 1);

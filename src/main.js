@@ -17,13 +17,16 @@ import { Fil, Verdict, Seuil } from './ui/fil.js';
 import { Regles } from './ui/regles.js';
 import { V } from './view/geo.js';
 import { Career } from './career.js';
-import { DESCENT, OPENABLE, TABLES } from './tables/list.js';
+import { OPENABLE, TABLES, readRoute, route } from './tables/list.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 // Une table seule, ou la descente : des tables emboîtées dans la même page.
 const nested = params.has('descente');
-const entries = nested ? DESCENT : [TABLES.find((t) => t.id === params.get('table'))];
+let store = null;
+try { store = localStorage; } catch { /* sans mémoire, la carrière dure le temps de la page */ }
+const career = nested ? new Career(OPENABLE, store) : null, trial = params.has('essai');
+const entries = nested ? readRoute(params.get('route')) ?? route({ isOpen: (id) => career.open(id), must: [params.get('stage') ?? career.data.revanche?.table].filter(Boolean) }) : [TABLES.find((t) => t.id === params.get('table'))];
 const fail = (text) => { $('wait').textContent = text; throw new Error(text); };
 document.title = nested ? 'La Descente' : entries[0].title;
 if (!navigator.gpu) fail('Ce jeu demande un navigateur récent avec WebGPU (Chrome, Edge ou Safari 26).');
@@ -43,10 +46,10 @@ const games = machines.map((m) => m.game);
 /** Ce qui mène la partie : la descente, ou une table toute seule. */
 const play = nested ? new Descent(games, true, Number(params.get('tour'))) : { level: 0, state: 'jeu', games, game: games[0], start: () => games[0].start(), press() {}, rate: 1, eased: () => 0, advance: (t, heard) => advance(games[0].world, games[0], t, heard) };
 if (nested && play.tour === 1) {
-  let store = null;
-  try { store = localStorage; } catch { /* sans mémoire, la carrière dure le temps de la page */ }
-  Object.assign(play, { career: new Career(OPENABLE, store), entries });
+  Object.assign(play, { career, entries });
 }
+if (nested) play.entries = entries;
+if (trial) games[0].short = true; // une bille, pour voir
 const dive = nested ? new Dive(renderer, machines, play) : null;
 let view = Number(params.get('vue') ?? 0);
 
@@ -196,7 +199,7 @@ function frame(now) {
   sound.roll(still || play.state !== 'jeu' ? [] : game.world.balls.filter((b) => !b.held));
   for (const q of machines) q.update(dt);
   for (const q of machines) q.aim(dt, view, innerWidth / innerHeight);
-  sound.setMusic(still ? null : game.music, m.theme.songs, m.entry.id);
+  sound.setMusic(still ? null : game.music, m.theme.songs, m.entry.id, nested ? entries[(heardAt + 1) % entries.length].id : null);
   if (heardAt !== shown) (shown = heardAt), (dmds[shown].key = '');
   dmds[shown].draw(game, now);
   fil.draw(game, play, still ? 0 : dt);

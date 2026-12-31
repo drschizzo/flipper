@@ -1,5 +1,5 @@
 // La page de règles d'une table. Tout ce qui est chiffré vient des règles jouées ; survoler une ligne montre le tir sur l'épure.
-import { DESCENT, TABLES } from '../tables/list.js';
+import { COUNTER, TABLES } from '../tables/list.js';
 import { Epure } from './epure.js';
 import { planOf } from './plans.js';
 import { COMMON, KEYS, NOTICE } from './notice.js';
@@ -34,8 +34,8 @@ export class Regles {
     this.body.scrollTop = 0;
     this.body.focus({ preventScroll: true });
   }
-  write(id, plan, { RULES, ACT, ENGINE }) {
-    const entry = [...TABLES, ...DESCENT].find((t) => t.id === id), epure = new Epure(plan), N = NOTICE[id];
+  write(id, plan, { RULES, ACT, ENGINE, NOTICE: own }) {
+    const entry = [...TABLES, COUNTER].find((t) => t.id === id), epure = new Epure(plan), N = NOTICE[id] ?? own;
     const body = (this.body = el('div', '', 'texte', { tabIndex: 0 })), view = el('div', '', 'plan'), caption = el('p', '', 'legende');
     view.append(epure.svg, caption);
     const show = (keys, name) => { const any = epure.show(keys); caption.textContent = any ? name : ''; };

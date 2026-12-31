@@ -138,5 +138,5 @@ const DRAW = {
 export const ENGINE_SPOT = { train: ['train', RAIL.from - 0.02, RAIL.y], aiguille: ['aiguille', DIAL.x, DIAL.y + DIAL.r], ecluse: ['ecluse', 0.034, 0.672], totem: ['totem', TOTEM.x - 0.02, TOTEM.y], amarrage: ['amarrage', DOCK.x, DOCK.y] };
 export function engines(stage) {
   const M = stage.world.table.engine;
-  return M ? DRAW[M.kind](stage, M) : () => {};
+  return M && DRAW[M.kind] ? DRAW[M.kind](stage, M) : () => {}; // les autres sont dessinés par leur table
 }

@@ -33,12 +33,13 @@ export class Music {
     this.noise = n;
   }
   /** Change de table : ses airs se chargent, le plus utile d'abord. */
-  table(id, songs) {
+  table(id, songs, below = null) {
+    this.below = below; // table du dessous : fenêtre ouverte, son air monte en boîte à musique
     if (id === this.id && songs === this.songs) return;
     Object.assign(this, { id, songs, style: null });
   }
   /** Nom du fichier pour l'air `style` ; à défaut, l'air calme de la table. */
-  file(style) { const l = AIRS[this.id]; return l ? `${this.id}-${l.includes(style) ? style : 'calme'}` : null; }
+  file(style) { if (style === 'ouvert' && AIRS[this.below]?.includes('boite')) return `${this.below}-boite`; const l = AIRS[this.id]; return l ? `${this.id}-${l.includes(style) ? style : 'calme'}` : null; }
   /** L'air `name`, décodé ; null tant qu'il n'est pas arrivé. */
   disc(name) {
     let d = this.discs.get(name);

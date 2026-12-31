@@ -1,4 +1,4 @@
-// Le puits du salon : les six tables l'une sous l'autre, photographiées par la même caméra (`pose.js`), et le relevé de celle
+// Le puits du salon : les tables l'une sous l'autre, photographiées par la même caméra (`pose.js`), et le relevé de celle
 // qu'on regarde, qui se décolle d'elle. Tout est projeté par cette caméra : les traits tombent pile sur la photo quand ils la touchent.
 import { POSE, lens } from './pose.js';
 import { PLASMA } from './outils.js';
@@ -63,7 +63,7 @@ export class Puits {
       f.ready = Math.min(1, f.ready + dt * 3);
       const c = flat(LX, LY, -d * FLOOR), z = c[2] / home[2], s = side * z, x = ox + side * c[0] - s * home[0] - this.yaw * side * 0.05, y = oy + side * c[1] - s * home[1] + this.pitch * side * 0.05;
       const near = d < 0 ? 1 - smooth(-d / 0.7) : 0.2 ** Math.min(2, d) * (d > 1 ? 0.8 : 1) * (this.tall ? 1 - 0.7 * smooth(d) : 1), top = Math.max(0, 1 - Math.abs(d));
-      g.globalAlpha = f.ready * near * (f.open ? 1 - 0.32 * top * smooth(this.rise) : 0.34);
+      g.globalAlpha = f.ready * near * (f.open || this.all ? 1 - 0.32 * top * smooth(this.rise) : 0.5);
       g.drawImage(f.img, x, y, s, s);
     }
     const f = floors[this.goal];
