@@ -28,7 +28,7 @@ export const RULES = {
 
 /** Dans la descente (`nested`) : deux de ces cinq missions, puis l'idole. */
 export const ACT = {
-  dare: 'temple', need: 4, full: 21, guard: 6, main: MAIN, choices: ['liane', 'temple', 'volcan'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE SOLEIL', scene: 'eclipse',
+  balls: [35e6, 77e6], dare: 'temple', need: 4, full: 21, guard: 6, main: MAIN, choices: ['liane', 'temple', 'volcan'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE SOLEIL', scene: 'eclipse',
   arrows: { eclipse: ['lune', 'soleil'], temple: ['porte'] },
   missions: [
     { name: 'LE FEU SACRÉ', scene: 'feu', steps: [

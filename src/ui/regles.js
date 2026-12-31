@@ -59,7 +59,7 @@ export class Regles {
     const head = el('header');
     head.append(el('small', entry.sub ?? ''), el('h1', entry.title));
     if (!N) { // le Comptoir : une seule chose à faire
-      head.append(el('p', 'Un flipper de café, tout simple : trois cibles, une fenêtre. Touchez les trois cibles et la fenêtre s’ouvre au milieu. Tombez-y : la table suivante est dessous.', 'chapeau'));
+      head.append(el('p', 'Un flipper de café, tout simple : trois cibles, une fenêtre. Touchez les trois cibles et la fenêtre s’ouvre au milieu. Tombez-y : la table suivante est dessous.', 'chapeau'), el('p', 'Trois billes pour toute la Descente. Au premier Comptoir, une bille perdue ne coûte rien ; dès la table suivante, elles comptent.'));
       body.append(head);
     } else {
       const { ledger, final } = RULES;
@@ -85,6 +85,10 @@ export class Regles {
       part('Les attractions', 'Trois grands tirs, puis une bouée : quelque chose surgit sur le plateau. Les trois gagnées déclenchent la Grande Folie : trois billes, tout à la fois.', fair.map(([, [n, t]]) => row(phrase(n), '', full(t), null)));
       const steps = (m) => m.steps.map((s, i) => `${i + 1}. ${phrase(s.text)}${s.need > 1 ? ` (${s.need})` : ''}`);
       part('Dans la Descente', 'Deux de ces cinq missions, puis le gardien, qui ouvre la fenêtre vers la table du dessous. La jauge du fil monte à chaque coup ; pleine, elle joue un tir pour vous.', [...ACT.missions.map((m) => row(phrase(m.name), '', steps(m), m.steps.flatMap((s) => s.shots))), row(phrase(ACT.boss.name), 'gardien', steps(ACT.boss), ACT.boss.steps.flatMap((s) => s.shots))]);
+      part('Les billes de la Descente', 'Trois pour toutes les tables, cinq au plus. Chaque table en rend deux, à deux scores faits sur elle : la bille creuse du fil se remplit jusqu’au prochain.', [
+        row('Première bille', short(ACT.balls[0]), '', null), row('Seconde bille', short(ACT.balls[1]), 'Un quart de plus à chaque tour.', null),
+        row('Tomber ou rester', '', `Gardien battu, la bille s’arrête au bord de la fenêtre. Batteur droit : elle tombe. Batteur gauche : la porte claque et vous jouez la bille suivante, presque sans protection ; les grands tirs allumés paient gros. Le tir ${quoted(ACT.dare)} rouvre la porte et repose la question.`, ACT.dare),
+      ]);
       part('Toujours vrai', '', COMMON.map(([n, t]) => row(n, '', t, n === 'Le mystère' ? ledger.hole : n === 'La bille en plus' ? 'captif' : null)));
     }
     part('Les touches', '', [(() => { const d = el('dl'); for (const [k, t] of KEYS) d.append(el('dt', k), el('dd', t)); return d; })()]);

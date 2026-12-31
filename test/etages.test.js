@@ -26,7 +26,7 @@ const play4 = (last = 'jumelle', hz = 120, more = []) => {
   let t = 0;
   const run = (q) => { const end = t + q; while (t < end - 1e-9) d.advance((t = Math.min(end, t + 1 / hz))); };
   const s = { d, a: d.games[0], b: d.games[1], c: d.games[2], e: d.games[3], run };
-  const fall = (g) => { Object.assign(loose(g), { x: 0.3, y: 0.5, z: 0.0135, vx: 0, vy: 0 }); run(5); };
+  const fall = (g) => { g.sure = true; Object.assign(loose(g), { x: 0.3, y: 0.5, z: 0.0135, vx: 0, vy: 0 }); run(5); };
   run(0.5); drop(s, undefined, 'ralenti'); run(5);
   win(s.b, 'ressort'); fall(s.b);
   win(s.c, last, 'serie');
@@ -44,6 +44,7 @@ const play5 = (last = 'foudre', hz = 120) => {
   s.f = s.d.games[4];
   win(s.e, last, 'elan');
   Object.assign(loose(s.e), { x: 0.3, y: 0.55, z: 0.0135, vx: 0, vy: 0 });
+  s.e.sure = true;
   return s;
 };
 test('Léviathan : la bille tombe par le hublot, traverse les Abysses et passe le sceau', () => {

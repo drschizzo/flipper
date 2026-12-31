@@ -18,6 +18,7 @@
   #dmd i { position: absolute; inset: 5px; background: radial-gradient(circle closest-side, transparent 72%, #070403 104%); background-size: var(--p) var(--p); }
   #fil { position: fixed; left: 0; top: 0; width: 270px; pointer-events: none; }
   #verdict { position: fixed; left: 0; top: 0; margin: 0; padding: 0 10px; font-size: 17px; font-weight: 600; color: #ffb3a6; text-shadow: 0 0 6px #000, 0 0 3px #000; white-space: nowrap; pointer-events: none; }
+  .seuil { position: fixed; left: 0; top: 0; margin: 0; padding: 0 10px; font-size: 24px; font-weight: 600; color: var(--clair); text-shadow: 0 0 8px #000, 0 0 3px #000, 0 2px 14px #000; white-space: nowrap; pointer-events: none; opacity: .35; transition: opacity .2s; } .seuil.pret { opacity: 1; }
   #verdict[data-juste="true"] { color: #a8f0b4; }
   #keys { position: fixed; right: 22px; bottom: 18px; margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 14px; font-size: 13px; text-shadow: 0 0 5px #000, 0 0 2px #000; transition: opacity .8s; pointer-events: none; }
   #keys dt { text-align: right; color: var(--clair); } #keys dd { margin: 0; color: var(--sourd); }
@@ -69,7 +70,7 @@
   #menu h1 { margin: 0 0 auto; font-size: 15px; font-weight: 500; color: var(--sourd); } #menu footer { margin-top: auto; font-size: 13px; color: #7d776a; }
   #menu h2 { margin: 0; font-size: 20px; line-height: 1.9; font-weight: 600; letter-spacing: -.01em; } #menu h2 button { font-weight: inherit; line-height: inherit; text-align: left; color: #a59d8d; transform-origin: 0 50%; transition: color .2s; } #menu h2 button:hover { color: var(--clair); } #menu .close h2 button { color: #6a665d; }
   #menu h2 { transition: font-size .45s cubic-bezier(.2, .9, .25, 1), line-height .45s cubic-bezier(.2, .9, .25, 1); } #menu .vu h2 { font-size: clamp(36px, min(4.3vw, 9vh), 78px); line-height: 1.02; letter-spacing: -.035em; } #menu .vu h2 button { color: var(--clair); }
-  #menu .fiche { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s cubic-bezier(.2, .9, .25, 1), opacity .3s; } #menu .fiche > div { overflow: hidden; min-height: 0; } #menu .vu .fiche { grid-template-rows: 1fr; opacity: 1; }
+  #menu .fiche { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s cubic-bezier(.2, .9, .25, 1), opacity .3s; } #menu .fiche > div { overflow: hidden; min-height: 0; margin-left: -14px; padding-left: 14px; } /* la marge laisse voir le cadre du choix au clavier */ #menu .vu .fiche { grid-template-rows: 1fr; opacity: 1; }
   #menu .fiche small { display: block; margin-top: 10px; font-size: 14px; color: #c3a469; } #menu .fiche p { margin: 4px 0 12px; font-size: 17px; line-height: 1.45; max-width: 36ch; color: #cfc7b6; }
   /* Les actions sont posées sur un rail ; une bille d'acier roule sous celle qu'on vise. */
   #menu nav { position: relative; display: flex; gap: 34px; width: max-content; margin: 10px 0 22px; padding: 4px 14px 20px 4px; } #menu nav::after { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 1px; background: #6b655a; }
@@ -86,6 +87,7 @@
 <canvas id="fil" aria-hidden="true"></canvas>
 <div id="dmd" role="img" aria-label="Afficheur du score"><canvas></canvas><i></i></div>
 <p id="verdict" aria-live="polite" hidden></p>
+<p id="rester" class="seuil" hidden>Rester</p><p id="tomber" class="seuil" hidden>Tomber</p>
 <section id="bilan" aria-live="polite" hidden></section>
 <dl id="keys">
   <dt>Maj gauche, Maj droite</dt><dd>batteurs</dd>

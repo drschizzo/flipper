@@ -1,5 +1,5 @@
 // La descente jouée par un robot médiocre : combien passent chaque acte, en combien de temps, et billes coincées.
-//   (réparti sur les cœurs)   node tools/descente.mjs [parties] [adresse 0..1] [comptoir | etage2 à etage6 | nuit1 à nuit6 | bonus | paires]
+//   (réparti sur les cœurs)   node tools/descente.mjs [parties] [adresse 0..1] [carriere | comptoir | etage2 à etage6 | nuit1 à nuit6 | bonus | paires]
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -131,11 +131,12 @@ function warmed(level) {
   return mind;
 }
 /** Un acte entier, de l'arrivée à la chute ou à la dernière bille perdue. */
-function act(seed, skill, level, ids, { lap = 0, limit = 480 } = {}) {
+/** `purse` : la bourse commune d'une Descente entière ; `stays(g)` : ce que répond le robot sur le seuil. */
+function act(seed, skill, level, ids, { lap = 0, limit = 480, purse = null, stays = () => false } = {}) {
   const [plan, rules] = FLOORS[level], depth = lap * 6 + level;
   const g = new rules.Game(new World(plan.build())), play = robot(seed, skill, warmed(level)), land = landing(seed);
   const run = { phases: [], coincees: [], chute: null, silence: 0, foule: 0, etapes: [], surprises: [0, 0] };
-  Object.assign(g, { nested: true, night: lap % 2 === 1, lap });
+  Object.assign(g, { nested: true, night: lap % 2 === 1, lap, purse });
   g.world.setSlope(Math.min(8, 6.5 + 0.5 * lap));
   let t = seed * 0.37; // chaque partie, d'autres missions
   advance(g.world, g, t);
@@ -146,7 +147,12 @@ function act(seed, skill, level, ids, { lap = 0, limit = 480 } = {}) {
   g.boon.arrive(land);
   let quiet = t, wounds = 0, step = null, since = t, twist = null;
   for (; t < from + limit && !g.over && !run.chute; t += 0.005) {
-    advance(g.world, g, t, (events) => { for (const e of events) if (e.type === 'plonge') run.chute ??= t - from; play.watch(events, g); });
+    advance(g.world, g, t, (events) => { for (const e of events) if (e.type === 'plonge' && !run.chute) {
+        run.porte ??= [t - from, g.gain, purse?.n];
+        if (!g.tempted || !stays(g)) { run.chute = t - from; continue; }
+        run.reste = { n: purse.n, at: t, manque: g.lacks, tier: g.tier };
+        g.stay(e.ball, landing(Math.round(t * 200)));
+      } play.watch(events, g); });
     g.boon.tick(0.005);
     if (g.phase > run.phases.length) run.phases.push(t - from);
     if (g.begun !== step) { if (step) run.etapes.push([`${step.text}`, t - since]); step = g.begun; since = t; }
@@ -159,8 +165,23 @@ function act(seed, skill, level, ids, { lap = 0, limit = 480 } = {}) {
     g.lostStill = null;
     play(g);
   }
+  if (run.reste) Object.assign(run.reste, { duree: t - run.reste.at, gagnees: g.tier - run.reste.tier, perdues: run.reste.n + g.tier - run.reste.tier - purse.n });
   if (step && !run.chute) run.etapes.push([`${step.text} (ÉCHEC)`, t - since]);
-  return Object.assign(run, { fin: t - from, offerts: g.gifts, bille: g.ball, phase: g.phase });
+  run.ids = [...g.boon.ids, ...(g.chosen ?? g.prize ? [g.chosen ?? g.prize] : [])];
+  return Object.assign(run, { gain: g.gain, paliers: g.tier, fin: t - from, offerts: g.gifts, bille: g.ball, phase: g.phase });
+}
+const POLICIES = { tombe: () => false, reste: () => true, prudent: (g) => g.purse.n > 1 };
+/** Une Descente entière, de la Foire à Titan, avec la même bourse. */
+function career(seed, skill, policy) {
+  const purse = { n: 3, max: 5, won: 0, free: false }, acts = [];
+  let ids = pockets(seed, 1);
+  for (let level = 1; level < 6; level++) {
+    const run = act(seed * 7 + level, skill, level, ids, { purse, stays: POLICIES[policy], limit: 900 });
+    acts.push({ level, chute: run.chute, fin: run.fin, porte: run.porte, gain: run.gain, paliers: run.paliers, reste: run.reste, n: purse.n });
+    if (!run.chute) break;
+    ids = run.ids;
+  }
+  return { policy, acts };
 }
 /** Ce qu'il y a à jouer : [nom, étage, tour, bonus]. */
 function jobs(only, n) {
@@ -176,6 +197,12 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
   const [n = 60, skill = 0.6] = process.argv.slice(2, 4).map(Number), only = process.argv[4], cores = Math.max(1, os.cpus().length - 2);
   const all = (await Promise.all(Array.from({ length: cores }, (_, k) => new Promise((ok, no) => new Worker(new URL(import.meta.url), { workerData: { n, skill, cores, k, only } }).on('message', ok).on('error', no))))).reduce((a, b) => Object.fromEntries(Object.keys(a).map((q) => [q, [...a[q], ...b[q]]])));
   const at = (l, q = 0.5) => { const s = l.filter((v) => v !== undefined).sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(q * s.length))]?.toFixed(0); };
+  if (only === 'carriere') for (const policy of Object.keys(POLICIES)) {
+    const l = all.descentes.filter((r) => r.policy === policy), acts = l.flatMap((r) => r.acts), stay = acts.filter((a) => a.reste), M = (v) => (v / 1e6).toFixed(0), mid = (q, p = 0.5) => q.sort((a, b) => a - b)[Math.floor(p * q.length)] ?? 0;
+    console.log(policy.padEnd(8), l.length, 'parties · atteignent', [2, 3, 4, 5, 6].map((k) => `${k === 6 ? 'tour 2' : NAMES[k]} ${Math.round((100 * l.filter((r) => r.acts.filter((a) => a.chute).length >= k - 1).length) / l.length)} %`).join(', '), `· durée ${(mid(l.map((r) => r.acts.reduce((a, q) => a + q.fin, 0))) / 60).toFixed(1)} min`);
+    for (let k = 1; k < 6; k++) { const a = acts.filter((q) => q.level === k), p = a.filter((q) => q.porte); if (p.length) console.log(`   ${NAMES[k].padEnd(10)} à la porte ${p.length}/${a.length}, points ${M(mid(p.map((q) => q.porte[1]), 0.2))}/${M(mid(p.map((q) => q.porte[1])))}/${M(mid(p.map((q) => q.porte[1]), 0.8))} M, billes ${(p.reduce((s, q) => s + q.porte[2], 0) / p.length).toFixed(1)}, paliers ${(a.reduce((s, q) => s + q.paliers, 0) / a.length).toFixed(2)}`); }
+    if (stay.length) console.log(`   restent ${stay.length} : gagnent ${Math.round((100 * stay.filter((a) => a.reste.gagnees).length) / stay.length)} %, billes +${(stay.reduce((s, a) => s + a.reste.gagnees, 0) / stay.length).toFixed(2)} −${(stay.reduce((s, a) => s + a.reste.perdues, 0) / stay.length).toFixed(2)}, finissent là ${Math.round((100 * stay.filter((a) => !a.chute).length) / stay.length)} %, ${mid(stay.map((a) => a.reste.duree)).toFixed(0)} s, il manquait ${M(mid(stay.map((a) => a.reste.manque)))} M`);
+  }
   const by = (list) => list.reduce((o, r) => ((o[r.nom] ??= []).push(r), o), {});
   for (const [nom, l] of Object.entries(by(all.haut))) { const d = l.filter((r) => r.chute); console.log(nom, { parties: l.length, plongent: `${Math.round((100 * d.length) / l.length)} %`, chute: at(d.map((r) => r.chute)), coincees: l.flatMap((r) => r.coincees).join(' ') }); }
   for (const [nom, l] of Object.entries(by(all.actes))) {
@@ -186,11 +213,12 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   for (const [nom, l] of Object.entries(by(all.bas))) console.log('Arrivée', nom, `${l.filter((r) => r.hit).length}/${l.length} sur un batteur`);
 } else if (!isMainThread) {
-  const { n, skill, cores, k, only } = workerData, haut = [], bas = [], actes = [];
+  const { n, skill, cores, k, only } = workerData, haut = [], bas = [], actes = [], descentes = [];
+  if (only === 'carriere') Object.keys(POLICIES).flatMap((p) => Array.from({ length: n }, (_, i) => [i, p])).forEach(([i, p], j) => { if (j % cores === k) descentes.push(career(i, skill, p)); });
   if (only === 'comptoir') {
     for (let i = k; i < n; i += cores) haut.push({ nom: 'Comptoir', ...counter(i, skill) });
     for (let i = k; i < 120; i += cores) FLOORS.forEach((f, j) => bas.push({ nom: NAMES[j], ...arrival(i, skill, landing(i), f) }));
   }
   jobs(only, n).forEach((q, j) => { if (j % cores === k) actes.push({ nom: q.nom, ...act(q.i, skill, q.level, q.ids, { lap: q.lap, limit: only === 'bonus' ? 150 : 480 }) }); });
-  parentPort.postMessage({ haut, bas, actes });
+  parentPort.postMessage({ haut, bas, actes, descentes });
 }

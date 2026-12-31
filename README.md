@@ -39,6 +39,7 @@ Chaque table : six missions, un final, des multibilles, enchaînements ×2 à ×
 | `src/kit/lessons.js`, `src/kit/watch.js` | L'entraînement (`?descente&stage=<id>`) : cinq leçons par table ; relevé des tirs essayés, trop courts, et des billes perdues, pour le bilan de défaite |
 | `src/kit/` | Commun : meuble, plan, règles de base, voyants |
 | `src/kit/descent.js`, `src/view/dive.js` | La Descente (`?descente`, ou `?descente&tour=2` pour essayer directement la nuit) : du Comptoir à la Foire, au Grand Automate, au Léviathan, au Temple du Volcan, à Titan… qui contient le Comptoir, un tour plus raide et, une fois sur deux, de nuit ; règles, puis caméra et raccord |
+| `src/kit/descent.js` (`fund`, `arrive`, `settle`), `src/kit/act.js` (`earn`, `stay`, `overtime`) | Trois billes pour toute la Descente ; chaque table en rend deux, à deux scores faits sur elle (`balls` dans ses règles). Gardien battu, on tombe ou l'on reste pour la bille suivante. Réglage : `node tools/descente.mjs 16 0.6 carriere` |
 | `src/view/warm.js` | Programmes graphiques préparés en parallèle au chargement : sans lui, une première visite fige la page plus d'une minute |
 | `src/kit/hatch.js` | La fenêtre d'une table sur la suivante, et le choix d'un bonus |
 | `src/kit/act.js` | Une table de la descente est un acte : deux missions tirées parmi cinq (des tirs à réussir dans l'ordre, un certain nombre de fois), puis son gardien ; surprises en cours de partie, jauge du « tir offert ». Les missions sont décrites en tête de chaque `src/tables/*/rules.js` |

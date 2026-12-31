@@ -22,7 +22,7 @@ const setup = (store = memory()) => {
 /** Tombe du Comptoir à la Foire. */
 const fall = ({ d, run }) => { const g = d.game; for (const k of [1, 2]) g.orange(k); g.offerAt = 0; g.orange(2); Object.assign(g.world.balls.find((b) => !b.captive), { x: 0.3, y: 0.5, z: 0.0135, vx: 0, vy: 0 }); for (let i = 0; i < 800 && d.game === g; i++) run(0.02); };
 /** Perd toutes les billes de la table en cours. */
-const lose = ({ d, run }) => { for (let i = 0; i < 400 && !d.game.over; i++) { d.game.saveUntil = 0; d.game.ball = 3; for (const b of d.game.playing) Object.assign(b, { x: 0.28, y: -0.2, vx: 0, vy: -1 }); run(0.05); } run(0.05); };
+const lose = ({ d, run }) => { for (let i = 0; i < 400 && !d.game.over; i++) { d.game.saveUntil = 0; d.game.ball = 3; if (d.purse) d.purse.n = 1; for (const b of d.game.playing) Object.assign(b, { x: 0.28, y: -0.2, vx: 0, vy: -1 }); run(0.05); } run(0.05); };
 /** Réussit l'étape demandée, jusqu'au bout. */
 const ace = ({ d, run }) => { const g = d.game; for (let i = 0; i < 60 && !g.learnt; i++) { g.hit(g.aims()[0], {}); run(0.02); } };
 

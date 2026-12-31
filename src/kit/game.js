@@ -7,6 +7,8 @@ const BALLS = 3;
 export const SEALS = ['missions', 'grand', 'petit', 'jouet', 'adresse', 'folie'];
 const SAVE = 14; // (s) relance offerte en début de bille
 export const money = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ' ');
+/** Des points en peu de signes : 12,5 M. */
+export const millions = (n) => `${String(Math.max(0.1, Math.ceil(n / 1e5) / 10)).replace('.', ',')} M`;
 export const allDown = (list) => list.every((d) => d.down);
 
 /**
@@ -75,7 +77,8 @@ export class Game {
     this.ready?.();
     this.serve();
     this.boon?.ball();
-    this.say(`BILLE ${this.ball}`, 'TENEZ ESPACE PUIS LÂCHEZ', 4, this.rules.intro);
+    const n = this.purse?.free === false ? this.purse.n : 0; // dans la Descente, on compte ce qui reste
+    this.say(n === 1 ? 'DERNIÈRE BILLE' : n ? `ENCORE ${n} BILLES` : `BILLE ${this.ball}`, 'TENEZ ESPACE PUIS LÂCHEZ', 4, this.rules.intro);
     this.sound('serve');
   }
 
@@ -373,8 +376,8 @@ export class Game {
       if (this.inlanes.size === 4) {
         this.inlanes.clear();
         this.times = Math.min(6, this.times + 1);
-        const back = this.kickback.g && this.kickback.d;
-        this.kickback = { g: true, d: true };
+        const back = this.bout || (this.kickback.g && this.kickback.d);
+        if (!this.bout) this.kickback = { g: true, d: true };
         this.say(`PRIME ×${this.times}`, back ? '' : 'RENVOIS RECHARGÉS', 1.6);
         this.sound('step', this.times);
         if (this.rules.ledger && !this.nested && !this.mystery) { this.mystery = true; this.say(`PRIME ×${this.times}`, `MYSTÈRE : ${this.rules.labels[this.rules.ledger.hole][0]}`, 2.4); }
@@ -387,7 +390,7 @@ export class Game {
     const now = this.now;
     for (const m of table.magnets) if (now > this.magnetOff) m.power = 0;
     this.always?.(now);
-    if (this.over) return;
+    if (this.over || this.hush) return; // `hush` : la Descente a suspendu le temps, sur le seuil
     for (const l of this.later.filter((q) => now >= q.at)) (this.later.splice(this.later.indexOf(l), 1), l.act());
     this.tick?.(now);
     // La bille suivante attend que le couloir soit vide.
@@ -402,7 +405,7 @@ export class Game {
       table.plunger.auto = 0.85;
     }
     if (this.saveUntil === Infinity && this.playing.some((b) => b.x < LANE.wall && b.y > 0.5)) {
-      this.saveUntil = now + SAVE;
+      this.saveUntil = now + (this.bout ? 6 : SAVE);
       if (this.skill) this.skill.until = now + 7;
     }
     if (this.skill && now > this.skill.until) this.skill = null;
@@ -460,8 +463,10 @@ export class Game {
   }
   ending(now) {
     if (now < this.endAt) return;
+    const { purse } = this;
     if (this.extra > 0) (this.extra--, this.ball--);
-    if (this.ball < BALLS) return this.next();
+    else if (purse && !purse.free) purse.n--;
+    if (purse ? purse.n > 0 : this.ball < BALLS) return this.next();
     this.over = true;
     this.endAt = 0;
     const record = this.score > this.best;
@@ -484,7 +489,7 @@ export class Game {
   }
 
   get music() {
-    if (this.over || this.tilted || this.endAt) return null;
+    if (this.over || this.tilted || this.endAt || this.hush || this.bout) return null; // porte fermée : plus que le battement
     if (this.mode?.final) return 'final';
     if (this.multi) return this.multi.music ?? 'multi';
     return this.place?.() ?? (this.mode ? 'mission' : 'calme');

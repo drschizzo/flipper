@@ -13,7 +13,7 @@ import { roomReady } from './view/room.js';
 import { Sound, prepare } from './audio.js';
 import { Dmd } from './dmd.js';
 import { Bilan } from './ui/bilan.js';
-import { Fil, Verdict } from './ui/fil.js';
+import { Fil, Verdict, Seuil } from './ui/fil.js';
 import { Regles } from './ui/regles.js';
 import { V } from './view/geo.js';
 import { Career } from './career.js';
@@ -108,8 +108,8 @@ function key(e, on) {
   on ? down.add(c) : down.delete(c);
   if (on) (sound.start(), play.press());
   const t = e.timeStamp;
-  // Le bilan attend une réponse : chaque batteur en est une.
-  if (play.bilan && on && (LEFT_KEYS.has(c) || RIGHT_KEYS.has(c))) return e.preventDefault(), push(t, () => play.answer(LEFT_KEYS.has(c) ? 'g' : 'd'));
+  // Le bilan, ou le seuil d'une table, attend une réponse : chaque batteur en est une. Un batteur déjà tenu ne répond pas.
+  if ((play.bilan || play.state === 'seuil') && on && (LEFT_KEYS.has(c) || RIGHT_KEYS.has(c))) return e.preventDefault(), push(t, () => play.answer(LEFT_KEYS.has(c) ? 'g' : 'd'));
   if (LEFT_KEYS.has(c)) push(t, flip(0, on));
   else if (RIGHT_KEYS.has(c)) push(t, flip(1, on));
   else if (c === 'Space' || c === 'ArrowDown') push(t, on ? hold : let_go);
@@ -142,7 +142,7 @@ const fingers = new Map();
 $('view').addEventListener('pointerdown', (e) => {
   sound.start();
   play.press();
-  if (play.bilan) return e.pointerType === 'mouse' ? undefined : push(e.timeStamp, () => play.answer(e.clientX < innerWidth / 2 ? 'g' : 'd'));
+  if (play.bilan || play.state === 'seuil') return e.pointerType === 'mouse' ? undefined : push(e.timeStamp, () => play.answer(e.clientX < innerWidth / 2 ? 'g' : 'd'));
   if (play.game.over) return push(e.timeStamp, () => play.start());
   if (e.pointerType === 'mouse') return;
   const lane = play.game.world.balls.some((b) => b.x > LANE.wall && b.y < 0.12) && e.clientX > innerWidth / 2 && e.clientY > innerHeight * 0.6;
@@ -159,7 +159,7 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => {
 
 // ── Boucle
 const dmds = machines.map((m) => new Dmd($('dmd'), m.theme));
-const fil = new Fil($('fil'), $('dmd')), verdict = new Verdict($('verdict')), bilan = new Bilan($('bilan'), (side) => push(performance.now(), () => play.answer(side)));
+const fil = new Fil($('fil'), $('dmd')), verdict = new Verdict($('verdict')), seuil = new Seuil($('rester'), $('tomber')), bilan = new Bilan($('bilan'), (side) => push(performance.now(), () => play.answer(side)));
 let shown = 0;
 const meter = { times: [], phys: 0, cpu: 0, n: 0, since: 0 };
 let last = 0, known = false;
@@ -201,6 +201,7 @@ function frame(now) {
   dmds[shown].draw(game, now);
   fil.draw(game, play, still ? 0 : dt);
   verdict.draw(game.coach, game, m.camera, V);
+  seuil.draw(play, game, m.camera, V);
   bilan.draw(play.bilan ?? null, game.table);
   // Les touches se montrent au début, puis il ne reste que celle des règles.
   if (!known && game.now > 14 && !game.over) (known = true), $('keys').classList.add('bref');

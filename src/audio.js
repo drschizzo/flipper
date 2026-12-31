@@ -128,6 +128,10 @@ export class Sound {
     if (s.kind === 'top') return s.level ? (this.play('bell', 0.62, { rate: 1.6 }), this.play('relay', 1.2, { rate: 1.2 })) : this.play('relay', 1.3, { rate: 0.62 });
     if (s.kind === 'step') return this.run([0, 7], 70, 0.4, 0.8 * 2 ** (Math.min(12, s.level * 2) / 12));
     if (s.kind === 'shot') return this.run([0, 4, 7], 62, 0.34, 0.75 * 2 ** (((s.level - 1) * 2) / 12));
+    // Une bille gagnée : le claquement sec, puis elle roule et tinte. La porte : un choc sourd. Le cœur : deux coups étouffés.
+    if (s.kind === 'gagne') return this.play('knocker', 1.4), this.play('boom', 0.7, { at: 0.004 }), [0.28, 0.4, 0.5, 0.58].forEach((at, i) => this.play('bell', 0.5 - 0.08 * i, { at, rate: 1.1 + 0.16 * i }));
+    if (s.kind === 'claque') return this.play('gate', 1.2, { rate: 0.55 }), this.play('boom', 1.1, { at: 0.02, rate: 0.8 }), this.play('metal', 0.7, { at: 0.03, rate: 0.5 });
+    if (s.kind === 'coeur') return this.play('boom', 0.5, { rate: 0.75, dull: 260 }), this.play('boom', 0.34, { at: 0.17, rate: 0.66, dull: 220 });
     if (s.kind === 'serve') return this.play('kick', 0.7, { pan: 0.6, rate: 1.15 });
     if (s.kind === 'magnet') return this.buzz();
   }

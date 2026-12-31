@@ -19,7 +19,7 @@ export function well(p, { top = Infinity, z = 0, mouth = null, ...window }) {
     b.x = f.x + f.vx * f.t * (1 - k) + (w.x - f.x) * k;
     b.y = f.y + f.vy * f.t * (1 - k) + (w.y - f.y) * k;
     b.z = f.z + (z + 0.0135 - f.z) * u * u;
-    if (u >= 1) { world.emit('plonge', { ball: b, x: b.x, y: b.y }); b.held = STILL; }
+    if (u >= 1) { world.emit('plonge', { ball: b, x: b.x, y: b.y }); Object.assign(b, { held: STILL, sunk: true }); }
   } };
   p.device((dt, world) => {
     if (!w.open || world.dead) return;
@@ -29,7 +29,7 @@ export function well(p, { top = Infinity, z = 0, mouth = null, ...window }) {
       if (b.held || b.captive || b.track || b.x > 0.553) continue;
       const low = b.z < z + 0.03, q = low ? w : mouth ?? w, dx = q.x - b.x, dy = q.y - b.y, d = Math.hypot(dx, dy);
       if (!low && mouth && d < q.r - 0.008 && b.z < 0.03) { b.drop = { t: 0, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy }; b.held = drop; continue; }
-      if (d < q.r - 0.006 && low) { world.emit('plonge', { ball: b, x: b.x, y: b.y }); b.held = STILL; continue; }
+      if (d < q.r - 0.006 && low) { world.emit('plonge', { ball: b, x: b.x, y: b.y }); Object.assign(b, { held: STILL, sunk: true }); continue; }
       // Dans les couloirs du bas, elle la plaquerait contre une paroi : la pente la ramène d'abord aux batteurs.
       if (d > reach || b.y > top || (z > -0.01 || !low ? b.y < 0.365 && Math.abs(dx) > 0.08 : false)) continue;
       b.vx += ((pull * dx) / d - 0.5 * b.vx) * dt;

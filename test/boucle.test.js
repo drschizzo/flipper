@@ -69,6 +69,7 @@ test('mêmes appuis, même tour bouclé à 60 et 144 images par seconde', () => 
 test('fenêtre ouverte : une bille perdue est relancée, même sans protection', () => {
   const { d, run } = loop(5, 0, ['masse']), g = d.game;
   win(g);
+  g.sure = true; // il ne reste pas
   g.saveUntil = 0;
   Object.assign(loose(g), { x: 0.28, y: 0.02, z: 0.0135, vx: 0, vy: -1 });
   run(0.3);

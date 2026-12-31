@@ -33,7 +33,7 @@ export const RULES = {
 
 /** Dans la descente (`nested`) : deux de ces cinq missions, puis le kraken. */
 export const ACT = {
-  dare: 'cabine', need: 5, full: 21, guard: 7, main: MAIN, choices: ['machoire', 'cabine', 'abime'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE HUBLOT', scene: 'plongee',
+  balls: [42e6, 92e6], dare: 'cabine', need: 5, full: 21, guard: 7, main: MAIN, choices: ['machoire', 'cabine', 'abime'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE HUBLOT', scene: 'plongee',
   arrows: { kraken: ['tentacule', 'gueule'] },
   missions: [
     { name: 'TEMPÊTE EN VUE', scene: 'tempete', steps: [

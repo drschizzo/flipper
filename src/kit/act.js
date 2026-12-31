@@ -3,6 +3,7 @@
 // Entre-temps, des surprises surgissent sur le plateau ; réussies, elles offrent un tir. Les bonus chargent une jauge qui en offre aussi.
 import { Boon, named } from './bonus.js';
 import { Hatched } from './hatch.js';
+import { millions, money } from './game.js';
 import { Watch } from './watch.js';
 
 const LULL = 20, SPAN = 24; // (s) entre deux surprises, et durée de l'une
@@ -10,6 +11,8 @@ const WAIT = 8; // (s) sans choix, les bouées choisissent
 const GIFT = 5; // (s) au moins entre deux tirs offerts
 /** Ce que chaque surprise attend : [ce qu'il faut toucher, combien de fois]. `tir` : n'importe quel grand tir. */
 const TWISTS = { proies: ['proie', 3], canon: ['tir', 1], miroirs: ['portail', 2], tempete: ['tir', 2], apesanteur: ['tir', 2], griffe: ['griffe', 1], colosse: ['colosse', 3] };
+const HOP = 0.55, GRACE = 4; // (s) du seuil au plateau, puis bille protégée : c'est tout
+const LURE = 20; // un tir allumé paie cette part du second palier
 const ROUSE = 3; // grands tirs entre deux attractions, quand la table se joue seule
 
 /** Ce qu'a touché la bille, en un mot. */
@@ -32,6 +35,7 @@ export function touched(e) {
 /**
  * `act` décrit celui de la table, en plus des textes de `Hatched` :
  *  main : grands tirs ; full : jauge d'un tir offert ; guard : (s) de bille protégée après chaque étape réussie ou surprise ; arrows : { flèche: [clés qu'elle montre aussi] }
+ *  balls : [points faits ici qui rendent une bille, puis une autre] ; dare : aussi la sortie des prolongations
  *  missions : [{ name, scene, steps }] ; boss : pareil ; twists : { surprise: [nom, consigne] }
  *  Une étape : { shots, text } ; `need` : autant de fois en tout, sinon chacun une fois ; `order` : l'un après l'autre ;
  *  `time` : (s) sinon on revient à l'étape d'avant ; `twist` : surprise qui dure toute l'étape ; `do` : méthode de la table appelée
@@ -45,7 +49,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   }
   shut() {
     super.shut();
-    Object.assign(this, { phase: 0, script: null, step: 0, count: 0, hits: new Set(), charge: 0, giftAt: -9, wounds: [], twist: null, twistAt: this.now, dueAt: 0, doneAt: -9, gifts: 0, won: new Set(), roused: 0, mad: false, lesson: null, learnt: false, revenge: null, again: null, sealed: false, seen: new Watch(), report: null, redoAt: 0 });
+    Object.assign(this, { base: 0, tier: 0, bout: null, sure: false, unpaid: null, prize: null, hush: false, warded: 0, lured: null, phase: 0, script: null, step: 0, count: 0, hits: new Set(), charge: 0, giftAt: -9, wounds: [], twist: null, twistAt: this.now, dueAt: 0, doneAt: -9, gifts: 0, won: new Set(), roused: 0, mad: false, lesson: null, learnt: false, revenge: null, again: null, sealed: false, seen: new Watch(), report: null, redoAt: 0 });
     this.table.toys.clear(this.world);
   }
   /** Dans la descente, une seule chose à faire à la fois : pas les missions de la table seule. */
@@ -74,6 +78,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   aims() {
     if (this.learnt) return [];
     if (!this.nested || this.over || this.tilted || this.offer || this.open) return [];
+    if (this.bout) return [...this.bout.lit];
     const s = this.task, rest = s.need ? s.shots : s.shots.filter((k) => !this.hits.has(k));
     return s.order ? rest.slice(0, 1) : rest;
   }
@@ -103,7 +108,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   fell() {
     if (!this.nested || this.lesson) return void this.seen.drain(this.now, this.tilted);
     this.seen.drain(this.now, this.tilted);
-    if (this.offer || this.open) return void (this.report = null);
+    if (this.offer || this.open || this.bout) return void (this.report = null);
     const was = this.tilted;
     this.tilted = false;
     const s = this.task, [shot] = this.aims(), q = this.seen.shots.get(shot);
@@ -114,6 +119,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   glows() { return this.nested && this.aims().includes('bouee'); }
   get panels() {
     if (this.open || this.ajar) return act.need;
+    if (this.bout) return (act.need - 0.3) * Math.max(0, Math.min(1, (this.gain - this.bout.from) / (this.goal - this.bout.from))); // la porte se rouvre à mesure
     if (!this.nested || !this.script) return 0;
     const n = this.mission.steps.length, k = this.offer ? 1 : (this.step + this.made_ / this.needOf()) / n;
     return Math.min(act.need - 0.3, (act.need * (this.phase + k)) / 3);
@@ -124,7 +130,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   /** Première image de l'acte, ou d'une nouvelle étape. */
   begins(late = false) {
     const s = this.task;
-    Object.assign(this, { count: 0, hits: new Set(), begun: s, dueAt: s.time ? this.now + s.time : 0, doneAt: this.now });
+    Object.assign(this, { count: 0, hits: new Set(), warded: 0, begun: s, dueAt: s.time ? this.now + s.time : 0, doneAt: this.now });
     if (this.twist?.step) this.dismiss();
     if (s.do) this[s.do]?.();
     if (s.twist) this.conjure(s.twist, true);
@@ -144,6 +150,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
       return;
     }
     if (this.open) return;
+    if (this.bout) return this.overtime(e);
     const keys = [this.made, touched(e)].filter(Boolean), aims = this.aims(), key = keys.find((k) => aims.includes(k));
     this.explain(e);
     this.seen.feel(e, aims, keys, this.now);
@@ -220,14 +227,15 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   }
   /** La jauge monte de `d` ; pleine, elle offre un tir. */
   deal(d) {
-    if (!this.nested || this.offer || this.open || this.over || this.tilted || (this.lesson && !this.lesson.boss)) return;
+    if (!this.nested || this.offer || this.open || this.bout || this.over || this.tilted || (this.lesson && !this.lesson.boss)) return;
     this.charge = Math.min(act.full, this.charge + d);
     if (this.charge >= act.full) this.gift();
   }
   /** Un tir offert : celui que la mission attend. Jamais le coup final. */
   gift() {
-    if (this.now < this.giftAt + GIFT) return false;
-    if (this.task.own && this.now > this.saveUntil && !this.multi) { // le coup du gardien ne s'offre pas : la bille est protégée
+    if (this.now < this.giftAt + GIFT || this.bout) return false;
+    if (this.task.own && this.now > this.saveUntil && !this.multi) { // le coup du gardien ne s'offre pas : la bille est protégée, une fois ; on n'attend pas les points à l'abri
+      if (this.warded++) return (this.charge = 0), false;
       Object.assign(this, { charge: 0, giftAt: this.now });
       this.protect();
       this.say('BILLE PROTÉGÉE', this.task.text, 2);
@@ -257,10 +265,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   proceed() {
     this.phase++;
     this.step = 0;
-    const back = this.ball > 1;
-    if (back) this.ball--;
     this.begins();
-    if (back) this.after(3.6, () => this.say('UNE BILLE RENDUE', 'MISSION RÉUSSIE', 1.6));
   }
   choose(i) {
     if (this.phase === 2) return super.choose(i);
@@ -272,6 +277,77 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
     this.say(this.boon.name, this.boon.text, 2.6);
     this.sound('fanfare', 0);
     return true;
+  }
+
+  // ── Les billes de la Descente : trois pour toutes les tables ; chacune en rend deux, à deux scores faits sur elle
+  /** Points faits sur cette table. */
+  get gain() { return this.score - this.base; }
+  get goals() { return (act.balls ?? []).map((v) => v * (1 + 0.25 * (this.lap ?? 0))); }
+  /** Prochain palier ; null : cette table a tout donné. */
+  get goal() { return this.nested && this.purse && !this.over ? this.goals[this.tier] ?? null : null; }
+  get lacks() { return Math.max(0, (this.goal ?? 0) - this.gain); }
+  /** Bourse pleine : le palier reste dû. */
+  get flush() { return this.purse.n >= this.purse.max; }
+  earn() {
+    while (this.goal !== null && !this.flush && this.gain >= this.goal) {
+      this.tier++;
+      this.purse.n++;
+      this.purse.won++;
+      this.wonAt = this.now;
+      this.say('UNE BILLE GAGNÉE', `VOUS EN AVEZ ${this.purse.n}`, 3, 'jackpot');
+      this.sound('gagne');
+      if (this.bout) this.reopen(this.goal === null || this.flush);
+    }
+  }
+  /** Sur le seuil, y a-t-il une bille à gagner en restant ? */
+  get tempted() { return !!this.nested && this.goal !== null && !this.sure && !this.flush; }
+  get exit() { return this.rules.labels[act.dare]?.[0] ?? act.dare; }
+  /** Rester : la porte claque, la bille revient vers un batteur, `to`. Plus de jauge, de surprise ni de seconde bille. */
+  stay(b, to) {
+    const { world, table } = this, from = [b.x, b.y, b.z];
+    for (const o of this.playing) if (o !== b && (o.frozen || o.sunk || !o.held)) world.removeBall(o);
+    if (this.multi) this.calm();
+    this.dismiss();
+    Object.assign(table.well, { open: false, since: 0 });
+    const lit = act.main.filter((k) => k !== act.dare);
+    Object.assign(this, { hush: false, prize: this.chosen ?? this.prize, chosen: null, offer: null, queue: [], endAt: 0, charge: 0, dueAt: 0, saveUntil: this.now + HOP + GRACE, bout: { lit: this.unpaid ?? new Set(lit), all: lit, value: Math.round(this.goals.at(-1) / LURE / 1e5) * 1e5, from: this.gain, beat: this.now + 0.8 } });
+    let t = 0;
+    b.frozen = b.sunk = false;
+    b.held = { step: (o, dt) => {
+      t = Math.min(HOP, t + dt);
+      const u = t / HOP, k = u * u * (3 - 2 * u);
+      Object.assign(o, { x: from[0] + (to.x - from[0]) * k, y: from[1] + (to.y - from[1]) * k, z: from[2] + (to.z - from[2]) * k + 0.05 * Math.sin(Math.PI * u), vx: to.vx, vy: to.vy, vz: 0 });
+      if (u >= 1) o.held = null;
+    } };
+    this.say('LA PORTE SE FERME', `ENCORE ${millions(this.lacks)} POUR UNE BILLE`, 3, null);
+    this.sound('claque');
+  }
+  /** Un coup, en prolongations : tir allumé, sortie, ou rien. */
+  overtime(e) {
+    const { bout } = this, keys = [this.made, touched(e)];
+    if (keys.includes(act.dare)) return this.reopen(false); // la question sera reposée : on n'en sort jamais par accident
+    if (!this.made || !bout.lit.delete(this.made)) return;
+    this.add(bout.value);
+    this.flash.set(this.made, this.now + 1);
+    this.wounds.push({ key: this.made, from: e, d: 4, at: this.now });
+    if (this.wounds.length > 12) this.wounds.shift();
+    if (!bout.lit.size) bout.lit = new Set(bout.all);
+    if (this.lacks) this.say(`+ ${money(bout.value)}`, `ENCORE ${millions(this.lacks)}`, 1.6);
+    this.sound('step', 6 - bout.lit.size);
+  }
+  /** Le cœur bat, plus vite près du but et sur la dernière bille. */
+  pulse(now) {
+    const { bout } = this;
+    if (now < bout.beat) return;
+    bout.beat = now + (this.purse.n === 1 ? 0.62 : 0.95) - 0.2 * Math.max(0, Math.min(1, (this.gain - bout.from) / (this.goal - bout.from)));
+    this.sound('coeur');
+  }
+  /** La porte se rouvre. `sure` : on tombe sans plus de question. */
+  reopen(sure) {
+    Object.assign(this, { unpaid: this.bout?.lit ?? null, bout: null, sure, saveUntil: Math.max(Number.isFinite(this.saveUntil) ? this.saveUntil : 0, this.now + 12), burst: this.now + 0.9 });
+    Object.assign(this.table.well, { open: true, since: 0 });
+    if (this.wonAt !== this.now) this.say('LA PORTE SE ROUVRE', 'LAISSEZ-VOUS TOMBER !', 4, act.scene);
+    this.sound('ready');
   }
 
   // ── Surprises
@@ -288,12 +364,12 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   }
   /** Réveillée par la bille, au hasard de celles de la table. */
   surprise() {
-    if (this.lesson || this.multi || this.playing.length !== 1 || this.queue.length || (this.nested && this.task.time)) return;
+    if (this.lesson || this.multi || this.playing.length !== 1 || this.queue.length || (this.nested && (this.task.time || this.bout || this.lured === this.task))) return;
     const kinds = this.nested ? Object.keys(act.twists).filter((k) => k !== this.lastTwist && !this.mission.steps.some((q) => q.twist === k)) : this.fair.filter((k) => !this.won.has(k)), kind = kinds[Math.floor(this.now * 200) % kinds.length];
     if (!kind) return;
     this.lastTwist = kind;
     this.roused = 0;
-    if (this.nested) this.protect();
+    if (this.nested) this.protect(), this.task.own && (this.lured = this.task); // devant le dernier coup, une seule : on n'amasse pas à l'abri
     this.conjure(kind);
     this.say(...act.twists[kind], 3, null);
     this.sound('mode');
@@ -320,12 +396,14 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
 
   tick(now) {
     super.tick?.(now);
+    if (this.purse) this.earn();
     if (this.nested) {
       this.present(now);
       if (this.offer || this.open || this.learnt) return;
       this.seen.tick(now);
       if (this.coach) for (const b of this.coach.tick(now, this.world, this.aims())) this.sound('top', b);
       if (this.begun !== this.task) this.begins();
+      if (this.bout) return this.pulse(now);
     }
     const { toys } = this.table, ups = this.world.flippers.map((f) => f.pressed), press = ups.some((p, i) => p && !this.wasUp?.[i]);
     this.wasUp = ups;
@@ -362,21 +440,23 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   status() {
     if (!this.nested) return this.twist ? `${act.twists[this.twist.kind][0]} · ENCORE ${this.twist.need - this.twist.count}` : super.status();
     if (this.open) return act.fall;
+    if (this.bout) return `ENCORE ${millions(this.lacks)} · UNE BILLE`;
     if (this.offer) return 'CHOISISSEZ VOTRE BONUS';
     const n = this.needOf();
     return n > 1 ? `${this.task.text} · ${this.made_}/${n}` : this.task.text;
   }
   /** Jauge du tir offert, de 0 à 1. */
-  get gauge() { return this.nested && !this.over && !this.offer && !this.open ? [{ w: 1, k: this.charge / act.full }] : null; }
+  get gauge() { return this.nested && !this.over && !this.offer && !this.open && !this.bout ? [{ w: 1, k: this.charge / act.full }] : null; }
   /** La mission, étape par étape, pour le panneau. */
   get quest() {
     if (this.over) return null;
     if (!this.nested) return this.twist && { act: 'ATTRACTION', title: act.twists[this.twist.kind][0], charge: null, steps: [{ text: this.table.toys.gun.ball ? 'VISEZ, PUIS FEU' : this.table.toys.claw.ball ? 'MARTELEZ LES BATTEURS !' : act.twists[this.twist.kind][1], need: this.twist.need, done: this.twist.count, now: true, time: Number.isFinite(this.twist.until) ? Math.max(0, Math.ceil(this.twist.until - this.now)) : 0 }], hint: `${this.won.size} sur ${this.fair.length} avant la Grande Folie` };
+    if (this.bout) return { act: 'LA PORTE EST FERMÉE', title: 'UNE BILLE À GAGNER', steps: [{ text: `TIRS ALLUMÉS : ${millions(this.bout.value).slice(0, -2)} MILLIONS CHACUN`, need: 1, done: 0, now: true, past: false, time: 0 }], hint: null, twist: null, foot: null, exit: this.exit, charge: null, ball: this.ball };
     const rest = Math.max(0, Math.ceil(this.dueAt - this.now)), t = this.twist && !this.twist.step ? this.twist : null;
     return {
       act: this.lesson ? `LEÇON ${this.lesson.index + 1} SUR 5` : this.phase === 2 ? 'LE GARDIEN' : this.mission === this.again ? 'REVANCHE' : `MISSION ${this.phase + 1} SUR 2`, title: this.open ? 'LA FENÊTRE EST OUVERTE' : this.offer ? 'CHOISISSEZ UN BONUS' : this.mission.name,
       steps: this.open ? [] : this.offer ? this.picks : this.mission.steps.map((s, i) => ({ text: s.text, need: this.needOf(s), done: i < this.step ? this.needOf(s) : i === this.step ? this.made_ : 0, now: i === this.step, past: i < this.step, time: i === this.step && this.dueAt ? rest : 0 })),
-      hint: this.open ? act.fall : this.offer ? 'Visez l’un des trois médaillons éclairés' : this.lesson ? this.lesson.text : this.dares ? `Ou défiez le gardien tout de suite : ${this.rules.labels[act.dare]?.[0] ?? ''}` : null,
+      hint: this.open ? (this.tempted ? null : act.fall) : this.offer ? 'Visez l’un des trois médaillons éclairés' : this.lesson ? this.lesson.text : this.dares ? `Ou défiez le gardien tout de suite : ${this.rules.labels[act.dare]?.[0] ?? ''}` : null,
       twist: t && { name: act.twists[t.kind][0], text: this.table.toys.gun.ball ? 'VISEZ UN GRAND TIR, PUIS FEU' : this.table.toys.claw.ball ? 'MARTELEZ LES BATTEURS !' : act.twists[t.kind][1], left: Math.max(0, Math.ceil(t.until - this.now)), count: t.count, need: t.need },
       foot: this.lesson ? 'T : leçon suivante · Entrée : repartir en carrière' : null,
       charge: this.lesson && !this.lesson.boss ? null : this.charge / act.full, ball: this.ball,
@@ -387,6 +467,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   /** Les flèches du plateau montrent les tirs de la mission, et rien d'autre. */
   light(name) {
     if (!this.nested || !name.startsWith('fleche-') || this.over || this.tilted || this.now < this.burst) return super.light(name);
+    if (this.bout && name === `fleche-${act.dare}`) return 0.7 + 0.3 * Math.sin(this.now * 3); // la sortie respire, les tirs payants clignotent
     const shot = name.slice(7), lit = this.isOrange(shot) || (!this.offer && act.arrows?.[shot]?.some((k) => this.isOrange(k)));
     return lit ? ((this.now * 2.6) % 1 < 0.6 ? 1 : 0.1) : (this.flash.get(shot) ?? 0) > this.now ? 0.6 : 0.03;
   }

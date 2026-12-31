@@ -100,6 +100,7 @@ export class Boon {
   }
   /** Une bille neuve attend au lanceur. */
   ball() {
+    if (this.game.bout) return; // en prolongations, on joue avec ce qui reste
     this.left = this.count('ressort');
     this.more(this.count('jumelle'));
   }
@@ -130,7 +131,7 @@ export class Boon {
   /** Relève : cette bille perdue revient-elle ? */
   relay() {
     const now = this.game.now;
-    if (!this.has('releve') || now < this.relayAt + (this.count('releve') > 1 ? 12 : 20)) return false;
+    if (!this.has('releve') || this.game.bout || now < this.relayAt + (this.count('releve') > 1 ? 12 : 20)) return false;
     this.relayAt = now;
     this.saved();
     return true;
@@ -154,7 +155,7 @@ export class Boon {
       b.tint = this.raging && pulse ? [0.3, 1.5, 0.45] : b.charge ? (pulse ? [0.5, 0.9, 2.2] : [0.3, 0.5, 1.4]) : this.has('elan') && b.rush > (this.count('elan') > 1 ? 1.15 : 1.6) ? [1.9, 1.7, 1.3] : this.tint;
     }
     if (g.over || g.tilted) return void (this.rate = 1);
-    if (this.has('renvoi')) for (const s of ['g', 'd']) {
+    if (this.has('renvoi') && !g.bout) for (const s of ['g', 'd']) {
       if (g.kickback[s]) this.spent[s] = null;
       else if (now > (this.spent[s] ??= now) + (this.count('renvoi') > 1 ? 12 : 20)) g.kickback[s] = true;
     }

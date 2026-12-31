@@ -38,7 +38,7 @@ export class Game extends Hatched(Base, HATCH) {
     return t < 0 ? 0.05 : Math.max(0.35, 1.6 - t * 1.5);
   }
   place() { return this.open ? 'ouvert' : null; }
-  where() { return this.open ? 'TOMBEZ DANS LA FENÊTRE' : this.offer ? 'CHOISISSEZ VOTRE BONUS' : `BILLE ${this.ball} · ${this.left} ${this.night ? HATCH.whatDark : HATCH.what}`; }
+  where() { return this.open ? 'TOMBEZ DANS LA FENÊTRE' : this.offer ? 'CHOISISSEZ VOTRE BONUS' : `${this.left} ${this.night ? HATCH.whatDark : HATCH.what}`; }
   /** Le panneau, comme dans les tables du dessous : ici, une seule chose à faire. */
   get quest() {
     if (!this.nested || this.over) return null;

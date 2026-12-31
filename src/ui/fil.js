@@ -1,6 +1,6 @@
 // Le fil à plomb : toute l'interface de jeu tient sur une corde, au bord gauche de l'écran. Elle tremble là où la bille cogne.
 // Chaque étape est une perle ; seule celle à faire est écrite. La mission se déplie quelques secondes quand elle change.
-import { SEALS } from '../kit/game.js';
+import { SEALS, millions } from '../kit/game.js';
 import { BONE, PLASMA, phrase } from './outils.js';
 import { Corde, bead, plumb } from './corde.js';
 
@@ -14,7 +14,7 @@ export function strand(game) {
   if (game.over) return null;
   const q = game.quest;
   if (q && (game.nested || q.charge === null)) return {
-    key: `${q.act}|${q.title}`, tag: phrase(q.act), title: phrase(q.title), charge: q.charge, note: q.hint ? phrase(q.hint) : '', foot: q.foot,
+    key: `${q.act}|${q.title}`, tag: phrase(q.act), title: phrase(q.title), charge: q.charge, note: q.hint ? phrase(q.hint) : '', foot: q.exit ? `Pour rouvrir la porte : ${phrase(q.exit)}` : q.foot,
     beads: q.steps.map((s) => ({ text: phrase(s.text), count: s.need > 1 && !s.past ? `${s.done}/${s.need}` : '', time: s.time, k: s.past ? 1 : s.need > 1 ? s.done / s.need : 0, now: s.now, past: s.past })),
     twist: q.twist && { text: phrase(q.twist.text), count: q.twist.need > 1 ? `${q.twist.count}/${q.twist.need}` : '', time: q.twist.left, k: q.twist.count / q.twist.need },
   };
@@ -145,17 +145,48 @@ export class Fil {
   /** Au bout : les billes qui restent, enfilées, et le plomb, gravé de l'étage. */
   foot(g, game, play) {
     const { corde } = this, end = corde.at(corde.span), up = corde.at(corde.span - 16), lean = -Math.atan2(end[0] - up[0], end[1] - up[1]);
-    const left = game.over ? 0 : Math.max(0, 3 - game.ball) + (game.extra ?? 0);
+    // Dans la Descente, la bourse passe de table en table. Une bille gagnée descend le long du fil et rejoint les autres.
+    const purse = play.state === 'monte' ? null : play.purse, left = game.over ? 0 : purse ? purse.n - 1 : Math.max(0, 3 - game.ball) + (game.extra ?? 0), slot = (i) => corde.span - 14 - 13 * i;
+    if (purse && purse.won > (this.won ?? 0)) (this.slide = this.t), corde.pluck(0.35, 900);
+    this.won = purse?.won ?? 0;
     for (let i = 0; i < Math.min(5, left); i++) {
-      const [x, y] = corde.at(corde.span - 14 - 13 * i), m = g.createRadialGradient(x - 1.8, y - 2, 0.4, x, y, 5.4);
+      const drop = i === left - 1 ? Math.min(1, (this.t - (this.slide ?? -9)) / 0.7) ** 2 : 1, [x, y] = corde.at(slot(i) - (1 - drop) * corde.span * 0.6), m = g.createRadialGradient(x - 1.8, y - 2, 0.4, x, y, 5.4);
       m.addColorStop(0, '#fff'); m.addColorStop(0.35, '#aeb4ba'); m.addColorStop(1, '#23272b');
       g.fillStyle = m; g.beginPath(); g.arc(x, y, 5.2, 0, 7); g.fill();
+    }
+    // La suivante, creuse, se remplit avec les points faits ici.
+    const goal = purse && !purse.free ? game.goal ?? null : null;
+    if (goal !== null) {
+      const at = corde.at(slot(left) - 8), k = Math.max(0, Math.min(1, game.gain / goal));
+      g.save();
+      g.fillStyle = '#0b0c0e'; g.beginPath(); g.arc(...at, 7.5, 0, 7); g.fill();
+      g.beginPath(); g.arc(...at, 6.4, 0, 7); g.clip();
+      g.fillStyle = PLASMA; g.fillRect(at[0] - 7, at[1] + 6.4 - 12.8 * k, 14, 13);
+      g.restore();
+      g.lineWidth = 1.4; g.strokeStyle = BONE; g.beginPath(); g.arc(...at, 6.8, 0, 7); g.stroke();
+      this.text(g, [millions(game.lacks)], at[0] + 16, at[1] + 5, 13, game.bout ? PLASMA : BONE, 600);
     }
     plumb(g, end, 13, lean);
     if (play.entries?.length || game.nested) {
       const floor = String((play.depth ?? 0) + 1);
       this.text(g, [`Étage ${floor}`], end[0] + 22, end[1] + 21, 13, BONE, 600);
     }
+  }
+}
+
+/** Le seuil d'une table : la réponse de chaque batteur, écrite à son pied. Pâle tant qu'elle ne compte pas encore. */
+export class Seuil {
+  constructor(left, right) { Object.assign(this, { nodes: [left, right], on: null }); }
+  draw(play, game, camera, V) {
+    const on = play.state === 'seuil';
+    if (on !== this.on) (this.on = on), this.nodes.forEach((n) => (n.hidden = !on));
+    if (!on) return;
+    const pair = game.world.flippers.filter((f) => !f.pz && f.py < 0.3).sort((a, b) => a.px - b.px);
+    this.nodes.forEach((n, i) => {
+      const f = pair.at(-i), p = V(f.px, f.py - 0.045, 0.02).project(camera);
+      n.classList.toggle('pret', play.t >= 0.6);
+      n.style.transform = `translate(${((p.x + 1) / 2) * innerWidth}px, ${Math.min(innerHeight - 44, ((1 - p.y) / 2) * innerHeight)}px) translate(${i ? '-60%' : '-40%'}, 0)`;
+    });
   }
 }
 
