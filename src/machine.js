@@ -8,6 +8,7 @@ import { domes, openings, signature, staticParts } from './view/parts.js';
 import { apronArt, cardsArt } from './view/draw.js';
 import { ballSpots, domeMaterial, env, flipperSpots, insertLevels, insertMaterial, levels, moonlight, playfieldMaterial, staticMaterial, trackMap, paneMaterial, translite, useTheme, varnishMirror } from './view/materials.js';
 import { Stage } from './view/stage.js';
+import { inflate, unpackFloor } from './view/lumiere.js';
 import { buildRoom } from './view/room.js';
 import { V } from './view/geo.js';
 
@@ -28,8 +29,8 @@ const canvasMap = (c, aniso = 16) => {
 export const pack = (entry) => {
   const files = Promise.all([
     fetch(`bake/${entry.id}/table.json`).then((r) => r.json()),
-    fetch(`bake/${entry.id}/plateau.bin`).then((r) => r.arrayBuffer()),
-    fetch(`bake/${entry.id}/pieces.bin`).then((r) => r.arrayBuffer()),
+    fetch(`bake/${entry.id}/plateau.lum`).then(inflate),
+    fetch(`bake/${entry.id}/pieces.lum`).then(inflate),
     themes[`./tables/${entry.id}/index.js`](),
   ]);
   files.catch(() => {}); // une panne se dit à l'ouverture de la table, dans `load`
@@ -42,9 +43,10 @@ export async function load(entry, renderer, fail, files = pack(entry)) {
   const [info, floorData, pieceData] = await files.catch(() => fail('Lumière précalculée absente : lancer « npm run bake ».'));
   const stale = import.meta.env.DEV ? info.signature !== signature(parts) : JSON.stringify(info.kinds) !== JSON.stringify([...parts].map(([kind, g]) => [kind, g.attributes.position.count]));
   if (stale) fail('La table a changé depuis le calcul de la lumière : lancer « npm run bake ».');
+  const floor = unpackFloor(new Uint8Array(floorData), info.nx, info.ny, info.groups);
   const lights = Array.from({ length: info.groups }, (_, g) => {
     const n = info.nx * info.ny * 4;
-    const t = new THREE.DataTexture(new Uint16Array(floorData, g * n * 2, n), info.nx, info.ny, THREE.RGBAFormat, THREE.HalfFloatType);
+    const t = new THREE.DataTexture(floor.subarray(g * n, (g + 1) * n), info.nx, info.ny, THREE.RGBAFormat, THREE.HalfFloatType);
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.magFilter = THREE.LinearFilter;
     t.generateMipmaps = true;

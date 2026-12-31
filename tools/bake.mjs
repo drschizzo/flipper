@@ -4,6 +4,8 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
+import { gzipSync } from 'node:zlib';
+import { packFloor } from '../src/view/lumiere.js';
 import * as THREE from 'three';
 import { MeshBVH, SAH } from 'three-mesh-bvh';
 import { openings, signature, staticParts } from '../src/view/parts.js';
@@ -101,8 +103,8 @@ async function run(id, spp) {
   for (let i = 0; i < total; i++) for (let g = 0; g < GROUPS; g++) for (let q = 0; q < 3; q++) bytes[(i * GROUPS + g) * 4 + q] = Math.round(255 * Math.sqrt(Math.min(1, verts[(i * GROUPS + g) * 3 + q] / RANGE)));
   const dir = `public/bake/${id}`;
   mkdirSync(dir, { recursive: true });
-  writeFileSync(`${dir}/plateau.bin`, image);
-  writeFileSync(`${dir}/pieces.bin`, bytes);
+  writeFileSync(`${dir}/plateau.lum`, gzipSync(packFloor(image, NX, NY, GROUPS), { level: 9 }));
+  writeFileSync(`${dir}/pieces.lum`, gzipSync(bytes, { level: 9 }));
   writeFileSync(`${dir}/table.json`, JSON.stringify({ signature: signature(parts), nx: NX, ny: NY, groups: GROUPS, range: RANGE, total, kinds: [...parts].map(([kind, g]) => [kind, g.attributes.position.count]) }));
   const mean = Array.from({ length: GROUPS }, (_, g) => { let s = 0; for (let i = 0; i < NX * NY; i++) s += lit[(i * GROUPS + g) * 3 + 1]; return (s / NX / NY).toFixed(3); });
   console.log(`${id} : ${((performance.now() - t0) / 1000).toFixed(1)} s, ${total} sommets, éclairement moyen du plateau par groupe : ${mean}`);
