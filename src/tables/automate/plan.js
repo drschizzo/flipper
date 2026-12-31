@@ -4,6 +4,7 @@ import { pendulum } from '../../physics/devices.js';
 import { ARCH, AXIS, LEFT, RIGHT, X, arcThrough, at } from '../../kit/cabinet.js';
 import { Plan } from '../../kit/plan.js';
 import { well } from '../../kit/hatch.js';
+import { engine } from '../../kit/engines.js';
 
 export const HEART = { x: AXIS, y: 0.79, r: 0.021 };
 export const PENDULUM = { x: AXIS, y: 0.727, swing: 0.034, period: 1.7, r: 0.0125, top: 0.178 };
@@ -85,6 +86,7 @@ export function build() {
   p.on('escalier', 'escalier', 0.9);
   p.on('chaine-entree', 'chaine', 0.05);
   p.on('chaine', 'chaine', 0.28);
+  engine(p, 'aiguille');
   return Object.assign(p, { bob, gear });
 }
 export const opening = (t) => (t.bob.gain = 0);

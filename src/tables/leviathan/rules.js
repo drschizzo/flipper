@@ -1,6 +1,7 @@
 // Le Léviathan : missions, combat du kraken, amarrage au quai, plongée dans les Abysses, grue du port.
 import { Game as Base, allDown, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
+import { WithEngine } from '../../kit/engines.js';
 
 const MAIN = ['orbite-g', 'machoire', 'cabine', 'abime', 'orbite-d'];
 const modes = [
@@ -26,12 +27,13 @@ export const RULES = {
     kraken: { balls: 3, title: 'COMBAT DU KRAKEN', sub: 'CHAQUE TENTACULE : JACKPOT', scene: 'kraken', status: 'COMBAT DU KRAKEN', music: 'kraken' },
     tresor: { balls: 2, title: 'LE TRÉSOR', sub: 'PIÈCES D’OR AUX RAMPES', scene: 'tresor', jack: ['machoire', 'abime', 'captif'], value: 750000, step: 500000, status: 'PIÈCES D’OR AUX RAMPES' },
   },
+  ledger: { hole: 'cabine', big: 'plongee', small: 'kraken', names: { missions: 'LES MISSIONS', grand: 'LE SUPER JACKPOT', petit: 'LE SECOND MULTIBILLE', jouet: 'L’ÉCLUSE', adresse: 'L’ADRESSE', folie: 'LA GRANDE FOLIE' } },
   final: { name: 'LE RÉVEIL DU LÉVIATHAN', sub: 'IL EST LÀ. TOUS LES TIRS !', shot: 'kraken', scene: 'kraken', balls: 4, lit: ['IL SE RÉVEILLE…', 'ENTREZ DANS LA CABINE'], last: 'VISEZ LA GUEULE !', win: 'LE LÉVIATHAN SALUE', winSub: 'CAPITAINE ! 50 000 000', lost: ['IL SE RENDORT…', 'RETOUR À LA CABINE'] },
 };
 
-/** Dans la descente (`nested`) : deux de ces quatre missions, puis le kraken. */
-const ACT = {
-  dare: 'cabine', need: 5, full: 16, guard: 9, main: MAIN, choices: ['machoire', 'cabine', 'abime'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE HUBLOT', scene: 'plongee',
+/** Dans la descente (`nested`) : deux de ces cinq missions, puis le kraken. */
+export const ACT = {
+  dare: 'cabine', need: 5, full: 21, guard: 7, main: MAIN, choices: ['machoire', 'cabine', 'abime'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE HUBLOT', scene: 'plongee',
   arrows: { kraken: ['tentacule', 'gueule'] },
   missions: [
     { name: 'TEMPÊTE EN VUE', scene: 'tempete', steps: [
@@ -42,6 +44,8 @@ const ACT = {
       { shots: ['passe'], text: 'SECOUEZ LE BANC AUX BOUÉES' }, { shots: ['proie'], need: 5, twist: 'proies', text: 'CHASSEZ LES CRABES' }, { shots: ['captif'], text: 'SONNEZ LA CLOCHE DE PLONGÉE' }, { shots: ['cabine'], text: 'FAITES VOTRE RAPPORT' }] },
     { name: 'LE CÂBLE COUPÉ', scene: 'cable', steps: [
       { shots: ['tourniquet'], need: 10, text: 'DÉROULEZ LE CÂBLE' }, { shots: ['machoire', 'orbite-d', 'abime'], order: true, text: 'RACCORDEZ-LE DANS L’ORDRE' }, { shots: ['cabine'], text: 'APPELEZ LA SURFACE' }] },
+    { name: 'L’ÉCLUSE', scene: 'plongee', steps: [
+      { shots: ['harpon'], need: 2, text: 'DEUX HARPONS : ARMEZ LES VANNES' }, { shots: ['ecluse'], need: 1, do: 'rouse', text: 'REMPLISSEZ L’ÉCLUSE, PUIS VERSEZ', sub: 'ORBITE GAUCHE, BATTEUR DROIT' }, { shots: ['machoire', 'abime'], need: 1, text: 'SORTEZ PAR UNE RAMPE' }] },
   ],
   boss: { name: 'LE KRAKEN', scene: 'kraken', steps: [
     { shots: ['tentacule'], need: 3, do: 'guard', text: 'FRAPPEZ SES TENTACULES' }, { shots: ['gueule'], own: true, do: 'gape', text: 'SA GUEULE EST OUVERTE' },
@@ -49,7 +53,10 @@ const ACT = {
   twists: { proies: ['LES CRABES', 'TOUCHEZ-EN TROIS'], tempete: ['TEMPÊTE !', 'DEUX GRANDS TIRS MALGRÉ LE ROULIS'], griffe: ['UN TENTACULE VOUS GUETTE', 'ARRACHEZ-LUI LA BILLE'], colosse: ['LE SCAPHANDRIER', 'FRAPPEZ-LE TROIS FOIS'] },
 };
 
-export class Game extends ByMissions(Base, ACT) {
+/** Le mécanisme propre à la table. */
+export const ENGINE = { key: 'ecluse', name: 'L’ÉCLUSE', sub: 'ENTREZ PAR L’ORBITE GAUCHE', arm: ['harpon'], need: 3, span: 30, avoid: ['orbite-g'], won: 'ÉCLUSE DÉVERSÉE' };
+
+export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();
@@ -177,8 +184,8 @@ export class Game extends ByMissions(Base, ACT) {
     this.flash.set('cabine', this.now + 1);
     this.chain('cabine');
     if (this.abyssLit && !this.inAbyss) return this.dive(b);
-    if (this.jackpot('cabine') || this.final('cabine') || this.progress('cabine')) return cabine.eject(b, 1.4);
-    if (this.modeLit && !this.mode && !(this.multi && this.done.size === RULES.modes.length)) {
+    if (this.pays('cabine')) return cabine.eject(b, 1.4);
+    if (this.modeLit && !this.mode && !(this.multi && this.ready4final)) {
       this.startMode();
       return cabine.eject(b, 3);
     }
@@ -193,7 +200,7 @@ export class Game extends ByMissions(Base, ACT) {
     this.bonus++;
   }
 
-  tilts() { this.table.tentacles.forEach((t) => (t.wanted = 0)); }
+  tilts() { super.tilts(); this.table.tentacles.forEach((t) => (t.wanted = 0)); }
   modeBegins(e) { if (e.by === 'harpon') this.raiseBank('harpon'); }
   finalBegins() {
     this.lives = [1, 1, 1];

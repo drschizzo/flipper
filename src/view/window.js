@@ -5,6 +5,7 @@ import { texture, uniform, uv } from 'three/tsl';
 import { Draw } from './draw.js';
 import { poolMaterial, portalMaterial } from './materials.js';
 import { V, turned } from './geo.js';
+import { ENGINE_SPOT } from './engines.js';
 
 /** Quartier : un secteur plat, en `mats` matières alternées. Ouvert, il a glissé tout entier sous la jante, dessin compris. */
 function quarter(from, span, r0, r1, mats) {
@@ -80,7 +81,8 @@ export function hatchway(stage, { x, y, r, z = 0 }, { hub, mats, parent, rim = s
 /** Repères des tirs demandés : un petit projecteur éclaire le plateau à leur pied, et de rien d'autre. `spots` : [tir, x, y, , hauteur]. */
 export function markers(stage, spots) {
   const { bumpers } = stage.world.table, mid = (k) => bumpers.reduce((a, b) => a + b[k], 0) / (bumpers.length || 1);
-  const all = [...spots, ...(bumpers.length ? [['bouee', mid('ax'), mid('ay'), 0, 0.03]] : [])];
+  const { engine } = stage.world.table;
+  const all = [...spots, ...(engine ? [ENGINE_SPOT[engine.kind]] : []), ...(bumpers.length ? [['bouee', mid('ax'), mid('ay'), 0, 0.03]] : [])];
   const disc = new THREE.CircleGeometry(0.036, 40).rotateX(-Math.PI / 2);
   const list = all.map(([key, x, y, , lift = 0]) => {
     // Le sol sous le repère : le plateau, l'étage du dessous (-0.07) ou celui du haut (0.088).

@@ -4,6 +4,7 @@ import { Bowl } from '../../physics/shapes.js';
 import { ARCH, AXIS, LEFT, RIGHT, X, arcThrough, at } from '../../kit/cabinet.js';
 import { Plan } from '../../kit/plan.js';
 import { well } from '../../kit/hatch.js';
+import { engine } from '../../kit/engines.js';
 
 /** La planète du médaillon : dans la descente, elle s'ouvre… sur le Comptoir. */
 export const ORB = { x: AXIS, y: 0.415, r: 0.0505 };
@@ -72,5 +73,6 @@ export function build() {
   p.on('saturne', 'saturne', 0.25);
   p.on('trou-entree', 'trou', 0.1);
   p.on('trou', 'trou', 0.85);
+  engine(p, 'amarrage');
   return p;
 }

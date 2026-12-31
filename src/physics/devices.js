@@ -85,7 +85,7 @@ export function dropTarget(a, b, { name, z = 0, ...extra }) {
   s.onHit = (ball, c, hard, world) => {
     if (s.down || hard < 0.12) return;
     s.down = true;
-    world.emit('drop', { name, shape: s, strength: hard, x: ball.x, y: ball.y });
+    world.emit('drop', { name, shape: s, strength: hard, ball, x: ball.x, y: ball.y });
   };
   return s;
 }

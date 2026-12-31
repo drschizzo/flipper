@@ -1,7 +1,7 @@
 # Le Salon des flippers
 
 Cinq flippers originaux dans le navigateur (WebGPU) : physique de bille dédiée, lumière précalculée, musique et images
-faites ici, aucune ressource tierce. **Jouer : https://drschizzo.github.io/flipper/** (navigateur avec WebGPU conseillé)
+faites ici, sauf la musique d'ambiance (voir « Musique »). **Jouer : https://drschizzo.github.io/flipper/** (navigateur avec WebGPU conseillé)
 
 ```bash
 npm install
@@ -17,6 +17,13 @@ npm run bake -- titan 20     # à relancer pour une table dont la géométrie ou
 | **Le Grand Automate** (1889) | étage à deux batteurs et trois cloches, balancier devant le cœur, horloge que les tirs font avancer |
 | **Cap sur Titan** (1957) | trou noir où la bille tourne avant de tomber, fusée qui la rend à la verticale, champ d'astéroïdes |
 | **Le Temple du Volcan** (1936) | pont-levis à abattre, rail en spirale qui garde trois billes jusqu'à l'éruption, serpent qui crache la bille au signal du joueur |
+
+Chaque table a aussi son mécanisme, qui change ce que l'on fait de la bille : **écluse** qui se remplit sous elle (Léviathan), **train
+fantôme** qui l'emporte au batteur du haut (Foire), **aiguille** qui la fait tourner et d'où on la lâche (Automate), **amarrage** d'une bille
+à percuter avec une autre (Titan), **totem** dont la face choisit ce que paiera le temple (Volcan).
+
+Six sceaux de nature différente (missions, super jackpot, second multibille, mécanisme, adresse, Grande Folie) mènent au final, ou bien les
+six missions. Un même tir paie le jackpot et avance la mission. Les règles complètes de chaque table se lisent en jeu (**R**) et au salon.
 
 Chaque table : six missions, un final, des multibilles, enchaînements ×2 à ×7, renvois, prime, bille en plus, tir d'adresse, tilt.
 
@@ -34,9 +41,15 @@ Chaque table : six missions, un final, des multibilles, enchaînements ×2 à ×
 | `src/kit/descent.js`, `src/view/dive.js` | La Descente (`?descente`, ou `?descente&tour=2` pour essayer directement la nuit) : du Comptoir à la Foire, au Grand Automate, au Léviathan, au Temple du Volcan, à Titan… qui contient le Comptoir, un tour plus raide et, une fois sur deux, de nuit ; règles, puis caméra et raccord |
 | `src/view/warm.js` | Programmes graphiques préparés en parallèle au chargement : sans lui, une première visite fige la page plus d'une minute |
 | `src/kit/hatch.js` | La fenêtre d'une table sur la suivante, et le choix d'un bonus |
-| `src/kit/act.js` | Une table de la descente est un acte : deux missions tirées parmi quatre (des tirs à réussir dans l'ordre, un certain nombre de fois), puis son gardien ; surprises en cours de partie, jauge du « tir offert ». Les missions sont décrites en tête de chaque `src/tables/*/rules.js` |
+| `src/kit/act.js` | Une table de la descente est un acte : deux missions tirées parmi cinq (des tirs à réussir dans l'ordre, un certain nombre de fois), puis son gardien ; surprises en cours de partie, jauge du « tir offert ». Les missions sont décrites en tête de chaque `src/tables/*/rules.js` |
 | `src/kit/toys.js`, `src/view/toys.js` | Les mécanismes qui surgissent sur le plateau : proies, canon, miroirs, griffe, tempête, apesanteur, colosse. En partie libre, en gagner trois lance la Grande Folie |
-| `src/quest.js` | Panneau de la mission en cours, et bilan de fin de manche |
+| `src/kit/engines.js`, `src/view/engines.js` | Le mécanisme propre à chaque table : physique et règles, puis image |
+| `src/kit/coach.js`, `src/kit/aims.js`, `src/view/aim.js` | Aide au tir de l'entraînement : zone éclairée sur le batteur, trois tops, verdict en millisecondes. `aims.js` est écrit par `tools/visee.mjs` : à relancer si une rampe, un trou ou un batteur bouge |
+| `src/ui/fil.js`, `src/ui/corde.js` | L'interface de jeu : un fil à plomb simulé qui vibre avec la table et porte les étapes |
+| `src/ui/salon.js`, `src/ui/puits.js`, `src/ui/releve.js` | Le salon : les six tables l'une sous l'autre, et le relevé en 3D qui se décolle de la photo ; `src/ui/pose.js` est la caméra commune |
+| `src/ui/epure.js` | Le plan d'une table au trait, tiré de sa géométrie physique ; sert aux règles, au salon et au bilan |
+| `src/ui/regles.js`, `src/ui/notice.js` | Les règles : les nombres viennent des règles jouées, les explications de `notice.js` |
+| `src/sfx.js`, `src/audio.js`, `src/music.js`, `src/kit/airs.js` | Bruits mécaniques calculés au chargement ; mélange ; lecture des boucles |
 | `src/view/window.js` | Cette fenêtre à l'image : œil de verre, quartiers mobiles, projecteurs au pied des tirs demandés |
 | `src/kit/bonus.js`, `src/view/bonus.js` | Les seize bonus de la Descente, en quatre familles (Nombre, Force, Étincelle, Garde) qui se répondent : effets et tirage, puis fenêtres noyées dans le plateau, médaillons et ressort |
 | `src/view/shake.js` | Ce que les chocs font à l'image : ondes dans les pièces fixes, ressorts, décor qui balance, étincelles |
@@ -48,9 +61,20 @@ Chaque table : six missions, un final, des multibilles, enchaînements ×2 à ×
 | `tools/trous.mjs` | Trous : part des tirs directs avalés selon la vitesse, et retours vers un batteur |
 | `tools/bake.mjs` | Lumière : tracé de chemins par groupe de lampes |
 | `tools/tirs.mjs <id>` | Où part la bille selon l'instant de l'appui |
+| `tools/visee.mjs`, `tools/coach.mjs` | Fenêtres de visée de chaque tir depuis une bille calée ; puis un robot qui n'appuie qu'au top |
+| `tools/engins.mjs` | Où mènent les mécanismes : heures de l'aiguille, saut du train, capsule percutée |
+| `tools/photos.mjs [table…]` | Photos du salon, détourées, toutes de la même caméra (serveur de développement et Chrome requis). À relancer si une table change d'aspect |
+| `tools/musique.mjs`, `tools/fanfares.mjs` | Rendu des boucles et des fanfares en Opus |
 | `tools/endurance.mjs <id> [s]` | Parties d'un robot : billes coincées, durée, coût |
 
 Toucher : `Flipper` dans `src/physics/shapes.js`, pente dans `src/kit/plan.js`. `?qualite=basse|moyenne|haute` règle la résolution.
+
+## Musique
+
+Les airs sont des œuvres du domaine public (Satie, Joplin, Offenbach, Tchaïkovski, Holst, Grieg…, liste dans `tools/musique.mjs`),
+réorchestrées et rendues ici. Les **transcriptions MIDI** de départ viennent de la bibliothèque Lakh ; leurs auteurs et leurs licences ne
+sont pas connus. À vérifier, ou à remplacer, avant une diffusion large. Instruments : banque MuseScore_General (MIT) de S. Christian
+Collins, d'après FluidR3 de Frank Wen, adaptée par Michael Cowgill. Les fanfares (`tools/fanfares.mjs`) et tous les bruits sont composés ici.
 
 ## Licence
 

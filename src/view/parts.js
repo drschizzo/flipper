@@ -242,7 +242,7 @@ function rims(k, theme, table) {
     k.add('brass', turned([[r + 0.0042, 0], [r + 0.0037, 0.0004], [r, 0.0005], [r, 0]], [x, y, z], 48));
     for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3 + 0.2; k.add('steel', turned([[0.0011, 0], [0.0009, 0.0002], [0, 0.0003]], [x + (r + 0.0021) * Math.cos(a), y + (r + 0.0021) * Math.sin(a), z + 0.0004], 8)); }
   }
-  for (const m of table.magnets) k.add('steel', turned([[0.0125, 0], [0.0122, 0.0002], [0, 0.0002]], [m.x, m.y, 0], 36));
+  for (const m of table.magnets) if (!m.buried) k.add('steel', turned([[0.0125, 0], [0.0122, 0.0002], [0, 0.0002]], [m.x, m.y, 0], 36));
   for (const q of table.spinners) for (const s of [1, -1]) k.add('steel', tube([[q.x + s * q.half, q.y, 0.03], [q.x + s * q.half, q.y, 0.04]], 0.0014));
 }
 void W; void V;

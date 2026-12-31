@@ -23,6 +23,7 @@ export function touched(e) {
     case 'tic': return 'balancier';
     case 'tentacle': return 'tentacule';
     case 'hole': return e.name ?? e.hole.name;
+    case 'totem': return 'totem';
     case 'proie': case 'portail': case 'griffe': case 'colosse': return e.name;
     default: return null;
   }
@@ -85,7 +86,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   teach(lesson, index, mission = null) {
     const m = lesson.boss ? act.boss : lesson.steps ? { name: lesson.name, scene: act.scene, steps: lesson.steps } : act.missions[mission ?? lesson.mission];
     const back = mission !== null && lesson.mission !== undefined && mission !== lesson.mission; // une autre mission que celle du tableau
-    Object.assign(this, { lesson: { ...lesson, ...(back && { text: 'La mission qui vous a battu, en entier.', tip: 'Calez la bille, batteur levé, avant chaque tir.' }), index, name: lesson.boss ? `L’ÉPREUVE : ${m.name}` : m.name }, script: [m, m, m], phase: lesson.boss ? 2 : 0 });
+    Object.assign(this, { lesson: { ...lesson, ...(back && { text: 'La mission qui vous a battu, en entier.' }), index, name: lesson.boss ? `L’ÉPREUVE : ${m.name}` : m.name }, script: [m, m, m], phase: lesson.boss ? 2 : 0 });
   }
   /** À l'entraînement, une bille perdue revient tout de suite, vers un batteur ; l'épreuve se joue en trois billes. */
   redo(lost) {
@@ -323,6 +324,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
       this.present(now);
       if (this.offer || this.open || this.learnt) return;
       this.seen.tick(now);
+      if (this.coach) for (const b of this.coach.tick(now, this.world, this.aims())) this.sound('top', b);
       if (this.begun !== this.task) this.begins();
     }
     const { toys } = this.table, ups = this.world.flippers.map((f) => f.pressed), press = ups.some((p, i) => p && !this.wasUp?.[i]);
@@ -374,7 +376,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
     return {
       act: this.lesson ? `LEÇON ${this.lesson.index + 1} SUR 5` : this.phase === 2 ? 'LE GARDIEN' : this.mission === this.again ? 'REVANCHE' : `MISSION ${this.phase + 1} SUR 2`, title: this.open ? 'LA FENÊTRE EST OUVERTE' : this.offer ? 'CHOISISSEZ UN BONUS' : this.mission.name,
       steps: this.open ? [] : this.offer ? this.picks : this.mission.steps.map((s, i) => ({ text: s.text, need: this.needOf(s), done: i < this.step ? this.needOf(s) : i === this.step ? this.made_ : 0, now: i === this.step, past: i < this.step, time: i === this.step && this.dueAt ? rest : 0 })),
-      hint: this.open ? act.fall : this.offer ? 'Visez l’un des trois médaillons éclairés' : this.lesson ? (this.seen.misses >= 3 ? `Conseil : ${this.lesson.tip}` : this.lesson.text) : this.dares ? `Ou défiez le gardien tout de suite : ${this.rules.labels[act.dare]?.[0] ?? ''}` : null,
+      hint: this.open ? act.fall : this.offer ? 'Visez l’un des trois médaillons éclairés' : this.lesson ? this.lesson.text : this.dares ? `Ou défiez le gardien tout de suite : ${this.rules.labels[act.dare]?.[0] ?? ''}` : null,
       twist: t && { name: act.twists[t.kind][0], text: this.table.toys.gun.ball ? 'VISEZ UN GRAND TIR, PUIS FEU' : this.table.toys.claw.ball ? 'MARTELEZ LES BATTEURS !' : act.twists[t.kind][1], left: Math.max(0, Math.ceil(t.until - this.now)), count: t.count, need: t.need },
       foot: this.lesson ? 'T : leçon suivante · Entrée : repartir en carrière' : null,
       charge: this.lesson && !this.lesson.boss ? null : this.charge / act.full, ball: this.ball,

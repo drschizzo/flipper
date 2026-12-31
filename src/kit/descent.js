@@ -4,6 +4,8 @@ import { advance, TICK } from './clock.js';
 import { AXIS, LANE } from './cabinet.js';
 import { Boon } from './bonus.js';
 import { money } from './game.js';
+import { AIMS } from './aims.js';
+import { Coach } from './coach.js';
 import { LESSONS, lessonFor } from './lessons.js';
 
 export const DIVE = 2.4, AGAIN = 1.7, RISE = 2.6; // (s) première plongée, suivantes, remontée
@@ -65,6 +67,7 @@ export class Descent {
   again() {
     if (this.tour > 1) return this.skip();
     Object.assign(this, { level: 0, lap: 0, state: 'jeu', hurry: 1, bilan: null, stage: null });
+    for (const g of this.games) g.coach = null;
     const [g] = this.games;
     Object.assign(g, { boon: null, lap: 0 });
     g.world.setSlope(g.table.slope ?? PITCH);
@@ -81,6 +84,7 @@ export class Descent {
     g.world.setSlope(g.table.slope ?? PITCH);
     this.dusk();
     g.start();
+    g.coach = new Coach(AIMS[id]);
     g.teach(lesson, i, this.career?.of(id).mission ?? null);
     g.drop = () => { const l = landing(Math.round(g.now * 200)), b = g.world.addBall(l.x, l.y, l.z); b.vx = l.vx; b.vy = l.vy; g.saveUntil = Math.max(Number.isFinite(g.saveUntil) ? g.saveUntil : 0, g.now + 6); };
     Object.assign(g, { queue: [], skill: null });
@@ -97,7 +101,7 @@ export class Descent {
     if (stage) {
       g.best = stage.best; // l'entraînement n'entre pas au tableau des records
       const to = won ? career.nextLesson(id, stage.i + 1) : stage.i;
-      this.bilan = { at: 0, tag: `Entraînement · ${this.entries[this.level].title}`, title: won ? 'Leçon acquise' : 'L’épreuve vous résiste', name: g.lesson.name, lines: [`Leçons acquises : ${done.filter(Boolean).length} sur 5`, ...(won && g.lesson.boss ? ['Table scellée : un raccourci vers le gardien vous attend en carrière.'] : !won ? [g.lesson.tip] : [])], left: next(to < 0 ? stage.i : to), right: { ...again, label: 'REPARTIR EN CARRIÈRE' } };
+      this.bilan = { at: 0, tag: `Entraînement, ${this.entries[this.level].title}`, title: won ? 'Leçon acquise' : 'L’épreuve vous résiste', name: g.lesson.name, shot: won ? null : g.report?.shot ?? null, lines: [`Leçons acquises : ${done.filter(Boolean).length} sur 5`, ...(won && g.lesson.boss ? ['Table scellée : un raccourci vers le gardien vous attend en carrière.'] : [])], left: next(to < 0 ? stage.i : to), right: { ...again, label: 'REPARTIR EN CARRIÈRE' } };
       return;
     }
     const r = g.report, i = r?.phase === 2 && done.slice(0, 4).every(Boolean) ? 4 : lessonFor(id, r?.shot, done);
@@ -107,7 +111,7 @@ export class Descent {
     if (r?.label && r.tries >= 3) lines.push(`${r.label} : ${r.tries} essais${r.short ? `, ${r.short} trop court${r.short > 1 ? 's' : ''}` : ''}`);
     if (g.seen?.ways) lines.push(`Billes perdues : ${g.seen.ways}`);
     if (r && r.phase < 2) lines.push('Cette mission reviendra à votre prochain passage : prenez votre revanche.');
-    this.bilan = { at: 0, tag: `Étage ${this.depth + 1} · ${money(g.score)} points`, title: `${this.entries[this.level].title} vous garde`, name: r?.name ?? '', lines, left: { label: `S’ENTRAÎNER : ${this.lessonName(id, i)}`, go: i }, right: again };
+    this.bilan = { at: 0, tag: `Étage ${this.depth + 1} · ${money(g.score)} points`, title: `${this.entries[this.level].title} vous garde`, name: r?.name ?? '', lines, shot: r?.shot ?? null, lost: g.seen?.lost, left: { label: `S’ENTRAÎNER : ${this.lessonName(id, i)}`, go: i }, right: again };
   }
   lessonName(id, i) { const l = LESSONS[id][i], act = this.games[this.level].hatch; return l.boss ? 'L’ÉPREUVE' : l.name ?? act.missions[this.career.of(id).mission ?? l.mission].name; }
   /** `side` : 'g' ou 'd', le batteur pressé. */

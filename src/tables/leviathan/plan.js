@@ -4,6 +4,7 @@ import { Crane, dropTarget } from '../../physics/devices.js';
 import { ARCH, AXIS, LEFT, RIGHT, X, arcThrough, at, mirror } from '../../kit/cabinet.js';
 import { Plan } from '../../kit/plan.js';
 import { well } from '../../kit/hatch.js';
+import { engine } from '../../kit/engines.js';
 
 // Le kraken : trois tentacules barrent sa gueule.
 export const TENTACLES = [-0.032, 0, 0.032].map((u) => ({ x: X(u), y: 0.7, r: 0.0135, height: u ? 0.05 : 0.062 }));
@@ -142,6 +143,7 @@ export function build() {
   p.on('quai', 'quai', 0.5);
   p.sensor('coffre', CHEST.x, CHEST.y, 0.027, 0.011, { deep: true });
   p.sensor('fond', AXIS, 0.34, 0.11, 0.012, { deep: true });
+  engine(p, 'ecluse');
   return Object.assign(p, { under: { z: DEEP.z }, deepRails, tentacles, pearls, door, crane });
 }
 void mirror;

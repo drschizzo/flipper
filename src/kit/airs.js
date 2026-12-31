@@ -1,0 +1,2 @@
+// Airs enregistrés de chaque table (tools/musique.mjs) : public/musique/<table>-<air>.opus
+export const AIRS = {"automate": ["calme", "etage", "final", "mission", "multi", "ouvert"], "comptoir": ["calme", "multi", "ouvert"], "foire": ["calme", "final", "mission", "multi", "ouvert"], "leviathan": ["abysses", "calme", "final", "kraken", "mission", "multi", "ouvert"], "titan": ["calme", "final", "mission", "multi", "ouvert"], "volcan": ["calme", "final", "mission", "multi", "ouvert", "serpent"]};

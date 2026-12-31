@@ -1,6 +1,7 @@
 // Le Grand Automate : chaque tir avance l'heure ; à midi, le cœur sonne. Le carillon se joue à l'étage.
 import { Game as Base, allDown } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
+import { WithEngine } from '../../kit/engines.js';
 
 const MAIN = ['orbite-g', 'escalier', 'coeur', 'chaine', 'orbite-d'];
 const ON_CLOCK = [...MAIN, 'captif', 'passe', 'cible-g'];
@@ -21,12 +22,13 @@ export const RULES = {
     midi: { balls: 3, title: 'DOUZE COUPS !', sub: 'RAMPES ET TOURS : JACKPOT', scene: 'horloge', jack: ['escalier', 'chaine', 'orbite-g', 'orbite-d'], value: 1000000, step: 250000, superAfter: 4, superShot: 'coeur', superValue: 6000000, superSub: 'SUPER JACKPOT AU CŒUR', status: 'DOUZE COUPS : JACKPOTS' },
     carillon: { balls: 2, title: 'LE CARILLON', sub: 'LES CLOCHES SONNENT L’OR', scene: 'cloches', jack: ['cloche', 'chaine', 'captif'], value: 600000, step: 250000, status: 'CARILLON : CLOCHES ET CHAÎNE' },
   },
+  ledger: { hole: 'coeur', big: 'midi', small: 'carillon', names: { missions: 'LES MISSIONS', grand: 'LE SUPER JACKPOT', petit: 'LE SECOND MULTIBILLE', jouet: 'L’AIGUILLE', adresse: 'L’ADRESSE', folie: 'LA GRANDE FOLIE' } },
   final: { name: 'L’AUTOMATE S’ÉVEILLE', sub: 'IL SE LÈVE. TOUS LES TIRS !', shot: 'coeur', scene: 'automate', balls: 4, lit: ['SES YEUX S’OUVRENT…', 'VISEZ LE CŒUR'], last: 'DONNEZ-LUI SON CŒUR !', win: 'IL VOUS SALUE', winSub: 'MAÎTRE HORLOGER ! 50 000 000', lost: ['LE RESSORT EST À BOUT…', 'RETOUR AU CŒUR'] },
 };
 
-/** Dans la descente (`nested`) : deux de ces quatre missions, puis le balancier. */
-const ACT = {
-  dare: 'coeur', need: 4, full: 10, guard: 12, main: MAIN, choices: ['escalier', 'coeur', 'chaine'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS L’HORLOGE', scene: 'horloge',
+/** Dans la descente (`nested`) : deux de ces cinq missions, puis le balancier. */
+export const ACT = {
+  dare: 'coeur', need: 4, full: 15, guard: 8, main: MAIN, choices: ['escalier', 'coeur', 'chaine'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS L’HORLOGE', scene: 'horloge',
   missions: [
     { name: 'LE CARILLON', scene: 'cloches', steps: [
       { shots: ['escalier'], text: 'MONTEZ L’ESCALIER' }, { shots: ['cloche'], need: 2, text: 'FAITES SONNER LES CLOCHES', sub: 'AVEC LES BATTEURS DU HAUT' }, { shots: ['chaine'], text: 'REMONTEZ LA CHAÎNE' }] },
@@ -36,6 +38,8 @@ const ACT = {
       { shots: ['orbite-g', 'escalier', 'chaine', 'orbite-d'], order: true, text: 'DANS LE SENS DE L’HORLOGE' }, { shots: ['coeur'], text: 'L’HEURE SONNE AU CŒUR' }] },
     { name: 'LE CANON DE MIDI', scene: 'ressort', steps: [
       { shots: ['passe'], text: 'LE COULOIR DES BARILLETS' }, { shots: ['bouee'], need: 6, text: 'SECOUEZ LES BARILLETS' }, { shots: ['escalier', 'chaine', 'coeur', 'orbite-g', 'orbite-d'], need: 2, twist: 'canon', text: 'TIREZ AU CANON' }] },
+    { name: 'L’HEURE JUSTE', scene: 'horloge', steps: [
+      { shots: ['rouage'], need: 2, text: 'REMONTEZ L’AIGUILLE' }, { shots: ['aiguille'], need: 1, do: 'rouse', text: 'LÂCHEZ LA BILLE À L’HEURE DITE' }, { shots: ['coeur'], text: 'METTEZ LE CŒUR À L’HEURE' }] },
   ],
   boss: { name: 'LE BALANCIER', scene: 'balancier', steps: [
     { shots: ['goupille'], need: 3, do: 'guard', text: 'BLOQUEZ-LE : TROIS GOUPILLES' }, { shots: ['coeur'], own: true, text: 'LA VOIE DU CŒUR EST LIBRE' },
@@ -43,7 +47,10 @@ const ACT = {
   twists: { proies: ['LES SOURIS MÉCANIQUES', 'TOUCHEZ-EN TROIS'], canon: ['LE CANON DE MIDI', 'ENTREZ DANS LE CANON'], miroirs: ['LES TIROIRS SECRETS', 'TRAVERSEZ DEUX FOIS UN TIROIR'], colosse: ['LE SOLDAT DE PLOMB', 'FRAPPEZ-LE TROIS FOIS'] },
 };
 
-export class Game extends ByMissions(Base, ACT) {
+/** Le mécanisme propre à la table. */
+export const ENGINE = { key: 'aiguille', name: 'L’AIGUILLE AIMANTÉE', sub: 'PASSEZ LA BILLE SUR LE CADRAN', arm: ['rouage'], need: 4, span: 22, won: 'HEURE JUSTE' };
+
+export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
   constructor(world) { super(world, RULES); }
   fresh() { this.shut(); Object.assign(this, { hour: 0, bells: new Set(), rung: [-9, -9, -9], stopped: 0, oil: 0, up: null, bow: 0, bankAt: { goupille: 0, rouage: 0 } }); }
   ready() {
@@ -90,7 +97,7 @@ export class Game extends ByMissions(Base, ACT) {
     const { coeur } = this.table.hole;
     this.flash.set('coeur', this.now + 1);
     this.chain('coeur');
-    if (this.jackpot('coeur') || this.final('coeur')) return coeur.eject(b, 1.4);
+    if (this.multi || this.mode?.final ? this.pays('coeur') : false) return coeur.eject(b, 1.4);
     if (this.hour >= 12 && !this.multi && !this.mode?.final) {
       this.hour = 0;
       this.noon = false;

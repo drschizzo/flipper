@@ -46,6 +46,8 @@ export function robot(seed, skill = 0.6, mind = learn()) {
     if (w.balls.some((b) => b.x > LANE.wall && b.y < 0.1 && b.speed < 0.05) && !p.holding && !g.autoAt && p.auto <= 0 && w.time > rest) (p.holding = true), (launch = 0.62 + 0.38 * rnd());
     if (p.holding && p.auto <= 0 && p.pull >= launch) p.release(), (rest = w.time + 1);
     const grip = g.table.toys?.claw.ball || (g.table.toys?.gun.ball && Math.abs(g.table.toys.gun.aim - Math.PI / 2) < 0.3 && rnd() < 0.05);
+    // Mécanismes : l'aiguille se lâche à peu près à l'heure dite, l'écluse se verse pleine.
+    const M = g.table.engine, wish = M?.ball && ((M.kind === 'aiguille' && g.machine.goal && Math.abs(((M.hour - g.machine.goal.at + 18) % 12) - 6) < 0.1 && rnd() < 0.12) || (M.kind === 'ecluse' && M.level === 4 && rnd() < 0.02)) ? (M.kind === 'ecluse' ? -1 : 1) : 0;
     for (const f of w.flippers) {
       if (!st.has(f)) st.set(f, { k: choose(g, f), off: 0 });
       const o = st.get(f), from = 0.35 + 0.65 * ((o.k + 0.5) / SLOTS);
@@ -54,6 +56,7 @@ export function robot(seed, skill = 0.6, mind = learn()) {
         const a = ((b.x - f.px) * f.side) / f.length, h = b.y - f.py;
         return h < f.length * 0.62 && h > -f.length * 0.75 && a > from && a < 1.12 && b.vy < 0.3;
       });
+      if (wish === f.side && o.off <= 0) o.off = 0.1;
       if (near && o.off <= 0) {
         const q = (mind.seen[slot(f, o.k)] ??= { n: 0 });
         q.n++;

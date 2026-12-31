@@ -1,6 +1,7 @@
 // Le Temple du Volcan : abattre le pont, nourrir l'idole, viser avec le serpent, et trois billes pour l'éruption.
 import { Game as Base, allDown } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
+import { WithEngine } from '../../kit/engines.js';
 import { GATE, SERPENT } from './plan.js';
 
 const MAIN = ['orbite-g', 'liane', 'temple', 'volcan', 'orbite-d'];
@@ -21,12 +22,13 @@ export const RULES = {
     eruption: { balls: 3, title: 'ÉRUPTION !', sub: 'RAMPES ET SENTIERS : JACKPOT', scene: 'volcan', jack: ['liane', 'volcan', 'orbite-g', 'orbite-d'], value: 1000000, step: 250000, superAfter: 4, superShot: 'temple', superValue: 6000000, superSub: 'SUPER JACKPOT AU TEMPLE', status: 'ÉRUPTION : JACKPOTS' },
     eclipse: { balls: 2, title: 'ÉCLIPSE', sub: 'LIANES, ROCHER, TAMBOURS', scene: 'eclipse', jack: ['liane', 'captif', 'passe'], value: 600000, step: 250000, status: 'ÉCLIPSE : LIANES, ROCHER, TAMBOURS' },
   },
+  ledger: { hole: 'temple', big: 'eruption', small: 'eclipse', names: { missions: 'LES MISSIONS', grand: 'LE SUPER JACKPOT', petit: 'LE SECOND MULTIBILLE', jouet: 'LE TOTEM', adresse: 'L’ADRESSE', folie: 'LA GRANDE FOLIE' } },
   final: { name: 'LA COLÈRE DU VOLCAN', sub: 'TOUT S’ÉCROULE. TOUS LES TIRS !', shot: 'temple', scene: 'volcan', balls: 4, lit: ['LA MONTAGNE GRONDE…', 'ENTREZ DANS LE TEMPLE'], last: 'L’IDOLE D’OR ! AU TEMPLE !', win: 'L’IDOLE EST À VOUS', winSub: 'SORTIE HÉROÏQUE ! 50 000 000', lost: ['LE TEMPLE SE REFERME…', 'RETENTEZ VOTRE CHANCE'] },
 };
 
-/** Dans la descente (`nested`) : deux de ces quatre missions, puis l'idole. */
-const ACT = {
-  dare: 'temple', need: 4, full: 13, guard: 9, main: MAIN, choices: ['liane', 'temple', 'volcan'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE SOLEIL', scene: 'eclipse',
+/** Dans la descente (`nested`) : deux de ces cinq missions, puis l'idole. */
+export const ACT = {
+  dare: 'temple', need: 4, full: 21, guard: 6, main: MAIN, choices: ['liane', 'temple', 'volcan'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE SOLEIL', scene: 'eclipse',
   arrows: { eclipse: ['lune', 'soleil'], temple: ['porte'] },
   missions: [
     { name: 'LE FEU SACRÉ', scene: 'feu', steps: [
@@ -37,6 +39,8 @@ const ACT = {
       { shots: ['lune', 'soleil'], text: 'TOUCHEZ LA LUNE ET LE SOLEIL' }, { shots: ['liane', 'volcan'], need: 1, twist: 'tempete', text: 'LA TERRE TREMBLE : UNE RAMPE' }, { shots: ['captif'], text: 'FAITES CÉDER LE ROCHER' }] },
     { name: 'LES SCARABÉES', scene: 'jungle', steps: [
       { shots: ['passe'], text: 'LE COULOIR DES TAMBOURS' }, { shots: ['proie'], need: 5, twist: 'proies', text: 'ÉCRASEZ LES SCARABÉES' }, { shots: ['liane', 'volcan'], text: 'BRÛLEZ LE NID : LES RAMPES' }] },
+    { name: 'LE TOTEM', scene: 'masques', steps: [
+      { shots: ['totem'], need: 2, text: 'FAITES TOURNER LE TOTEM' }, { shots: ['temple'], text: 'HONOREZ SA FACE AU TEMPLE' }, { shots: ['liane', 'volcan'], need: 1, text: 'EMPORTEZ SON SECRET' }] },
   ],
   boss: { name: 'L’IDOLE', scene: 'masques', steps: [
     { shots: ['porte'], need: 3, do: 'guard', text: 'ABATTEZ LE PONT DE PIERRE' }, { shots: ['temple'], text: 'ENTREZ DANS LE TEMPLE' }, { shots: ['volcan', 'liane'], need: 1, own: true, do: 'wake', text: 'UNE RAMPE : NOURRISSEZ LE VOLCAN' },
@@ -44,7 +48,10 @@ const ACT = {
   twists: { proies: ['LES SCARABÉES', 'TOUCHEZ-EN TROIS'], tempete: ['TREMBLEMENT DE TERRE', 'DEUX GRANDS TIRS SANS TOMBER'], canon: ['LA CATAPULTE', 'ENTREZ DANS LA CATAPULTE'], colosse: ['LE GARDIEN DE PIERRE', 'FRAPPEZ-LE TROIS FOIS'] },
 };
 
-export class Game extends ByMissions(Base, ACT) {
+/** Le mécanisme propre à la table. */
+export const ENGINE = { key: 'totem', name: 'LE TOTEM', won: 'LE TOTEM EST APAISÉ' };
+
+export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();
@@ -95,7 +102,7 @@ export class Game extends ByMissions(Base, ACT) {
     this.chain('temple');
     if (this.opened) { this.opened = false; this.knocks = 0; this.stones = Math.min(3, this.stones + 1); }
     let wait = 0.9;
-    if (this.jackpot('temple') || this.final('temple') || this.progress('temple')) wait = 1.2;
+    if (this.pays('temple')) wait = 1.2;
     else if (this.modeLit && !this.mode && !(this.multi && this.ready4final)) (this.startMode(), (wait = 2.6));
     else (this.add(250000), this.say('L’IDOLE AVALE', 'LE SERPENT RECRACHE', 1.6, 'masques'));
     if (this.gun || this.mode?.final) return temple.eject(b, wait);

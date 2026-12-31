@@ -3,6 +3,7 @@ import { Wheel, gallery } from '../../physics/devices.js';
 import { ARCH, AXIS, LANE, RIGHT, X, arcThrough, at } from '../../kit/cabinet.js';
 import { Plan } from '../../kit/plan.js';
 import { well } from '../../kit/hatch.js';
+import { engine } from '../../kit/engines.js';
 
 export const WHEEL = { x: X(-0.068), y: 0.802, z: 0.152, radius: 0.09 };
 /** Le trou de la roue, en avant de ses nacelles : visible, et ouvert aux tirs des deux batteurs. */
@@ -101,5 +102,6 @@ export function build() {
   p.on('tour-entree', 'tour', 0.05);
   p.on('tour', 'tour', 0.27);
   void LANE;
+  engine(p, 'train');
   return Object.assign(p, { ducks, booth, wheel, disc });
 }

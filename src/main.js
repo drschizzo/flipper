@@ -10,9 +10,12 @@ import { LANE } from './kit/cabinet.js';
 import { load } from './machine.js';
 import { Dive } from './view/dive.js';
 import { roomReady } from './view/room.js';
-import { Sound } from './audio.js';
+import { Sound, prepare } from './audio.js';
 import { Dmd } from './dmd.js';
-import { Bilan, Quest } from './quest.js';
+import { Bilan } from './ui/bilan.js';
+import { Fil, Verdict } from './ui/fil.js';
+import { Regles } from './ui/regles.js';
+import { V } from './view/geo.js';
 import { Career } from './career.js';
 import { DESCENT, OPENABLE, TABLES } from './tables/list.js';
 
@@ -82,7 +85,7 @@ addEventListener('resize', resize);
 resize();
 
 // ── Commandes : chaque appui est daté, et appliqué au pas de calcul de son instant exact
-const sound = new Sound(machines[0].theme.songs);
+const sound = new Sound(machines[0].theme.songs, machines[0].entry.id);
 const queue = [];
 const at0 = { real: 0, sim: 0 };
 const LEFT_KEYS = new Set(['ShiftLeft', 'ArrowLeft', 'KeyQ', 'KeyA']);
@@ -96,6 +99,7 @@ const hold = () => { if (play.state === 'jeu') play.game.table.plunger.holding =
 const let_go = () => { for (const g of games) if (g.table.plunger.holding) g.table.plunger.release(); };
 const down = new Set();
 let paused = false;
+const rules = new Regles($('regles'));
 function key(e, on) {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const c = e.code;
@@ -115,6 +119,7 @@ function key(e, on) {
   else if (c === 'ArrowUp') push(t, () => play.game.world.nudge(0, 1));
   else if (c === 'Escape') location.search = '';
   else if (c === 'KeyT') push(t, () => play.skipLesson?.());
+  else if (c === 'KeyR') release(), rules.show(machines[play.level].entry.id);
   else if (c === 'KeyC') view++;
   else if (c === 'KeyP') paused = !paused;
   else if (c === 'KeyN') sound.toggleMusic();
@@ -153,12 +158,12 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => {
 
 // ── Boucle
 const dmds = machines.map((m) => new Dmd($('dmd'), m.theme));
-const quest = new Quest($('quest'), $('dmd')), bilan = new Bilan($('bilan'), (side) => push(performance.now(), () => play.answer(side)));
-let shown = 0, framed = 1;
+const fil = new Fil($('fil'), $('dmd')), verdict = new Verdict($('verdict')), bilan = new Bilan($('bilan'), (side) => push(performance.now(), () => play.answer(side)));
+let shown = 0;
 const meter = { times: [], phys: 0, cpu: 0, n: 0, since: 0 };
-let last = 0;
+let last = 0, known = false;
 /** Chaque événement s'entend une fois, dès qu'il existe. */
-const heard = (events, g) => { const { shake } = machines[g ? games.indexOf(g) : 0].moving; for (const e of events) if (!e.felt) (e.felt = true), shake.feel(e); if (g && g !== play.game && play.state !== 'plonge') return; for (const e of events) if (!e.heard) (e.heard = true), sound.event(e); };
+const heard = (events, g) => { const { shake } = machines[g ? games.indexOf(g) : 0].moving; for (const e of events) if (!e.felt) (e.felt = true), shake.feel(e), (!g || g === play.game) && fil.feel(e); if (g && g !== play.game && play.state !== 'plonge') return; for (const e of events) if (!e.heard) (e.heard = true), sound.event(e); };
 function simulate(now) {
   // L'image montre l'instant présent ; après une pause ou un blocage, le temps perdu n'est pas rattrapé.
   if (now - at0.real > 100 || !at0.real) at0.real = now;
@@ -176,7 +181,8 @@ function simulate(now) {
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
   const t0 = performance.now();
-  if (!paused && !globalThis.__stop) {
+  const still = paused || rules.open; // lire les règles arrête la partie
+  if (!still && !globalThis.__stop) {
     simulate(t0);
     for (const g of games) for (const s of g.sounds.splice(0)) {
       sound.game(s);
@@ -185,16 +191,18 @@ function frame(now) {
   } else at0.real = 0;
   const t1 = performance.now();
   // Table entendue et affichée : celle du dessous dès que l'on tombe.
-  const heardAt = play.state === 'plonge' ? play.under : play.level, floor = (play.depth ?? 0) + (play.state === 'plonge' ? 2 : 1), m = machines[heardAt], { game } = m;
-  sound.roll(paused || play.state !== 'jeu' ? [] : game.world.balls.filter((b) => !b.held));
+  const heardAt = play.state === 'plonge' ? play.under : play.level, m = machines[heardAt], { game } = m;
+  sound.roll(still || play.state !== 'jeu' ? [] : game.world.balls.filter((b) => !b.held));
   for (const q of machines) q.update(dt);
   for (const q of machines) q.aim(dt, view, innerWidth / innerHeight);
-  sound.setMusic(paused ? null : game.music, m.theme.songs);
+  sound.setMusic(still ? null : game.music, m.theme.songs, m.entry.id);
   if (heardAt !== shown) (shown = heardAt), (dmds[shown].key = '');
-  if (floor !== framed) $('dmd').dataset.etage = Math.min(7, (framed = floor)); // un cadre de plus par étage
   dmds[shown].draw(game, now);
-  quest.draw(game);
-  bilan.draw(play.bilan ?? null);
+  fil.draw(game, play, still ? 0 : dt);
+  verdict.draw(game.coach, game, m.camera, V);
+  bilan.draw(play.bilan ?? null, game.table);
+  // Les touches se montrent au début, puis il ne reste que celle des règles.
+  if (!known && game.now > 14 && !game.over) (known = true), $('keys').classList.add('bref');
   frameNo.value = (frameNo.value + 7) % 997;
   if (dive) dive.draw(post, scenePass);
   else {
@@ -243,6 +251,7 @@ for (let round = 0, had = -1; round < 5 && had !== programs.asked; round++) {
   await programs.settle((k) => { if (!round) $('wait').firstElementChild.firstChild.data = `Mise en lumière… ${Math.floor(100 * k)} %`; });
 }
 light();
+prepare(); // les bruits se calculent derrière le rideau
 await rehearse(drawn);
 {
   for (let i = 0; i < 3; i++) { frame(performance.now()); await drawn(); }

@@ -138,7 +138,7 @@ export class Plan {
       if (s.cool > 0 || hard < 0.12) return;
       s.cool = 0.15;
       s.fire = 1;
-      world.emit('target', { name, shape: s, strength: hard, x: ball.x, y: ball.y });
+      world.emit('target', { name, shape: s, strength: hard, ball, x: ball.x, y: ball.y });
     };
     this.targets.push(s);
     return s;

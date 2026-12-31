@@ -39,6 +39,7 @@ export class Ball {
 }
 
 const HOOD = 260; // (1/s) freinage dans la hotte d'un trou : 3 m/s s'éteignent en un peu plus d'un centimètre
+const FLARE = 0.085, LEAN = 0.6; // évasement devant une rampe : (m) de long, et (m/s) dont il dévie une bille au plus
 export class World {
   constructor(table) {
     Object.assign(this, { table, width: table.width, height: table.height, time: 0, balls: [], events: [], nextId: 1 });
@@ -47,6 +48,8 @@ export class World {
     this.shapes = table.shapes;
     this.tracks = table.tracks;
     this.sensors = table.sensors;
+    // Bouches des rampes : le bois y est creusé en entonnoir, une bille qui arrive presque droit y est ramenée dans l'axe.
+    this.mouths = table.tracks.filter((t) => t.p[2] < 0.004 && t.t[1] > 0.6).map((t) => ({ track: t, x: t.p[0], y: t.p[1], tx: t.t[0], ty: t.t[1], reach: Math.min(0.031, t.half + 0.014) }));
     this.flippers = table.flippers;
     this.plunger = table.plunger;
     this.holes = table.holes ?? [];
@@ -118,6 +121,7 @@ export class World {
     this.cab.fy = dy;
     this.cab.left = 0.03;
     this.unrest += Math.hypot(dx, dy);
+    this.emit('shove', { strength: 1 });
   }
 
   emit(type, data) {
@@ -133,6 +137,8 @@ export class World {
     this.time = Math.round(this.time / DT + 1) * DT;
     const [ax, ay] = this.stepCabinet();
     for (const f of this.flippers) {
+      if (f.pressed && !f.was) this.emit('coil', { flipper: f });
+      f.was = f.pressed;
       const knock = f.step(DT);
       if (knock > 3) this.emit('stop', { flipper: f, up: f.angle > 0, strength: knock });
     }
@@ -176,13 +182,23 @@ export class World {
     b.vz += this.gz * DT;
     for (const m of this.magnets) {
       // Aimant sous le plateau : fort au-dessus de lui, presque rien à trois centimètres.
-      if (!m.power || b.z > 0.03 || b.deep) continue;
+      if (!m.power || b.z > 0.03 || b.deep || (m.only && m.only !== b)) continue;
       const dx = m.x - b.x, dy = m.y - b.y, d2 = dx * dx + dy * dy;
       if (d2 > 0.0036) continue;
       const k = (m.power * 0.011) / (0.0002 + d2);
       b.vx += (k * dx - 9 * m.power * b.vx) * DT;
       b.vy += (k * dy - 9 * m.power * b.vy) * DT;
     }
+    if (b.vy > 0.8 && b.z < 0.02 && !b.deep && !b.track)
+      for (const m of this.mouths) {
+        const dx = b.x - m.x, dy = b.y - m.y, along = dx * m.tx + dy * m.ty, side = dx * m.ty - dy * m.tx;
+        if (!m.track.on || along > 0.004 || along < -FLARE || Math.abs(side) > m.reach) continue;
+        const ahead = b.vx * m.tx + b.vy * m.ty, across = b.vx * m.ty - b.vy * m.tx;
+        if (ahead < 0.8 || Math.abs(side - (across * along) / ahead) > m.reach) continue; // elle allait ailleurs
+        const aim = Math.max(-LEAN, Math.min(LEAN, (-side * ahead) / (0.012 - along))), push = (aim - across) * Math.min(1, 160 * DT);
+        b.vx += push * m.ty;
+        b.vy -= push * m.tx;
+      }
     b.x += b.vx * DT;
     b.y += b.vy * DT;
     b.z += b.vz * DT;

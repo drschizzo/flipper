@@ -1,6 +1,7 @@
 // Cap sur Titan : le trou noir garde deux billes ; la troisième fait tout ressortir par la fusée, en salve.
 import { Game as Base, allDown } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
+import { WithEngine } from '../../kit/engines.js';
 
 const MAIN = ['orbite-g', 'fusee', 'saturne', 'trou', 'orbite-d'];
 export const RULES = {
@@ -20,13 +21,14 @@ export const RULES = {
     horizon: { balls: 3, title: 'HORIZON FRANCHI !', sub: 'RAMPES ET ORBITES : JACKPOT', scene: 'trou', jack: ['saturne', 'trou', 'orbite-g', 'orbite-d'], value: 1000000, step: 250000, superAfter: 4, superShot: 'fusee', superValue: 6000000, superSub: 'SUPER JACKPOT À LA FUSÉE', status: 'HORIZON : JACKPOTS' },
     anneaux: { balls: 2, title: 'LES ANNEAUX CHANTENT', sub: 'SATURNE ET MÉTÉORE : JACKPOT', scene: 'saturne', jack: ['saturne', 'captif', 'fusee'], value: 600000, step: 250000, status: 'ANNEAUX : SATURNE, FUSÉE, MÉTÉORE' },
   },
+  ledger: { hole: 'fusee', big: 'horizon', small: 'anneaux', names: { missions: 'LES MISSIONS', grand: 'LE SUPER JACKPOT', petit: 'LE SECOND MULTIBILLE', jouet: 'L’AMARRAGE', adresse: 'L’ADRESSE', folie: 'LA GRANDE FOLIE' } },
   final: { name: 'ATTERRISSAGE SUR TITAN', sub: 'TOUS LES MOTEURS, TOUS LES TIRS !', shot: 'fusee', scene: 'titan', balls: 4, lit: ['TITAN EN VUE…', 'VISEZ LA FUSÉE'], last: 'RENTREZ À LA FUSÉE !', win: 'TITAN EST À VOUS', winSub: 'PREMIER PAS ! 50 000 000', lost: ['ORBITE MANQUÉE…', 'RETOUR À LA FUSÉE'] },
 };
 const POCKET = { x0: 0.06, x1: 0.193, y0: 0.692, y1: 0.93 };
 
-/** Dans la descente (`nested`) : deux de ces quatre missions, puis le trou noir, et la boucle est bouclée. */
-const ACT = {
-  dare: 'trou', need: 6, full: 32, guard: 6, main: MAIN, choices: ['fusee', 'saturne', 'trou'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LA PLANÈTE', scene: 'orbite',
+/** Dans la descente (`nested`) : deux de ces cinq missions, puis le trou noir, et la boucle est bouclée. */
+export const ACT = {
+  dare: 'trou', need: 6, full: 48, guard: 4, main: MAIN, choices: ['fusee', 'saturne', 'trou'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LA PLANÈTE', scene: 'orbite',
   missions: [
     { name: 'PREMIER CONTACT', scene: 'robot', steps: [
       { shots: ['radio'], need: 3, text: 'ÉCOUTEZ LA RADIO' }, { shots: ['signal'], text: 'RÉPONDEZ AU SIGNAL' }, { shots: ['proie'], need: 5, twist: 'proies', text: 'REPOUSSEZ LES SOUCOUPES' }, { shots: ['fusee'], text: 'RETOUR À LA FUSÉE' }] },
@@ -36,6 +38,8 @@ const ACT = {
       { shots: ['titan'], need: 5, text: 'ABATTEZ T-I-T-A-N' }, { shots: ['bouee'], need: 4, text: 'CASSEZ LES ASTÉROÏDES' }, { shots: ['captif'], text: 'RENVOYEZ LE MÉTÉORE' }, { shots: ['saturne'], text: 'À L’ABRI DES ANNEAUX' }] },
     { name: 'RENDEZ-VOUS SPATIAL', scene: 'rendezvous', steps: [
       { shots: ['orbite-g', 'saturne', 'trou', 'orbite-d'], order: true, text: 'SUIVEZ LES BALISES' }, { shots: ['passe'], text: 'LE COULOIR DES COMÈTES' }, { shots: ['fusee'], time: 30, text: 'ARRIMAGE : LA FUSÉE, VITE' }] },
+    { name: 'SORTIE DANS L’ESPACE', scene: 'rendezvous', steps: [
+      { shots: ['radio'], need: 2, text: 'APPELEZ LA CAPSULE' }, { shots: ['amarrage'], need: 1, do: 'rouse', text: 'AMARREZ-LA, PUIS PERCUTEZ-LA' }, { shots: ['fusee'], text: 'L’ÉQUIPAGE RENTRE' }] },
   ],
   boss: { name: 'LE TROU NOIR', scene: 'trou', steps: [
     { shots: ['titan'], need: 3, text: 'TROIS LETTRES LE RÉVEILLENT' }, { shots: ['fusee'], text: 'ARMEZ LA FUSÉE' }, { shots: ['trou'], own: true, do: 'wake', text: 'NOURRISSEZ-LE D’UNE BILLE' },
@@ -43,7 +47,10 @@ const ACT = {
   twists: { proies: ['LES SOUCOUPES', 'TOUCHEZ-EN TROIS'], apesanteur: ['APESANTEUR', 'DEUX GRANDS TIRS EN FLOTTANT'], miroirs: ['TROUS DE VER', 'TRAVERSEZ-EN DEUX'], griffe: ['RAYON TRACTEUR', 'ARRACHEZ-LUI LA BILLE'], colosse: ['LE ROBOT FOU', 'FRAPPEZ-LE TROIS FOIS'] },
 };
 
-export class Game extends ByMissions(Base, ACT) {
+/** Le mécanisme propre à la table. */
+export const ENGINE = { key: 'amarrage', name: 'L’AMARRAGE', sub: 'UNE BILLE LENTE AU MILIEU', arm: ['radio'], need: 3, span: 22, avoid: ['fusee'], won: 'AMARRAGE RÉUSSI' };
+
+export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
   constructor(world) { super(world, RULES); }
   fresh() { this.shut(); Object.assign(this, { lockLit: !this.nested, soute: 0, rings: 0, waves: new Set(), boost: 0, bankAt: 0, inside_: 0, launchAt: -9, fellAt: -9, crates: 0 }); }
   ready() {
@@ -81,7 +88,7 @@ export class Game extends ByMissions(Base, ACT) {
     const { fusee } = this.table.hole;
     this.flash.set('fusee', this.now + 1);
     this.chain('fusee');
-    if (this.jackpot('fusee') || this.final('fusee') || this.progress('fusee')) return fusee.eject(b, 1.4);
+    if (this.pays('fusee')) return fusee.eject(b, 1.4);
     if (this.modeLit && !this.mode && !(this.multi && this.ready4final)) return this.startMode(), fusee.eject(b, 3);
     this.add(150000);
     this.say('3… 2… 1…', 'MISE À FEU', 1.8, 'fusee');

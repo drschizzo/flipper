@@ -4,6 +4,7 @@
 import { DRAIN, LANE } from './cabinet.js';
 
 const BALLS = 3;
+export const SEALS = ['missions', 'grand', 'petit', 'jouet', 'adresse', 'folie'];
 const SAVE = 14; // (s) relance offerte en début de bille
 export const money = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ' ');
 export const allDown = (list) => list.every((d) => d.down);
@@ -14,6 +15,7 @@ export const allDown = (list) => list.every((d) => d.down);
  *  modes : [{ name, goal, need, time, scene, lit | by | roam | each }]
  *  multis : { nom: { balls, title, sub, scene, jack: [tirs], value, step, superAfter, superShot, superValue, status } }
  *  final : { name, sub, shot, scene, win, winSub, balls }
+ *  ledger : { hole: trou des missions, big, small: multibilles } — six sceaux de nature différente mènent au final
  */
 export class Game {
   constructor(world, rules) {
@@ -48,6 +50,7 @@ export class Game {
       extraLit: false, inlanes: new Set(), bonus: 0, times: 1, burst: 0, anger: 0,
       queue: [], autoAt: 0, saveUntil: 0, combo: 0, comboUntil: 0, lastShot: null, skill: null, endAt: 0, magnetOff: 0, later: [],
       kickback: { g: true, d: true },
+      seals: new Set(), top: 0, ease: { missions: 0, jouet: 0, adresse: 0 }, mystery: false, mysteries: 0, revealed: -9, extraGiven: false, swell: 0, wasNow: this.now,
     });
     this.fresh?.();
   }
@@ -91,6 +94,8 @@ export class Game {
     const m = this.rules.multis[kind];
     this.multi = { kind, ...m, from: this.now, hits: 0, super: false };
     this.multis++;
+    if (this.rules.ledger && kind === this.rules.ledger.small) this.seal('petit');
+    if (kind === 'folie') this.seal('folie');
     this.saveUntil = Math.max(Number.isFinite(this.saveUntil) ? this.saveUntil : 0, this.now + save);
     this.fill(n);
     if (!m) return;
@@ -107,14 +112,27 @@ export class Game {
     this.add(won);
     this.flash.set(name, this.now + 1);
     this.sound('shot', this.combo);
-    if (this.special?.(name) || this.final(name) || this.jackpot(name) || this.progress(name)) return;
+    if (this.special?.(name) || this.pays(name)) return;
     this.say(this.combo > 1 ? `ENCHAÎNEMENT ×${this.combo}` : label, money(won), 1.6);
   }
+  /** Tout ce que ce tir rapporte à la fois : le final, sinon jackpot ET mission. Vrai s'il a payé. */
+  pays(name) {
+    if (this.final(name)) return true;
+    const mission = this.mode && !this.mode.final ? this.mode : null, jack = this.jackpot(name), text = this.message, step = this.progress(name);
+    if (jack && step && this.mode === mission) this.say(`${text.text} + MISSION`, `ENCORE ${mission.need - mission.count}`, 2.4, 'jackpot');
+    return jack || step;
+  }
+  /** Un jackpot vaut plus quand autre chose court en même temps. */
+  get stacked() { return 1 + (this.mode && !this.mode.final ? 1 : 0) + (this.machine?.on ? 1 : 0); }
   chain(name) {
     this.combo = this.now < this.comboUntil && name !== this.lastShot ? Math.min(7, this.combo + 1) : 1;
     this.comboUntil = this.now + 6;
     this.lastShot = name;
     this.bonus++;
+    if (!this.nested && this.rules.ledger) {
+      if (this.combo >= this.asks('adresse')) this.seal('adresse');
+      if (this.mystery && name === this.rules.ledger.hole) this.reveal();
+    }
   }
   /** Un même passage ne compte qu'une fois. */
   inside(name, gap = 0.7) {
@@ -128,25 +146,81 @@ export class Game {
     if (!m?.jack) return false;
     if (m.super && name === m.superShot) {
       m.super = false;
-      this.win('SUPER JACKPOT', m.superValue * Math.min(4, this.multis), null, m.scene);
+      this.win('SUPER JACKPOT', m.superValue * Math.min(4, this.multis) * this.swollen(), null, m.scene, 'super');
+      if (this.rules.ledger?.big === m.kind) this.seal('grand');
       return true;
     }
     if (m.super || !m.jack.includes(name)) return false;
     m.hits++;
     if (m.superShot && m.hits % m.superAfter === 0) m.super = true;
-    this.win('JACKPOT', m.value + m.step * m.hits, m.super ? m.superSub : null);
+    const k = this.stacked, won = (m.value + m.step * m.hits) * k * this.swollen();
+    this.win(k > 1 ? `JACKPOT ×${k}` : 'JACKPOT', won, m.super ? m.superSub : null);
     return true;
   }
-  win(text, points, sub = null, scene = 'jackpot') {
+  /** Un jackpot gonflé d'avance (l'écluse) ne sert qu'une fois. */
+  swollen() { const k = this.swell || 1; this.swell = 0; return k; }
+
+  // ── Le registre : six sceaux de nature différente, puis le final. Chaque final gagné relève les exigences.
+  asks(key) { return key === 'adresse' ? Math.min(7, 4 + this.finals) - this.ease.adresse : Math.min(key === 'missions' ? 6 : 9, 3 + this.finals) - this.ease[key]; }
+  /** Où en est chaque sceau : [fait, demandé]. */
+  sealOf(key) {
+    if (this.seals.has(key)) return [1, 1];
+    if (key === 'missions') return [this.done.size, this.asks(key)];
+    if (key === 'jouet') return [this.machine?.wins - this.top, this.asks(key)];
+    return [0, 1];
+  }
+  seal(key) {
+    if (this.nested || this.over || !this.rules.ledger || this.mode?.final || this.seals.has(key)) return;
+    this.seals.add(key);
+    this.add(1000000 * this.seals.size);
+    const n = this.seals.size, name = this.rules.ledger.names[key];
+    this.after(2.2, () => {
+      if (this.mode?.final) return;
+      n < 6 ? this.say(`SCEAU ${n} SUR 6`, name, 2.4, 'jackpot') : this.say(...this.rules.final.lit, 5, this.rules.final.scene);
+      this.sound(n < 6 ? 'lock' : 'fanfare', n);
+    });
+    if (n === 6) this.modeLit = true;
+  }
+  /** Le mécanisme vient d'être réussi, une mission aussi : le compte y est-il ? */
+  tally() {
+    for (const key of ['missions', 'jouet']) { const [a, b] = this.sealOf(key); if (a >= b) this.seal(key); }
+  }
+  /** Un pas vers le sceau le plus proche. Rend ce qui a été facilité. */
+  nudgeSeal() {
+    const near = ['jouet', 'missions', 'adresse'].filter((k) => !this.seals.has(k) && this.asks(k) > (k === 'adresse' ? 2 : 1)).sort((a, b) => { const [p, q] = [this.sealOf(a), this.sealOf(b)]; return q[0] / q[1] - p[0] / p[1]; })[0];
+    if (!near) return null;
+    this.ease[near]++;
+    this.tally();
+    return this.rules.ledger.names[near];
+  }
+  /** Mystère : allumé par les quatre couloirs de retour, pris au trou des missions. */
+  reveal() {
+    this.mystery = false;
+    this.revealed = this.now;
+    const n = this.mysteries++, step = n % 2 === 0 ? this.nudgeSeal() : null, now = this.now;
+    const lots = [
+      () => { this.kickback = { g: true, d: true }; return 'RENVOIS RECHARGÉS'; },
+      () => { this.saveUntil = Math.max(Number.isFinite(this.saveUntil) ? this.saveUntil : 0, now + 18); return 'BILLE PROTÉGÉE 15 s'; },
+      () => { this.times = Math.min(8, this.times + 2); return `PRIME ×${this.times}`; },
+      () => { if (this.extraGiven) return this.add(3000000), money(3000000); this.extraGiven = true; this.extra++; return 'BILLE EN PLUS'; },
+      () => { this.swell = 2; return 'PROCHAIN JACKPOT DOUBLÉ'; },
+      () => { this.add(2000000); return money(2000000); },
+    ];
+    this.say('MYSTÈRE', step ? `UN PAS DE MOINS : ${step}` : lots[Math.floor(now * 200) % lots.length](), 2.2, 'jackpot');
+    this.sound('fanfare', 0);
+  }
+  win(text, points, sub = null, scene = 'jackpot', sound = 'jackpot') {
     this.add(points);
     this.say(text, sub ?? money(points), 2.4, scene);
-    this.sound('jackpot');
+    this.sound(sound);
     this.burst = this.now + 1.2;
   }
 
   // ── Missions
-  get ready4final() { return this.done.size === this.rules.modes.length; }
+  get ready4final() { return this.done.size === this.rules.modes.length || this.seals.size === SEALS.length; }
   startMode() {
+    // Le mystère s'annonce d'abord.
+    if (this.now < this.revealed + 0.1) return this.after(2, () => { if (!this.mode && !this.over && !this.tilted && !this.multi?.final) this.startMode(); });
     const { modes } = this.rules;
     if (this.ready4final) return this.startFinal();
     while (this.done.has(this.choice)) this.choice = (this.choice + 1) % modes.length;
@@ -181,6 +255,7 @@ export class Game {
       this.modeLit = true;
       this.win(this.rules.modeWon ?? 'MISSION RÉUSSIE', 3000000, null, m.scene);
       if (this.done.size === 3) this.extraLit = true;
+      this.tally();
       if (this.ready4final) this.say(...this.rules.final.lit, 5, this.rules.final.scene);
       return true;
     }
@@ -201,12 +276,16 @@ export class Game {
     const m = this.mode, f = this.rules.final;
     if (!m?.final) return false;
     if (name === f.shot && m.count >= m.need) {
+      const grand = this.done.size === this.rules.modes.length; // les six missions : un final deux fois plus grand
       this.finals++;
       this.done.clear();
+      this.seals.clear();
+      this.ease = { missions: 0, jouet: 0, adresse: 0 };
+      this.top = this.machine?.wins ?? 0;
       this.mode = null;
       this.modeLit = true;
       this.multi = this.playing.length > 1 ? { kind: 'fete', from: this.now, hits: 0 } : null;
-      this.win(f.win, 50000000, f.winSub, 'jackpot');
+      this.win(f.win, grand ? 100000000 : 50000000, grand ? 'LES SIX MISSIONS : 100 000 000' : f.winSub, 'jackpot', 'super');
       return true;
     }
     if (!this.rules.main.includes(name) || m.hit.has(name)) return false;
@@ -298,6 +377,7 @@ export class Game {
         this.kickback = { g: true, d: true };
         this.say(`PRIME ×${this.times}`, back ? '' : 'RENVOIS RECHARGÉS', 1.6);
         this.sound('step', this.times);
+        if (this.rules.ledger && !this.nested && !this.mystery) { this.mystery = true; this.say(`PRIME ×${this.times}`, `MYSTÈRE : ${this.rules.labels[this.rules.ledger.hole][0]}`, 2.4); }
       }
     }
   }
@@ -326,6 +406,9 @@ export class Game {
       if (this.skill) this.skill.until = now + 7;
     }
     if (this.skill && now > this.skill.until) this.skill = null;
+    // Pendant un multibille, le chrono de la mission attend : jouer les deux à la fois est le meilleur coup.
+    if (this.mode && this.multi && Number.isFinite(this.mode.until)) this.mode.until += now - this.wasNow;
+    this.wasNow = now;
     if (this.mode && now > this.mode.until) {
       if (!this.away?.() && !this.paused()) {
         this.say('TROP TARD', money(this.mode.total), 2, this.mode.scene);
@@ -343,7 +426,7 @@ export class Game {
       if (!lost) {
         // Bille immobile hors d'un batteur levé : les bobines tâtonnent, puis on la remplace.
         const cradled = world.flippers.some((f) => f.pressed);
-        const waiting = b.x > LANE.wall && b.y < 0.16;
+        const waiting = (b.x > LANE.wall && b.y < 0.16) || b === world.table.engine?.ball; // au lanceur, ou tenue par le mécanisme
         // Immobile : à moins de 6 mm du même endroit, même si elle tremble.
         if (cradled || waiting || now < this.magnetOff || !b.mark || Math.hypot(b.x - b.mark.x, b.y - b.mark.y) > 0.006) b.mark = { x: b.x, y: b.y, at: now, tries: 0 };
         const still = now - b.mark.at;
@@ -419,7 +502,7 @@ export class Game {
   wanted(shot) {
     const m = this.multi, f = this.rules.final;
     if (this.mode?.final) return this.mode.count >= this.mode.need ? shot === f.shot : this.rules.main.includes(shot) && !this.mode.hit.has(shot);
-    if (this.modeShots().includes(shot)) return true;
+    if (this.modeShots().includes(shot) || (this.mystery && shot === this.rules.ledger?.hole)) return true;
     const own = this.wants?.(shot);
     if (own !== undefined && own !== null) return own;
     if (shot === 'captif') return this.extraLit || !!(m?.jack?.includes(shot) && !m.super);

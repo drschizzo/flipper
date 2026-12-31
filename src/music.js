@@ -1,6 +1,11 @@
-// Orchestre synthétisé : il joue la partition que lui donne la table (`songs`), note à note.
+// La musique d'une table : ses airs enregistrés, en boucle. Le temps qu'un air arrive, un petit orchestre synthétisé joue
+// la partition de la table (`songs`), note à note.
 // Partition : { speed (cases par minute), per (cases par mesure), tune (demi-tons, null : silence), chords ([racine, 'm'|'M'|'d']),
 //   lead, up, air, bass, bassOn, comp, compOn, drum, kick, snare, hat }
+import { AIRS } from './kit/airs.js';
+
+const KEEP = 7; // airs gardés en mémoire : une minute décodée pèse une vingtaine de mégaoctets
+const LEVEL = 0.62;
 export const _ = null;
 const hz = (n) => 293.66 * 2 ** (n / 12);
 const TRIAD = { m: [0, 3, 7], M: [0, 4, 7], d: [0, 3, 6], s: [0, 5, 7] };
@@ -18,8 +23,8 @@ const VOICES = {
 };
 
 export class Music {
-  constructor(ctx, out, songs) {
-    Object.assign(this, { ctx, songs, style: null, on: true, at: 0, next: 0, waves: {}, lastF: 0 });
+  constructor(ctx, out, songs, id = null) {
+    Object.assign(this, { ctx, out, songs, id, style: null, on: true, at: 0, next: 0, waves: {}, lastF: 0, discs: new Map(), playing: null });
     this.gain = ctx.createGain();
     this.gain.gain.value = 0;
     this.gain.connect(out);
@@ -27,22 +32,72 @@ export class Music {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.noise = n;
   }
+  /** Change de table : ses airs se chargent, le plus utile d'abord. */
+  table(id, songs) {
+    if (id === this.id && songs === this.songs) return;
+    Object.assign(this, { id, songs, style: null });
+  }
+  /** Nom du fichier pour l'air `style` ; à défaut, l'air calme de la table. */
+  file(style) { const l = AIRS[this.id]; return l ? `${this.id}-${l.includes(style) ? style : 'calme'}` : null; }
+  /** L'air `name`, décodé ; null tant qu'il n'est pas arrivé. */
+  disc(name) {
+    let d = this.discs.get(name);
+    if (d) { this.discs.delete(name); this.discs.set(name, d); return d; } // le plus récent en dernier
+    d = { buffer: null, from: 0 };
+    this.discs.set(name, d);
+    fetch(`musique/${name}.opus`).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).then((b) => (d.buffer = b)).catch(() => (d.lost = true));
+    for (const k of this.discs.keys()) if (this.discs.size > KEEP && k !== this.playing?.name && k !== name) this.discs.delete(k);
+    return d;
+  }
   set(name) {
     if (name && !this.songs[name]) name = 'calme';
     if (name === this.style) return;
     this.style = name;
     this.at = 0;
     this.next = this.ctx.currentTime + 0.12;
-    this.gain.gain.setTargetAtTime(name && this.on ? 0.2 : 0, this.ctx.currentTime, 0.12);
+    this.wanted = name ? this.file(name) : null;
+    if (!name || this.wanted !== this.playing?.name) this.stop(name ? 0.18 : 0.12);
+    this.live();
   }
+  stop(fade) {
+    const p = this.playing, now = this.ctx.currentTime;
+    if (!p) return;
+    p.g.gain.setTargetAtTime(0, now, fade);
+    p.s.stop(now + fade * 6);
+    p.disc.from = (p.disc.from + now - p.since) % p.disc.buffer.duration; // l'air reprendra où il en était
+    this.playing = null;
+  }
+  /** Volume de l'orchestre de secours : muet dès que le vrai joue. */
+  live() { this.gain.gain.setTargetAtTime(this.style && this.on && !this.playing && (!this.wanted || this.waited > 1.5) ? 0.2 : 0, this.ctx.currentTime, 0.12); }
   toggle() {
     this.on = !this.on;
-    this.gain.gain.setTargetAtTime(this.style && this.on ? 0.2 : 0, this.ctx.currentTime, 0.05);
+    if (!this.on) this.stop(0.05);
+    this.live();
+  }
+  spin(now) {
+    if (this.playing || !this.wanted) return;
+    const disc = this.disc(this.wanted);
+    if (disc.lost) return void (this.wanted = null, this.live());
+    if (!disc.buffer) { this.waited ??= 0; this.since ??= now; this.waited = now - this.since; return void this.live(); }
+    this.since = null; this.waited = 0;
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain();
+    s.buffer = disc.buffer; s.loop = true;
+    g.gain.setValueAtTime(0, now);
+    g.gain.setTargetAtTime(LEVEL, now, 0.12);
+    s.connect(g).connect(this.out);
+    if (!/-calme$/.test(this.wanted)) disc.from = 0; // seul l'air calme se reprend ; les autres commencent
+    s.start(now, disc.from);
+    this.playing = { name: this.wanted, s, g, disc, since: now };
+    this.live();
+    // Les airs que cette table demandera bientôt.
+    for (const k of ['mission', 'multi']) if (AIRS[this.id]?.includes(k)) this.disc(`${this.id}-${k}`);
   }
   /** À appeler souvent : écrit les notes du prochain quart de seconde. */
   tick() {
     const now = this.ctx.currentTime;
     if (!this.style || !this.on) return;
+    this.spin(now);
+    if (this.playing) return;
     if (this.next < now - 0.3) this.next = now + 0.05;
     const song = this.songs[this.style];
     while (this.next < now + 0.25) {

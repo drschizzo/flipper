@@ -1,6 +1,7 @@
 // Minuit à la foire : la grande roue garde les billes, Zora donne les missions, les canards ouvrent la parade.
 import { Game as Base, allDown, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
+import { WithEngine } from '../../kit/engines.js';
 
 const MAIN = ['orbite-g', 'russes', 'roue', 'tour', 'orbite-d'];
 export const DUCKS_NEEDED = 10;
@@ -21,12 +22,13 @@ export const RULES = {
     roue: { balls: 3, title: 'LA ROUE S’EMBALLE !', sub: 'TROIS BILLES : JACKPOTS', scene: 'roue', jack: ['russes', 'tour', 'orbite-g', 'orbite-d'], value: 1000000, step: 250000, superAfter: 4, superShot: 'roue', superValue: 5000000, superSub: 'SUPER JACKPOT À LA ROUE', status: 'GRANDE ROUE : JACKPOTS' },
     parade: { balls: 2, title: 'LA PARADE', sub: 'CANARDS ET RAMPES : JACKPOTS', scene: 'canards', jack: ['canard', 'russes', 'tour'], value: 500000, step: 200000, superAfter: 6, superShot: 'zora', superValue: 4000000, superSub: 'SUPER JACKPOT CHEZ ZORA', status: 'LA PARADE : JACKPOTS' },
   },
+  ledger: { hole: 'zora', big: 'roue', small: 'parade', names: { missions: 'LES MISSIONS', grand: 'LE SUPER JACKPOT', petit: 'LE SECOND MULTIBILLE', jouet: 'LE TRAIN FANTÔME', adresse: 'L’ADRESSE', folie: 'LA GRANDE FOLIE' } },
   final: { name: 'MINUIT SONNE', sub: 'DOUZE COUPS. TOUS LES TIRS !', shot: 'roue', scene: 'minuit', balls: 4, lit: ['IL EST MINUIT…', 'ZORA VOUS ATTEND'], last: 'LE DERNIER TOUR DE ROUE !', win: 'ROI DE LA FOIRE', winSub: 'FEU D’ARTIFICE ! 50 000 000', lost: ['LES LAMPIONS S’ÉTEIGNENT…', 'RETOUR CHEZ ZORA'] },
 };
 
-/** Dans la descente (`nested`) : deux de ces quatre missions, puis la grande roue. */
-const ACT = {
-  dare: 'roue', need: 4, full: 6, guard: 14, main: MAIN, choices: ['russes', 'roue', 'tour'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE MANÈGE', scene: 'chevaux',
+/** Dans la descente (`nested`) : deux de ces cinq missions, puis la grande roue. */
+export const ACT = {
+  dare: 'roue', need: 4, full: 10, guard: 8, main: MAIN, choices: ['russes', 'roue', 'tour'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE MANÈGE', scene: 'chevaux',
   missions: [
     { name: 'LES CHEVAUX S’ÉCHAPPENT', scene: 'chevaux', steps: [
       { shots: ['passe'], text: 'OUVREZ LES MANÈGES', sub: 'LE COULOIR DES BOUÉES' }, { shots: ['proie'], need: 4, twist: 'proies', text: 'RATTRAPEZ LES CHEVAUX' }, { shots: ['russes', 'tour'], need: 1, text: 'RAMENEZ-LES PAR UNE RAMPE' }] },
@@ -36,6 +38,8 @@ const ACT = {
       { shots: ['zora'], text: 'CONSULTEZ MADAME ZORA' }, { shots: ['orbite-g', 'russes', 'tour'], order: false, text: 'TIREZ SES TROIS CARTES' }, { shots: ['zora'], text: 'PAYEZ LA VOYANTE' }] },
     { name: 'LE GRAND TOUR', scene: 'huit', steps: [
       { shots: ['canard'], need: 2, text: 'ABATTEZ DEUX CANARDS' }, { shots: ['russes', 'tour'], need: 2, text: 'DEUX RAMPES, AU CHOIX' }, { shots: ['orbite-g', 'orbite-d'], need: 2, text: 'DEUX TOURS DE NUIT' }] },
+    { name: 'LE TRAIN FANTÔME', scene: 'huit', steps: [
+      { shots: ['passe', 'captif'], need: 1, text: 'RÉVEILLEZ LE CHEF DE GARE', sub: 'LES MANÈGES OU LA MAILLOCHE' }, { shots: ['train'], need: 1, do: 'rouse', text: 'DANS LE WAGON, PUIS UN GRAND TIR' }, { shots: ['zora'], text: 'RENDEZ SA LANTERNE À ZORA' }] },
   ],
   boss: { name: 'LA GRANDE ROUE', scene: 'roue', steps: [
     { shots: ['russes', 'tour'], need: 2, text: 'DEUX RAMPES : UN TICKET' }, { shots: ['roue'], own: true, do: 'wake', text: 'MONTEZ DANS LA ROUE', sub: 'ELLE VOUS ATTEND' },
@@ -43,7 +47,10 @@ const ACT = {
   twists: { proies: ['LES CHEVAUX S’ÉCHAPPENT', 'TOUCHEZ-EN TROIS'], canon: ['L’HOMME-CANON', 'ENTREZ DANS LE CANON'], miroirs: ['LE PALAIS DES GLACES', 'TRAVERSEZ DEUX FOIS UN MIROIR'], colosse: ['MONSIEUR LOYAL', 'FRAPPEZ-LE TROIS FOIS'] },
 };
 
-export class Game extends ByMissions(Base, ACT) {
+/** Le mécanisme propre à la table. */
+export const ENGINE = { key: 'train', name: 'LE TRAIN FANTÔME', sub: 'LANCEZ LA BILLE DANS LE WAGON', arm: ['passe', 'captif', 'canard'], need: 3, span: 22, avoid: ['zora', 'tour', 'russes'], won: 'TRAIN PRIS' };
+
+export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
   constructor(world) { super(world, RULES); }
   fresh() {
     Object.assign(this, { tickets: 0, lockLit: false, locks: 0, ducks: 0, strength: 0, struckAt: -9, frenzy: 0, bankAt: 0 });
@@ -92,7 +99,7 @@ export class Game extends ByMissions(Base, ACT) {
     this.chain('roue');
     wheel.take(b);
     if (this.lockLit && !this.multi && !this.mode?.final) return this.keep(b);
-    if (this.final('roue') || this.jackpot('roue') || this.progress('roue')) return;
+    if (this.pays('roue')) return;
     this.add(200000 * this.combo);
     this.say('LA GRANDE ROUE', this.lockLit || this.nested ? '' : 'LES RAMPES DONNENT UN TICKET', 1.8, 'roue');
     this.sound('shot', this.combo);
@@ -128,7 +135,7 @@ export class Game extends ByMissions(Base, ACT) {
     const { zora } = this.table.hole;
     this.flash.set('zora', this.now + 1);
     this.chain('zora');
-    if (this.jackpot('zora') || this.final('zora') || this.progress('zora')) return zora.eject(b, 1.4);
+    if (this.pays('zora')) return zora.eject(b, 1.4);
     if (this.modeLit && !this.mode && !(this.multi && this.ready4final)) return this.startMode(), zora.eject(b, 3);
     this.add(100000);
     this.say('MADAME ZORA', ['« JE VOIS… UNE BILLE »', '« MÉFIEZ-VOUS DU MILIEU »', '« VOUS REVIENDREZ »'][this.bonus % 3], 1.8, 'magie');
@@ -176,7 +183,7 @@ export class Game extends ByMissions(Base, ACT) {
     }
   }
   place() { return this.open ? 'ouvert' : null; }
-  tilts() { this.table.disc.wanted = 0; }
+  tilts() { super.tilts(); this.table.disc.wanted = 0; }
   wants(shot) {
     if (shot === 'roue') return this.lockLit || !!(this.multi?.super && this.multi.superShot === 'roue');
     if (shot === 'zora') return (this.modeLit && !this.mode) || !!(this.multi?.super && this.multi.superShot === 'zora');

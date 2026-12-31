@@ -7,6 +7,8 @@ import { RADIUS } from '../physics/world.js';
 import { MAX_BALLS, ballMaterial, ballSpots, flipperSpots, lampMaterial, movingMaterial, translite } from './materials.js';
 import { Shake } from './shake.js';
 import { playthings } from './toys.js';
+import { aimer } from './aim.js';
+import { engines } from './engines.js';
 import { V, hull, plate, tube, turned, slab } from './geo.js';
 
 const WHITE = [1, 1, 1];
@@ -129,6 +131,7 @@ export class Stage {
     this.spring = add(tube(coil, 0.0008, { sides: 6 }), steel);
     this.live = theme.live?.(this) ?? (() => {});
     this.play = playthings(this, theme.id);
+    this.engine = engines(this);
   }
   mat(color, o) { return movingMaterial(typeof color === 'string' ? linear(color) : color, { ...o, lights: this.lights }); }
   add(geometry, material, parent = this.scene) {
@@ -235,6 +238,8 @@ export class Stage {
     this.spring.scale.z = 1 - (p.y0 - p.y) / 0.05;
     this.live(game, dt);
     this.play(game, dt);
+    this.engine(game, dt);
+    (this.aimer ??= aimer(this))(game, dt);
     this.shake.update(dt);
   }
 

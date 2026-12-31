@@ -4,6 +4,7 @@ import { Wall } from '../../physics/shapes.js';
 import { ARCH, AXIS, LEFT, RIGHT, X, arcThrough, at } from '../../kit/cabinet.js';
 import { Plan } from '../../kit/plan.js';
 import { well } from '../../kit/hatch.js';
+import { engine } from '../../kit/engines.js';
 
 /** Le soleil du médaillon : dans la descente, il s'ouvre sur Titan. */
 export const SUN = { x: AXIS, y: 0.415, r: 0.0525 };
@@ -88,6 +89,7 @@ export function build() {
   p.on('volcan-entree', 'volcan', 0.04);
   p.on('volcan', 'volcan', 0.27);
   p.on('verrou', 'volcan', 0.52);
+  engine(p, 'totem');
   return Object.assign(p, { door });
 }
 /** Pont baissé : pour mesurer le tir au temple. */

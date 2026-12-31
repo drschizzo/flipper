@@ -143,7 +143,7 @@ test('deux jumelles : trois billes ; deux ressorts : deux sauvetages', () => {
 const PLANS = [low, deep, sea, fire, moon];
 test('chaque étape de chaque mission peut être jouée : ses tirs existent, et un repère les montre', () => {
   for (const level of [1, 2, 3, 4, 5]) {
-    const { d } = loop(level, 0), g = d.game, t = g.table, known = new Set([...Object.keys(g.rules.labels), ...t.drops.map((q) => q.bank), ...t.targets.map((q) => q.name.replace(/-\d$/, '')), ...Object.keys(t.hole), 'bouee', 'tourniquet', 'canard', 'proie', 'tentacule', 'porte', 'perle']);
+    const { d } = loop(level, 0), g = d.game, t = g.table, known = new Set([t.engine.kind, ...Object.keys(g.rules.labels), ...t.drops.map((q) => q.bank), ...t.targets.map((q) => q.name.replace(/-\d$/, '')), ...Object.keys(t.hole), 'bouee', 'tourniquet', 'canard', 'proie', 'tentacule', 'porte', 'perle']);
     for (const m of [...g.hatch.missions, g.hatch.boss]) {
       assert.ok(m.steps.length >= 2 && !m.steps[0].time, m.name);
       for (const s of m.steps) {
