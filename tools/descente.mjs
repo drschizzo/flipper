@@ -9,21 +9,12 @@ import { AXIS, LANE } from '../src/kit/cabinet.js';
 import { BONUS, Boon, FAMILIES, draw } from '../src/kit/bonus.js';
 import { LANDING, landing } from '../src/kit/descent.js';
 import { touched } from '../src/kit/act.js';
-import * as top from '../src/tables/comptoir/plan.js';
-import * as topRules from '../src/tables/comptoir/rules.js';
-import * as low from '../src/tables/foire/plan.js';
-import * as lowRules from '../src/tables/foire/rules.js';
-import * as deep from '../src/tables/automate/plan.js';
-import * as deepRules from '../src/tables/automate/rules.js';
-import * as sea from '../src/tables/leviathan/plan.js';
-import * as seaRules from '../src/tables/leviathan/rules.js';
-import * as fire from '../src/tables/volcan/plan.js';
-import * as fireRules from '../src/tables/volcan/rules.js';
-import * as moon from '../src/tables/titan/plan.js';
-import * as moonRules from '../src/tables/titan/rules.js';
+import { DESCENT, readRoute } from '../src/tables/list.js';
 
-const FLOORS = [[top, topRules], [low, lowRules], [deep, deepRules], [sea, seaRules], [fire, fireRules], [moon, moonRules]];
-const NAMES = ['Comptoir', 'Foire', 'Automate', 'Léviathan', 'Volcan', 'Titan'];
+/** L'itinéraire joué : celui des tables d'origine, ou `ROUTE=opera,noir,babel,pixel,yaga node tools/descente.mjs 16 0.6 carriere` (cinq tables). */
+const WAY = (process.env.ROUTE && readRoute(process.env.ROUTE)) || DESCENT;
+const FLOORS = await Promise.all(WAY.map(({ id }) => Promise.all([import(`../src/tables/${id}/plan.js`), import(`../src/tables/${id}/rules.js`)])));
+const NAMES = WAY.map((t) => t.title.replace(/^(Le |La |Les |L’)/, '').slice(0, 14));
 const SLOTS = 7;
 /** Ce que l'on touche selon le moment de l'appui : appris en jouant, un tir après l'autre. */
 const learn = () => ({ seen: {}, last: null });
@@ -81,7 +72,7 @@ export function robot(seed, skill = 0.6, mind = learn()) {
 }
 /** Le Comptoir seul : quand la fenêtre s'ouvre, quand on tombe, et avec quelle bille. */
 function counter(seed, skill, limit = 240) {
-  const g = new topRules.Game(new World(top.build())), play = robot(seed, skill), run = { lames: [], coincees: [], fin: 0, chute: null, bille: 0 };
+  const g = new FLOORS[0][1].Game(new World(FLOORS[0][0].build())), play = robot(seed, skill), run = { lames: [], coincees: [], fin: 0, chute: null, bille: 0 };
   g.start();
   for (let t = 0.005; t < limit; t += 0.005) {
     advance(g.world, g, t, (events) => { for (const e of events) if (e.type === 'plonge') run.chute = t; });
@@ -96,7 +87,7 @@ function counter(seed, skill, limit = 240) {
   return run;
 }
 /** L'arrivée à la Foire : la bille lâchée en LANDING touche-t-elle un batteur, et après combien de temps ? */
-function arrival(seed, skill, land, [plan, rules] = [low, lowRules], slope = 6.5) {
+function arrival(seed, skill, land, [plan, rules] = FLOORS[1], slope = 6.5) {
   const g = new rules.Game(new World(plan.build())), play = robot(seed, skill);
   g.world.setSlope(slope);
   let t = (seed % 12) * 0.37;

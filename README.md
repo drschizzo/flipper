@@ -1,6 +1,6 @@
 # Le Salon des flippers
 
-Quinze flippers originaux dans le navigateur (WebGPU) : physique de bille dédiée, lumière précalculée, musique et images
+Vingt-cinq flippers originaux dans le navigateur (WebGPU) : physique de bille dédiée, lumière précalculée, musique et images
 faites ici, sauf la musique d'ambiance (voir « Musique »). **Jouer : https://drschizzo.github.io/flipper/** (navigateur avec WebGPU conseillé)
 
 ```bash
@@ -27,6 +27,16 @@ npm run bake -- titan 20     # à relancer pour une table dont la géométrie ou
 | **Pluie de néons** (2099) | ascenseur à trois étages, aiguillage, mur de données à percer, drone à piloter à deux batteurs |
 | **Une pièce de plus** (1982) | mur de neuf briques, escadre qui descend, labyrinthe à aiguilles, serpent à diriger, borne à écran animé |
 | **Carnaval de Venise** (1757) | gondole dont on choisit le canal, Rialto en rampe, masques qui se retournent, acqua alta |
+| **Don Quichotte** (1605) | grand moulin dont les ailes cueillent la bille et la jettent, joute à la lance, auberge, moutons à disperser |
+| **Le Voyage dans la Lune** (1902) | canon que l'on pointe aux batteurs vers l'œil d'une Lune qui avance sur son rail, parapluie, manivelle à pellicule |
+| **La Fête des morts** (1910) | crâne de sucre qui mâche et recrache, Catrina qui fait valser la bille, autel aux offrandes, étage à deux batteurs, château de feu |
+| **Rien ne va plus** (1913) | roulette où la bille tourne et hésite, vingt-et-un au sabot, coffre-fort, bandit manchot, grand escalier |
+| **Le Rapide d'Orient** (1889) | train à vapeur qui traverse le plateau et emporte la bille, plaque tournante à trois voies, valises, avalanche |
+| **Baba Yaga** (conte) | isba sur pattes de poule qui se tourne, marche et couve la bille, bouleau-catapulte, mortier volant, oies-cygnes |
+| **Les Mille et Une Nuits** (la 1001e) | tapis volant que l'on penche, lampe à frotter et trois vœux, caverne à mot de passe, contes interrompus à l'aube |
+| **La Tour de Babel** (1563) | tour qui monte d'un étage à force de tirs puis s'écroule, roue à écureuil, barque de briques, port d'Anvers |
+| **Le Tombeau scellé** (1922) | balance où la bille pèse contre une plume, cercueils emboîtés, escalier à désensabler, miroirs, scarabée |
+| **Point, ligne, plan** (1926) | cercle qui roule sur une ligne en équilibre, pendule, mélodie des trois formes, grille qui rejoue la partition du joueur |
 
 Chaque table a aussi son mécanisme, qui change ce que l'on fait de la bille : **écluse** qui se remplit sous elle (Léviathan), **train
 fantôme** qui l'emporte au batteur du haut (Foire), **aiguille** qui la fait tourner et d'où on la lâche (Automate), **amarrage** d'une bille

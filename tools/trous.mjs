@@ -11,7 +11,8 @@ import { TABLES as ALL } from '../src/tables/list.js';
 export const TABLES = { foire: ['roue', 'zora'], automate: ['coeur'], leviathan: ['cabine', 'gueule'], volcan: ['temple'], titan: ['fusee'] };
 for (const { id } of ALL) if (!TABLES[id] && existsSync(new URL(`../src/tables/${id}/plan.js`, import.meta.url))) { const { TROUS } = await import(`../src/tables/${id}/plan.js`); if (TROUS) TABLES[id] = TROUS; }
 export const SPEEDS = [0.8, 1.2, 1.6, 2, 2.4, 2.8, 3.2];
-/** Part des tirs avalés, par vitesse : visés du batteur vers le trou, à ±8 mm près. */
+/** Part des tirs avalés, par vitesse : visés du batteur vers le trou, à ±8 mm près. Un tir arrêté en route par une pièce voisine n'est pas un refus du trou :
+ *  il ne compte pas, mais un tiers des tirs au moins doit arriver. */
 export function swallow(build, opening, name, speeds = SPEEDS) {
   return speeds.map((v) => {
     let won = 0, n = 0;
@@ -22,12 +23,12 @@ export function swallow(build, opening, name, speeds = SPEEDS) {
       const x = AXIS + from, y = h.y - 0.2, tx = h.x + off, l = Math.hypot(tx - (h.x + (x - h.x) * 0.35), 0.2), sx = h.x + (x - h.x) * 0.35;
       const b = w.addBall(sx, y, 0.0135);
       Object.assign(b, { vx: (v * (tx - sx)) / l, vy: (v * 0.2) / l, wx: (-v * 0.2) / l / 0.0135, wy: (v * (tx - sx)) / l / 0.0135 });
-      let gone = false;
-      for (let i = 0; i < 1.6 / DT && !b.held && !gone; i++) { w.step(); gone = b.y < h.y - 0.21 && b.vy < 0; }
-      n++;
+      let gone = false, near = false;
+      for (let i = 0; i < 1.6 / DT && !b.held && !gone; i++) { w.step(); near ||= b.z < 0.03 && Math.hypot(b.x - h.x, b.y - h.y) < 0.06; gone = b.y < h.y - 0.21 && b.vy < 0; }
+      if (near) n++;
       if (b.held?.name === name) won++;
     }
-    return Math.round((100 * won) / n);
+    return n < 5 ? 0 : Math.round((100 * won) / n);
   });
 }
 /** Bille rendue, joueur immobile : sur quel batteur arrive-t-elle, ou file-t-elle au milieu ? */

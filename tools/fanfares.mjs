@@ -13,6 +13,8 @@ const BANDS = {
   comptoir: [21, 21, 32, 14], foire: [61, 16, 58, 9], automate: [60, 48, 43, 8], leviathan: [57, 52, 58, 14], volcan: [61, 48, 58, 12], titan: [56, 48, 57, 11],
   etoiles: [60, 48, 43, 8], vague: [77, 48, 58, 107], delices: [109, 19, 58, 75], opera: [61, 19, 58, 14], terrier: [68, 48, 70, 13],
   foudre: [57, 19, 58, 14], noir: [59, 48, 57, 11], neon: [81, 90, 38, 98], pixel: [80, 80, 87, 80], venise: [56, 6, 43, 46],
+  quichotte: [56, 24, 43, 13], melies: [56, 3, 58, 10], calavera: [56, 24, 43, 12], casino: [60, 0, 43, 9], orient: [56, 48, 58, 14],
+  yaga: [58, 48, 70, 13], nuits: [68, 48, 43, 15], babel: [56, 19, 58, 14], pharaon: [57, 52, 58, 46], dessau: [56, 11, 32, 12],
 };
 const L = 0, P = 1, B = 2, S = 3, D = 9;
 const run = (at, notes, gap, long, v, c) => notes.map((n, i) => [at + i * gap, n, long, v, c]);

@@ -10,11 +10,12 @@ import { LONG, SHORT } from '../tables/list.js';
 
 export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES, route }) {
   menu.hidden = false;
-  const rules = new Regles(document.getElementById('regles')), left = el('div', '', 'liste'), scene = el('canvas', '', 'scene'), string = el('canvas', '', 'corde');
+  const rules = new Regles(document.getElementById('regles')), left = el('div', '', 'liste'), shaft = el('div', '', 'etages'), file = el('div'), scene = el('canvas', '', 'scene'), string = el('canvas', '', 'corde');
   const opened = OPENABLE.filter((t) => career.open(t)).length, back = career.data.revanche, named = (t) => TABLES.find((q) => q.id === t).title;
   scene.setAttribute('aria-hidden', 'true');
   string.setAttribute('aria-hidden', 'true');
-  left.append(el('h1', 'Le Salon des flippers'));
+  shaft.append(file);
+  left.append(el('h1', 'Le Salon des flippers'), shaft);
   menu.replaceChildren(scene, left, string);
   const link = (text, href, cls = '') => el('a', text, cls, { href });
   let shown = -1, chain = null; // tables enfilées, dans l'ordre ; null : on ne compose pas
@@ -52,7 +53,7 @@ export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES, route })
     }
     sheet.append(body);
     row.append(title, sheet);
-    left.append(row);
+    file.append(row);
     return Object.assign(row, { table: t, open, name, acts });
   });
   // La Descente que l'on compose : son compte, et ce qu'on en fait.
@@ -88,13 +89,21 @@ export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES, route })
     if (to === shown) return;
     const way = to > shown ? 1 : -1, row = rows[to];
     shown = to;
-    rows.forEach((r, k) => { r.classList.toggle('vu', k === to); r.classList.toggle('loin', Math.abs(k - to) > 2); r.name.setAttribute('aria-expanded', k === to); r.querySelector('.fiche').inert = k !== to; });
+    rows.forEach((r, k) => { r.classList.toggle('vu', k === to); r.name.setAttribute('aria-expanded', k === to); r.querySelector('.fiche').inert = k !== to; });
     well.go(to, first);
     if (!first) corde.pluck(0.2 + 0.7 * (to / rows.length), 420 * way);
     row.roll?.();
     (chain ? row.put : row.acts.firstChild).focus({ preventScroll: true });
   }
-  let from = null;
+  let from = null, slid = null;
+  /** La liste coulisse le long du fil : la table regardée reste à hauteur d'œil. */
+  const slide = (dt) => {
+    const row = rows[shown], see = shaft.clientHeight, all = file.offsetHeight, max = Math.max(0, all - see), to = Math.max(0, Math.min(max, row.offsetTop + row.offsetHeight / 2 - see * 0.46));
+    slid = slid === null || well.calm ? to : slid + (to - slid) * (1 - Math.exp(-dt * 11));
+    file.style.transform = `translateY(${-slid.toFixed(2)}px)`;
+    shaft.style.setProperty('--haut', `${Math.min(70, slid)}px`);
+    shaft.style.setProperty('--bas', `${Math.min(70, Math.max(0, max - slid))}px`);
+  };
   const corde = new Corde(44, 20), g = string.getContext('2d');
   const fit = () => {
     const r = Math.min(2, devicePixelRatio), w = innerWidth, h = innerHeight;
@@ -112,19 +121,23 @@ export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES, route })
     last = t;
     if (rules.open) return;
     well.frame(dt);
+    slide(dt);
     corde.update(dt);
     g.clearRect(0, 0, 60, innerHeight);
     g.lineWidth = 1.1; g.strokeStyle = 'rgba(226,216,196,.6)';
     corde.trace(g);
+    const box = shaft.getBoundingClientRect();
     rows.forEach((o, i) => {
-      const b = o.name.getBoundingClientRect(), at = corde.at(b.top + b.height / 2 + 10), here = i === shown;
-      if (!b.height) return;
+      const b = o.name.getBoundingClientRect(), mid = b.top + b.height / 2, at = corde.at(b.top + b.height / 2 + 10), here = i === shown;
+      if (!b.height || mid < box.top || mid > box.bottom) return;
+      g.globalAlpha = Math.min(1, (slid > 1 ? (mid - box.top) / 60 : 1), (slid < file.offsetHeight - box.height - 1 ? (box.bottom - mid) / 60 : 1));
       if (!chain) return bead(g, at, here ? 7.5 : 4.4, o.open ? 1 : 0, here ? PLASMA : '#b99a63');
       if (!o.floor && i) return bead(g, at, here ? 5.5 : 3, 0, here ? PLASMA : '#6b655a');
       bead(g, at, 9.5, 1, i ? PLASMA : '#b99a63');
       Object.assign(g, { fillStyle: '#0b0c0e', font: '700 12px "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif', textAlign: 'center' });
       g.fillText(String(o.floor + 1), at[0], at[1] + 4.3);
     });
+    g.globalAlpha = 1;
     plumb(g, corde.at(corde.span), 9);
   });
   choose(Math.max(0, rows.findIndex((r) => r.table.id === aimed)), true);
@@ -151,6 +164,7 @@ export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES, route })
     if (rules.open) return;
     if (e.code === 'KeyR') return void rules.show(rows[shown].table.id);
     if (e.code === 'Escape' && chain) return leave();
+    if (e.code === 'Home' || e.code === 'End') return e.preventDefault(), choose(e.code === 'Home' ? 0 : rows.length - 1);
     const down = { ArrowDown: 1, ArrowUp: -1 }[e.code], side = { ArrowRight: 1, ArrowLeft: -1 }[e.code];
     if (!down && !side) return;
     e.preventDefault();

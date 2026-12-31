@@ -15,6 +15,16 @@ export const TABLES = [
   { id: 'neon', rang: 3, scene: 'pluie', title: 'Pluie de néons', sub: 'Mégapole, niveau 0 · 2099', text: 'Un ascenseur vers les toits, des taxis volants, une ville entière à pirater.' },
   { id: 'pixel', rang: 1, scene: 'envahisseurs', title: 'Une pièce de plus', sub: 'Salle d’arcade · 1982', text: 'Un mur de briques à démolir, des envahisseurs qui descendent, un serpent qui grandit.' },
   { id: 'venise', rang: 2, scene: 'gondole', title: 'Carnaval de Venise', sub: 'Sérénissime · 1757', text: 'Une gondole embarque la bille, le Rialto passe par-dessus, et l’eau monte.' },
+  { id: 'quichotte', rang: 1, scene: 'moulin', title: 'Don Quichotte', sub: 'Plaines de la Manche · 1605', text: 'Des moulins dont les ailes cueillent la bille, une lance à charger, et des géants partout.' },
+  { id: 'melies', rang: 1, scene: 'obus', title: 'Le Voyage dans la Lune', sub: 'Studio de Montreuil · 1902', text: 'Chargez l’obus, pointez le canon, et visez l’œil : le décor de toile change à chaque tableau.' },
+  { id: 'calavera', rang: 1, scene: 'crane', title: 'La Fête des morts', sub: 'Oaxaca · 2 novembre 1910', text: 'Un autel à garnir, des squelettes musiciens à réveiller, un pont de pétales vers l’autre monde.' },
+  { id: 'casino', rang: 1, scene: 'roulette', title: 'Rien ne va plus', sub: 'Monte-Carlo · 1913', text: 'La bille tombe dans une vraie roulette, le sabot distribue, et la banque peut sauter.' },
+  { id: 'orient', rang: 2, scene: 'locomotive', title: 'Le Rapide d’Orient', sub: 'Paris – Constantinople · 1889', text: 'Un train fait le tour de la table : chargez ses wagons, changez l’aiguille, arrivez à l’heure.' },
+  { id: 'yaga', rang: 2, scene: 'isba', title: 'Baba Yaga', sub: 'Forêt profonde · il était une fois', text: 'Une isba sur pattes de poule qui se tourne, se lève et s’assoit sur la bille.' },
+  { id: 'nuits', rang: 2, scene: 'lampe', title: 'Les Mille et Une Nuits', sub: 'Bagdad · la 1001e nuit', text: 'Un tapis volant à piloter, une caverne qui n’obéit qu’au mot juste, un génie à trois vœux.' },
+  { id: 'babel', rang: 3, scene: 'tour', title: 'La Tour de Babel', sub: 'Anvers · 1563', text: 'Une tour que chaque tir élève d’un étage ; la bille en gravit la spirale, jusqu’à ce qu’elle s’écroule.' },
+  { id: 'pharaon', rang: 3, scene: 'scarabee', title: 'Le Tombeau scellé', sub: 'Vallée des Rois · 1922', text: 'Du sable à vider, des dalles qui cèdent, une balance qui pèse votre bille contre une plume.' },
+  { id: 'dessau', rang: 3, scene: 'formes', title: 'Point, ligne, plan', sub: 'Un tableau de Kandinsky · 1926', text: 'Un tableau abstrait qui se joue : le cercle roule, l’arc balance, le triangle bascule, et tout sonne.' },
 ];
 /** Le Comptoir ouvre toute Descente, et n'existe que là. */
 export const COUNTER = { id: 'comptoir', scene: 'zinc', title: 'Le Comptoir', sub: 'Café de la Gare · 1962' };
