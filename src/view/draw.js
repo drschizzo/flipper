@@ -124,7 +124,7 @@ export function apronArt({ title, sub, font = 'Georgia, serif', motif = 'spirale
   g.fillText(sub.toUpperCase(), 1024, 408);
   g.strokeRect(1024 - 400, 282, 800, 156);
   for (const s of [1, -1]) {
-    const x0 = 1024 + s * 690, y0 = 165;
+    const x0 = 1024 + s * 818, y0 = 179; // entre la carte de règles et le bord en pente : plus près du centre, la tôle le coupe
     if (motif === 'spirale') { g.beginPath(); for (let i = 0; i < 220; i++) { const a = i * 0.075, r = 70 * Math.exp(-0.1 * a); g[i ? 'lineTo' : 'moveTo'](x0 + s * r * Math.cos(a), y0 + r * Math.sin(a)); } g.stroke(); }
     if (motif === 'etoile') for (const r of [66, 40]) { g.beginPath(); for (let i = 0; i <= 16; i++) { const a = (i * Math.PI) / 8 - Math.PI / 2, q = i % 2 ? r * 0.45 : r; g[i ? 'lineTo' : 'moveTo'](x0 + q * Math.cos(a), y0 + q * Math.sin(a)); } g.stroke(); }
     if (motif === 'rouage') { g.beginPath(); for (let i = 0; i <= 96; i++) { const a = (i * Math.PI) / 48, q = i % 8 < 4 ? 66 : 54; g[i ? 'lineTo' : 'moveTo'](x0 + q * Math.cos(a), y0 + q * Math.sin(a)); } g.stroke(); for (const r of [38, 12]) { g.beginPath(); g.arc(x0, y0, r, 0, 7); g.stroke(); } }

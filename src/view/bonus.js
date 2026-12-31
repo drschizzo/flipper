@@ -123,10 +123,10 @@ function coin(g, w, h, id) { g.clearRect(0, 0, w, h); medallion(g, id, w / 2, h 
 /** Sur la table du dessous : ce que l'on porte, et le ressort s'il attend. */
 export function gear(stage) {
   // Une médaille par bonus, de part et d'autre du tablier ; choisi deux fois, il gagne une étoile.
-  const medals = [[-0.163, 0.0625], [0.163, 0.0625], [-0.2, 0.0755], [0.2, 0.0755], [-0.237, 0.0885], [0.237, 0.0885], [-0.126, 0.0495], [0.126, 0.0495], [-0.152, 0.0905], [0.152, 0.0905], [-0.189, 0.1035], [0.189, 0.1035]].map(([u, v]) => {
+  const medals = [[-0.163, 0.0625], [0.163, 0.0625], [-0.126, 0.0495], [0.126, 0.0495], [-0.215, 0.065, 1], [0.215, 0.065, 1], [-0.245, 0.1], [0.245, 0.1], [-0.189, 0.1035], [0.189, 0.1035], [-0.152, 0.0905], [0.152, 0.0905]].map(([u, v, size = 0.8]) => {
     const holder = stage.group(V(AXIS + u, v, 0.0402));
     holder.rotation.x = -Math.PI / 2;
-    holder.scale.setScalar(0.8);
+    holder.scale.setScalar(size); // la troisième paire couvre tout entier l'emblème gravé
     const medal = stage.panel(0.04, 0.04, (c, w, h) => badge(c, w, h, 'masse'), { px: 256, parent: holder });
     medal.mesh.geometry = new THREE.CircleGeometry(0.02, 40);
     stage.add(new THREE.TorusGeometry(0.0203, 0.0013, 8, 48), stage.brass, holder);

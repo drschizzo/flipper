@@ -11,7 +11,7 @@ export const SCENES = {
 export const attract = [['LE COMPTOIR', 'UN FLIPPER DE CAFÉ…'], ['TROIS CIBLES ORANGE', 'OUVRENT LA FENÊTRE']];
 export const cards = [
   ['LE COMPTOIR', 'Touchez les trois cibles.', 'Chacune retire une lame', 'de la fenêtre.', '', 'Bonne chance !'],
-  ['LA MAISON OFFRE', 'Trois billes par partie.', 'Une lame retirée', 'ne revient pas.', 'Et quand c’est ouvert…', 'laissez-vous tomber.'],
+  ['LA MAISON OFFRE', 'Trois billes pour descendre.', 'Une lame retirée', 'ne revient pas.', 'Et quand c’est ouvert…', 'laissez-vous tomber.'],
 ];
 export const songs = {
   calme,
