@@ -9,7 +9,7 @@ const smooth = (v) => { const k = Math.max(0, Math.min(1, v)); return k * k * (3
 export class Puits {
   /** `floors` : { id, open } de haut en bas ; `load(id)` promet { lines, shots }. */
   constructor(canvas, floors, load) {
-    Object.assign(this, { canvas, g: canvas.getContext('2d'), load, at: 0, goal: 0, v: 0, rise: 0, time: 0, yaw: 0, pitch: 0, mouse: [0, 0], shot: 0, run: -0.6, calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
+    Object.assign(this, { canvas, g: canvas.getContext('2d'), load, at: 0, goal: 0, v: 0, rise: 0, time: 0, yaw: 0, pitch: 0, mouse: [0, 0], over: false, shot: 0, run: -0.6, calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
     this.floors = floors.map((f) => ({ ...f, img: Object.assign(new Image(), { decoding: 'async' }), plan: null }));
   }
   want(i) {
@@ -22,9 +22,18 @@ export class Puits {
   }
   /** Descend, ou remonte, jusqu'à la table `i`. */
   go(i, now = false) {
-    Object.assign(this, { goal: i, shot: 0, run: -0.5, rise: 0 });
+    Object.assign(this, { goal: i, rise: 0 });
     if (now || this.calm) (this.at = i), (this.v = 0);
     for (const k of [i, i + 1, i - 1]) this.want(k);
+  }
+  /** Le pointeur (px) est-il sur la table regardée ? Une fois le relevé levé, l'espace qu'il occupe compte aussi. */
+  hit(x, y) {
+    if (!this.side) return false;
+    const see = lens(), top = this.over ? LIFT : 0.1, p = [];
+    for (const [a, b] of [[-0.015, -0.06], [0.617, -0.06], [0.617, 1.46], [-0.015, 1.46]]) for (const z of [-0.09, b > 1 ? 0.3 : top]) { const q = see(a, b, z); p.push([this.ox + q[0] * this.side, this.oy + q[1] * this.side]); }
+    // Dans l'enveloppe des huit coins : aucune droite ne sépare le point des coins.
+    for (let i = 0; i < 180; i += 3) { const c = Math.cos((i * Math.PI) / 90), s = Math.sin((i * Math.PI) / 90), at = x * c + y * s; if (p.every((q) => q[0] * c + q[1] * s < at)) return false; }
+    return true;
   }
   fit(w, h, tall) {
     const r = Math.min(2, devicePixelRatio);
@@ -38,8 +47,9 @@ export class Puits {
     this.time += dt;
     // Chute amortie : on part vite, on se pose sans rebond.
     for (let left = dt; left > 0; left -= 0.004) { const s = Math.min(left, 0.004); this.v += ((this.goal - this.at) * 62 - this.v * 14.5) * s; this.at += this.v * s; }
-    const still = Math.abs(this.goal - this.at) < 0.12;
-    this.rise = this.calm ? 1 : Math.max(0, Math.min(1, this.rise + (still ? dt / 1.15 : -dt * 5)));
+    const up = this.over && Math.abs(this.goal - this.at) < 0.12;
+    this.rise = this.calm ? Number(up) : Math.max(0, Math.min(1, this.rise + (up ? dt / 0.8 : -dt / 0.4)));
+    if (!this.rise) Object.assign(this, { shot: 0, run: -0.15 });
     const k = 1 - Math.exp(-dt * 4);
     this.yaw += (mouse[0] * 0.075 - this.yaw) * k; this.pitch += (mouse[1] * 0.045 - this.pitch) * k;
     g.setTransform(r, 0, 0, r, 0, 0);
@@ -53,7 +63,7 @@ export class Puits {
       f.ready = Math.min(1, f.ready + dt * 3);
       const c = flat(LX, LY, -d * FLOOR), z = c[2] / home[2], s = side * z, x = ox + side * c[0] - s * home[0] - this.yaw * side * 0.05, y = oy + side * c[1] - s * home[1] + this.pitch * side * 0.05;
       const near = d < 0 ? 1 - smooth(-d / 0.7) : 0.2 ** Math.min(2, d) * (d > 1 ? 0.8 : 1) * (this.tall ? 1 - 0.7 * smooth(d) : 1), top = Math.max(0, 1 - Math.abs(d));
-      g.globalAlpha = f.ready * near * (f.open ? 1 - 0.32 * top * smooth(this.rise) : 0.24);
+      g.globalAlpha = f.ready * near * (f.open ? 1 - 0.32 * top * smooth(this.rise) : 0.34);
       g.drawImage(f.img, x, y, s, s);
     }
     const f = floors[this.goal];

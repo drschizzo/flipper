@@ -7,6 +7,8 @@ export const RULES = {
   labels: { 'cible-1': ['BIEN VISÉ', 100000], 'cible-2': ['BIEN VISÉ', 100000], 'cible-3': ['BIEN VISÉ', 100000] },
   final: { shot: '', lost: ['', ''] },
 };
+/** Ce que le salon montre de la table, dans l'ordre où l'on joue. */
+export const TOUR = { 'cible-1': ['La cible de gauche'], 'cible-2': ['La cible du fond'], 'cible-3': ['La cible de droite'], bouee: ['Les bouées, pour les points'], fenetre: ['La fenêtre s’ouvre : tombez'] };
 export const BLADES = 3;
 
 const HATCH = { need: BLADES, keys: [1, 2, 3], choices: [1, 2, 3], opens: 'LA FENÊTRE S’OUVRE', what: 'CIBLES À TOUCHER', whatDark: 'BOUÉES À TOUCHER', pick: 'UNE CIBLE, UN BONUS', scene: 'verre' };

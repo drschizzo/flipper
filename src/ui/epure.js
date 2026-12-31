@@ -29,6 +29,7 @@ export function place(plan, key) {
   if (key === 'canard') return plan.booth ? { at: [plan.booth.x ?? 0.332, plan.booth.y ?? 0.705] } : { at: [0.332, 0.705] };
   if (key === 'roue' && plan.wheel) return { at: [WHEEL_X, 0.762] };
   if (key === 'bouee') return plan.bumpers.length ? { at: ['ax', 'ay'].map((k) => plan.bumpers.reduce((a, b) => a + b[k], 0) / plan.bumpers.length) } : null;
+  if (key === 'fenetre' && plan.well) return { at: [plan.well.x, plan.well.y] };
   const hole = plan.hole[key], sensor = plan.sensors.find((s) => s.name === key && !s.track);
   if (hole) return { at: [hole.x, hole.y] };
   const bank = plan.drops.filter((d) => d.bank === key), list = bank.length ? bank : plan.targets.filter((t) => t.name.replace(/-\d$/, '') === key);

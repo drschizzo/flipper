@@ -2,7 +2,7 @@
 // en jeu, d'où une cadence stable et un éclairage qui rebondit vraiment. Le brillant vient des reflets.
 
 import * as THREE from 'three/webgpu';
-import { Fn, Loop, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, length, max, min, mix, normalLocal, normalWorld, normalize, positionGeometry, positionLocal, positionWorld, pmremTexture, pow, reflect, reflector, screenUV, select, sin, smoothstep, step, texture, cubeTexture, uniform, uniformArray, uv, vec2, vec3, vec4, faceDirection, varying, modelWorldMatrix, atan } from 'three/tsl';
+import { Fn, cameraProjectionMatrix, dFdx, dFdy, log2, screenSize, Loop, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, length, max, min, mix, normalLocal, normalWorld, normalize, positionGeometry, positionLocal, positionWorld, pmremTexture, pow, reflect, reflector, screenUV, select, sin, smoothstep, step, texture, cubeTexture, uniform, uniformArray, uv, vec2, vec3, vec4, faceDirection, varying, modelWorldMatrix, atan } from 'three/tsl';
 import { surface, timber } from './bakery.js';
 import { tremor } from './shake.js';
 import { AXIS, H, LANE, W } from '../kit/cabinet.js';
@@ -70,10 +70,23 @@ const FINISH = {
   metal: ['laiton', 'plaque'], aged: ['laiton', 'plaque'], wood: ['bois', 'plaque'], stone: [null, 'plaque'], glow: [null, 'plaque'], eye: [null, 'plaque'], sea1: [null, 'plaque'], sea2: [null, 'plaque'],
 };
 
+/** Largeur d'un pixel à la distance de la pièce (m). Lisse, au contraire des écarts entre pixels voisins, qui sautent sur un fil. */
+const pixelAt = () => length(cameraPosition.sub(positionWorld)).mul(2).div(cameraProjectionMatrix.element(1).element(1).mul(screenSize.y));
+/** Ce que `r` voit en descendant : le plateau peint et sa lumière, là où il est vraiment, et non la photo prise du milieu de la table. */
+const floorSeen = (ground, r, shine) => {
+  const far = positionWorld.y.max(0.0005).div(r.y.negate().max(0.03)).toVar(), hit = positionWorld.xz.add(r.xz.mul(far.add(0.006))).toVar(); // un peu devant : au pied même d'une paroi, la carte est dans l'ombre
+  const at = vec2(hit.x.add(AXIS).div(W), hit.y.negate().div(H)).toVar(), blur = log2(shine.mul(far).add(0.0004).mul(1700)).max(0).toVar();
+  const e = vec3(0).toVar();
+  ground.lights.forEach((map, g) => e.addAssign(texture(map, at).level(blur.sub(2).max(0)).rgb.mul(levels.element(g))));
+  const inside = smoothstep(0, 0.02, at.x).mul(smoothstep(1, 0.98, at.x)).mul(smoothstep(0, 0.02, at.y)).mul(smoothstep(1, 0.96, at.y));
+  return { color: texture(ground.art, at).level(blur).rgb.mul(e).div(Math.PI), share: inside.mul(smoothstep(0.03, 0.22, r.y.negate())).mul(smoothstep(0.45, 0.12, far)) };
+};
+let ground = null;
+
 /** Matière à lumière précalculée : `albedo` diffus, reflet d'environnement par-dessus. */
-function lit({ albedo, rough = 0.5, f0 = 0.04, metal = false, range, normal = normalWorld, coat = 0, extra = null, shadow = false }) {
+function lit({ albedo, rough = 0.5, f0 = 0.04, metal = false, range, normal = normalWorld, coat = 0, extra = null, shadow = false, rod = 0 }) {
   const m = new THREE.MeshBasicNodeMaterial();
-  const E = vertexLight(range), { wear, shake } = finish;
+  const E = vertexLight(range), { wear, shake } = finish, below = metal || coat === 0.9 ? ground : null;
   let lean = vec3(0);
   if (shake) {
     const { move, tilt } = tremor(shake);
@@ -85,6 +98,9 @@ function lit({ albedo, rough = 0.5, f0 = 0.04, metal = false, range, normal = no
     if (shadow) e.mulAssign(shade(positionWorld));
     const v = toEye().toVar();
     const n = normalize(vec3(normal).add(lean)).toVar();
+    // Fil de rayon `rod` : plus il est fin à l'écran, plus un pixel en couvre le tour entier. Sa normale revient vers l'œil, son reflet s'étale.
+    const thin = rod ? pixelAt().div(rod).toVar() : null, cover = rod ? smoothstep(0.15, 1.1, thin).toVar() : null;
+    if (rod) n.assign(normalize(n.add(v.mul(cover.mul(0.25)))));
     const nv = clamp(dot(n, v), 0.02, 1).toVar();
     const r = reflect(v.negate(), n).toVar();
     const a = vec3(albedo).toVar();
@@ -95,13 +111,24 @@ function lit({ albedo, rough = 0.5, f0 = 0.04, metal = false, range, normal = no
       const g = grainOf(), edge = smoothstep(320, 900, turn.div(length(fwidth(positionWorld)).max(1e-6)));
       WORN[wear]({ a, shine, gloss, use: edge.mul(smoothstep(0.32, 0.62, g.a.add(g.b.mul(0.25)))).toVar(), edge, g });
     }
-    shine.assign(max(shine, min(0.5, turn.mul(0.22))));
+    shine.assign(rod ? clamp(thin.mul(0.95), shine, 0.62) : max(shine, metal ? min(0.6, turn.mul(0.5)) : min(0.5, turn.mul(0.22))));
     // Un creux sombre ne reflète pas la salle : le reflet suit la lumière reçue.
     const seen = clamp(lum(e).mul(1.5).add(0.06), 0, 1).toVar();
     const out = vec3(0).toVar();
-    if (metal) out.assign(pmremTexture(env.texture, r, shine).rgb.mul(mix(a, vec3(1), pow(nv.oneMinus(), 5))).mul(seen).add(a.mul(e).mul(0.11)));
-    else out.assign(a.mul(e).div(Math.PI).add(pmremTexture(env.texture, r, shine).rgb.mul(schlick(nv, float(f0))).mul(seen).mul(float(1).sub(shine.mul(0.6)))));
-    if (coat) out.addAssign(pmremTexture(env.texture, r, float(0.08)).rgb.mul(schlick(nv, float(0.04))).mul(seen).mul(gloss));
+    if (metal) {
+      const image = pmremTexture(env.texture, r, shine).rgb.toVar();
+      if (below) { const f = floorSeen(below, r, shine); image.assign(mix(image, f.color.mul(1.6), f.share)); }
+      // Un éclat trop vif résiste au lissage des bords : il se tasse, d'autant plus que la pièce est fine.
+      const top = lum(image).toVar();
+      image.divAssign(top.sub(1.6).max(0).mul(rod ? cover.mul(0.6).add(0.2) : smoothstep(0.25, 1, turn).mul(0.6).add(0.12)).add(1));
+      if (rod) image.mulAssign(smoothstep(0.05, 0.95, nv).mul(0.75).add(0.25)); // les flancs d'un fil ne voient que la table, dans l'ombre
+      out.assign(image.mul(mix(a, vec3(1), pow(nv.oneMinus(), 5))).mul(seen).add(a.mul(e).mul(0.11)));
+    } else out.assign(a.mul(e).div(Math.PI).add(pmremTexture(env.texture, r, shine).rgb.mul(schlick(nv, float(f0))).mul(seen).mul(float(1).sub(shine.mul(0.6)))));
+    if (coat) {
+      const image = pmremTexture(env.texture, r, float(0.08)).rgb.toVar();
+      if (below) { const f = floorSeen(below, r, float(0.1)); image.assign(mix(image, f.color.mul(1.6), f.share)); }
+      out.addAssign(image.mul(schlick(nv, float(0.04))).mul(seen).mul(gloss));
+    }
     if (extra) out.addAssign(extra({ e, n, v, nv }));
     return out;
   });
@@ -114,7 +141,8 @@ const planar = (p, n) => {
   const a = abs(n);
   return select(a.y.greaterThan(a.x).and(a.y.greaterThan(a.z)), p.zx, select(a.x.greaterThan(a.z), p.zy, p.xy));
 };
-const grainOf = () => texture(surface(), planar(positionGeometry, normalLocal).mul(9));
+/** Le grain, suivi selon la pièce et non selon l'image : quand l'axe bascule d'un pixel à l'autre, la lecture ne saute pas. */
+const grainOf = () => texture(surface(), planar(positionGeometry, normalLocal).mul(9)).grad(planar(dFdx(positionGeometry), normalLocal).mul(9), planar(dFdy(positionGeometry), normalLocal).mul(9));
 /** Micro-relief d'un métal : la normale tremble un peu, et des rayures l'éraillent. */
 const brushed = (amount) => {
   const t = grainOf();
@@ -155,6 +183,7 @@ const printed = () => {
 export function staticMaterial(kind, range, maps) {
   const [wear, shake] = FINISH[kind.split(/[#:]/)[0]] ?? [];
   finish = { wear, shake };
+  ground = maps.lights ? maps : null;
   const metal = (albedo, rough, jitter = 0.05) => {
     const t = grainOf();
     return lit({ albedo: vec3(...albedo).mul(t.a.mul(0.16).add(0.88)), rough: float(rough).add(t.a.sub(0.5).mul(0.08)).add(t.b.mul(0.08)).clamp(0.05, 1), metal: true, range, normal: brushed(jitter) });
@@ -190,9 +219,9 @@ export function staticMaterial(kind, range, maps) {
       return lit({ albedo: mix(vec3(0.86, 0.3, 0.13), vec3(0.1, 0.4, 0.33), patina.mul(0.5)), rough: mix(float(0.22), float(0.5), patina), metal: true, range, normal: brushed(0.035) });
     }
     case 'steel': return metal([0.6, 0.6, 0.6], 0.2, 0.018);
-    case 'chrome': return metal([0.72, 0.73, 0.75], 0.07, 0.004);
+    case 'chrome': return lit({ albedo: vec3(0.76, 0.77, 0.79), rough: 0.05, metal: true, range, rod: 0.0015 }); // fil étiré, poli : aucun grain
     case 'iron': return lit({ albedo: vec3(0.02, 0.05, 0.05), rough: 0.7, range });
-    case 'cabinet': return lit({ albedo: woodAt([0.3, 0.115, 0.05]), rough: 0.35, coat: 0.9, range });
+    case 'cabinet': return lit({ albedo: woodAt([0.3, 0.115, 0.05]).mul(vec3(0.6, 0.5, 0.42)), rough: 0.35, coat: 0.9, range });
     case 'walnut': return lit({ albedo: woodAt([0.42, 0.22, 0.1]), rough: 0.4, coat: 0.6, range });
     case 'rubber': return lit({ albedo: vec3(0.8, 0.77, 0.68), rough: 0.55, range });
     case 'wall': return lit({ albedo: vec3(0.05, 0.05, 0.06), rough: 0.7, range });
@@ -251,11 +280,16 @@ function clearPlastic(edge, range) {
     const n = normalize(normalWorld.add(lean)).mul(faceDirection).toVar();
     const nv = abs(dot(n, v)).toVar();
     const f = schlick(nv, float(0.05)).toVar();
-    const shine = pmremTexture(env.texture, reflect(v.negate(), n), float(0.06)).rgb.min(5).mul(f).mul(1.2);
+    // Des années de billes : le fond de la rampe est rayé dans le sens de la course, le plafonnier s'y étale au lieu d'y poser un aplat blanc.
+    const g = texture(surface(), positionGeometry.xz.mul(vec2(34, 2.6))), fine = texture(surface(), positionGeometry.xz.mul(vec2(120, 5)).add(0.37));
+    const scuff = smoothstep(0.3, 1, g.a.mul(0.45).add(fine.a.mul(0.6))).mul(smoothstep(0.5, 0.95, abs(normalWorld.y))).toVar();
+    const image = pmremTexture(env.texture, reflect(v.negate(), normalize(n.add(vec3(g.r.sub(0.5), 0, g.g.sub(0.5)).mul(0.03)))), scuff.mul(0.25).add(edge ? 0.06 : 0.16)).rgb.toVar();
+    image.divAssign(lum(image).sub(1).max(0).mul(0.42).add(1));
+    const shine = image.mul(f).mul(scuff.mul(0.5).add(0.6));
     if (edge) return vec4(E.mul(vec3(0.55, 0.8, 0.85)).mul(0.42).add(shine), 0.72);
     const thick = pow(nv.oneMinus(), 2.5);
-    const body = E.mul(vec3(0.4, 0.62, 0.68)).mul(0.13);
-    const alpha = clamp(f.add(thick.mul(0.35)).add(0.07), 0, 0.9);
+    const body = E.mul(vec3(0.4, 0.62, 0.68)).mul(scuff.mul(0.08).add(0.12));
+    const alpha = clamp(f.add(thick.mul(0.35)).add(0.06).add(scuff.mul(0.03)), 0, 0.9);
     return vec4(body.mul(alpha.add(0.12)).add(shine).div(alpha.max(0.05)).min(30), alpha);
   })();
   return m;

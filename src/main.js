@@ -78,7 +78,8 @@ void vec3;
 const PIXELS = { haute: 3.4e6, moyenne: 2.1e6, basse: 1.2e6 }[params.get('qualite') ?? 'haute'] ?? 3.4e6;
 function resize() {
   const [w, h] = [innerWidth, innerHeight];
-  renderer.setPixelRatio(Math.min(devicePixelRatio, Math.sqrt(PIXELS / (w * h))));
+  // Même budget de pixels partout : un écran ordinaire calcule plus fin qu'il n'affiche, et ses bords s'adoucissent.
+  renderer.setPixelRatio(Math.min(Math.max(2, devicePixelRatio), Math.sqrt(PIXELS / (w * h))));
   renderer.setSize(w, h, false);
 }
 addEventListener('resize', resize);

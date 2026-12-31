@@ -15,10 +15,10 @@ test('la table entière tient dans la photo, le lointain plus petit que le proch
 test('chaque table a sa photo, un relevé fini, et des tirs à montrer', async () => {
   for (const { id } of DESCENT) {
     assert.ok(existsSync(new URL(`../public/vignettes/${id}.webp`, import.meta.url)), id);
-    const [{ build }, { RULES }] = await Promise.all([import(`../src/tables/${id}/plan.js`), import(`../src/tables/${id}/rules.js`)]), plan = build();
+    const [{ build }, { RULES, TOUR }] = await Promise.all([import(`../src/tables/${id}/plan.js`), import(`../src/tables/${id}/rules.js`)]), plan = build();
     for (const [pen, list] of Object.entries(releve(plan))) for (const p of list.flat()) assert.ok(p.length === 3 && p.every(Number.isFinite), `${id} : ${pen}`);
-    const list = shots(plan, RULES.labels);
-    assert.ok(list.length >= (id === 'comptoir' ? 1 : 5), `${id} : ${list.length} tirs`);
+    const list = shots(plan, TOUR ?? RULES.labels);
+    assert.ok(list.length >= 5, `${id} : ${list.length} tirs`);
     for (const { name, path } of list) assert.ok(name && path.every((p) => p.every(Number.isFinite)), `${id} : ${name}`);
   }
 });

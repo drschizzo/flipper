@@ -1,7 +1,7 @@
 // Le salon : un puits. Les six tables y sont l'une sous l'autre, comme on y tombe ; un fil à plomb passe par chacune.
 import { Corde, bead, plumb } from './corde.js';
 import { PLASMA, el } from './outils.js';
-import { labelsOf, planOf } from './plans.js';
+import { planOf, tourOf } from './plans.js';
 import { Puits } from './puits.js';
 import { Regles } from './regles.js';
 import { releve, shots } from './releve.js';
@@ -46,9 +46,9 @@ export function salon(menu, career, aimed, { DESCENT, OPENABLE, TABLES }) {
     left.append(row);
     return Object.assign(row, { table: t, open, name, acts });
   });
-  left.append(el('footer', '↑ ↓ : changer d’étage · Entrée : jouer · R : règles'));
+  left.append(el('footer', matchMedia('(hover: none)').matches ? 'Glissez pour changer d’étage · touchez la table pour son plan' : '↑ ↓ : changer d’étage · Entrée : jouer · R : règles · survolez la table pour son plan'));
 
-  const well = new Puits(scene, rows.map((r) => ({ id: r.table.id, open: r.open })), async (id) => { const [plan, labels] = await Promise.all([planOf(id), labelsOf(id)]); return { lines: releve(plan), shots: shots(plan, labels) }; });
+  const well = new Puits(scene, rows.map((r) => ({ id: r.table.id, open: r.open })), async (id) => { const [plan, labels] = await Promise.all([planOf(id), tourOf(id)]); return { lines: releve(plan), shots: shots(plan, labels) }; });
   function choose(i, first = false) {
     const to = Math.max(0, Math.min(rows.length - 1, i));
     if (to === shown) return;
@@ -60,6 +60,7 @@ export function salon(menu, career, aimed, { DESCENT, OPENABLE, TABLES }) {
     row.roll?.();
     (row.acts.querySelector('a') ?? row.name).focus({ preventScroll: true });
   }
+  let from = null;
   const corde = new Corde(44, 20), g = string.getContext('2d');
   const fit = () => {
     const r = Math.min(2, devicePixelRatio), w = innerWidth, h = innerHeight;
@@ -86,10 +87,12 @@ export function salon(menu, career, aimed, { DESCENT, OPENABLE, TABLES }) {
   });
   choose(Math.max(0, rows.findIndex((r) => r.table.id === aimed)), true);
 
-  menu.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') well.mouse = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1]; });
-  scene.addEventListener('click', () => rows[shown].acts.querySelector('a')?.click());
+  // Le relevé ne se lève que sous le pointeur ; au doigt, on touche la table pour le lever ou le reposer.
+  menu.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; well.over = e.target === scene && well.hit(e.clientX, e.clientY); well.mouse = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1]; });
+  document.documentElement.addEventListener('pointerleave', () => (well.over = false));
+  scene.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse' && from !== null) well.over = !well.over && well.hit(e.clientX, e.clientY); });
   // Molette, ou doigt : un cran, un étage.
-  let sum = 0, quiet = 0, from = null;
+  let sum = 0, quiet = 0;
   menu.addEventListener('wheel', (e) => {
     const now = e.timeStamp;
     if (now - quiet > 220) sum = 0;

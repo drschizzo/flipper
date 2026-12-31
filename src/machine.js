@@ -65,7 +65,7 @@ class Machine {
     this.wear();
 
     const artwork = theme.art();
-    const maps = { art: canvasMap(artwork), apron: canvasMap(apronArt({ ...entry, font: theme.font, motif: theme.motif })), cards: canvasMap(cardsArt(theme.cards, { font: theme.font, ...theme.paper })), plastics: theme.plastics ? canvasMap(theme.plastics()) : null };
+    const maps = { lights, art: canvasMap(artwork), apron: canvasMap(apronArt({ ...entry, font: theme.font, motif: theme.motif })), cards: canvasMap(cardsArt(theme.cards, { font: theme.font, ...theme.paper })), plastics: theme.plastics ? canvasMap(theme.plastics()) : null };
     let at = 0;
     for (const [kind, g] of parts) {
       const n = g.attributes.position.count;
