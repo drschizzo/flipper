@@ -92,7 +92,7 @@ export function live(stage) {
     c.shadowBlur = 0; c.fillStyle = '#9fb0e8'; c.font = `54px ${FONT}`; c.fillText('MÉGAPOLE  ·  NIVEAU 0  ·  2099', W / 2, H * 0.78, W * 0.72);
     scribe(c, 5, 105, H / 2, 105, '#22d6ff'); scribe(c, 17, W - 105, H / 2, 105, '#22d6ff');
   }, { px: 1600, level: 0.55 });
-  plaque.mesh.rotation.x = -Math.PI / 2;
+  plaque.mesh.rotation.x = -Math.PI / 2; plaque.mesh.visible = !stage.theme.apronInk; // le tablier imprimé porte déjà le titre
   plaque.mesh.position.copy(V(AXIS - 0.002, 0.0035, 0.0396));
 
   // ── La tour : cabine, témoins d'étage, écran de façade.

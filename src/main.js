@@ -200,8 +200,9 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => {
 });
 
 // ── Boucle
-const dmds = machines.map((m) => new Dmd($('dmd'), m.theme));
+const dmds = machines.map((m) => new Dmd($('dmd'), m.theme, renderer, m));
 const fil = new Fil($('fil'), $('dmd')), verdict = new Verdict($('verdict')), seuil = new Seuil($('rester'), $('tomber')), bilan = new Bilan($('bilan'), (side) => push(performance.now(), () => play.answer(side)));
+Dmd.changed = () => fil.fit();
 let shown = 0;
 const meter = { times: [], phys: 0, cpu: 0, n: 0, since: 0 };
 let last = 0, known = false, turn = 0;

@@ -74,6 +74,10 @@ table en fait, par où l'on y entre et ses textes : `src/kit/moments.js` ; un d�
 |---|---|
 | `src/tables/<id>/plan.js` | Plan : seule source pour la physique, l'image et la lumière |
 | `src/tables/<id>/look.js`, `art.js`, `live.js` | Pièces fixes, voyants et lampes ; illustration ; pièces mobiles |
+| `src/tables/<id>/encre.js` | Le dessin imprimé de la table : bois nu et cinq encres, bas de table, rails, cadre et compteur. Il remplace celui d'`art.js` ; le Comptoir n'en a pas |
+| `src/view/maison.js`, `src/view/serigraphie.js`, `src/view/lettres.js` | Ce que toutes les tables imprimées ont en commun ; l'imprimeur ; l'alphabet |
+| `src/view/nid.js` | L'envers du flipper, photographié autour de la table |
+| `src/view/compteur.js`, `src/view/marquise.js` | Le compteur : bloc à tambours en volume ; ce que projette son verre dépoli |
 | `src/tables/<id>/rules.js`, `show.js` | Règles et voyants ; afficheur, cartes et partition |
 | `src/tables/list.js` | Les tables, leur rang, le tirage d'une Descente (`route`) et l'itinéraire composé (`thread`, `readRoute`) |
 | `src/career.js` | La carrière (la Descente) : tables rencontrées, conquises, leçons acquises, marques, table qui vous a battu ; dans `localStorage`. `&libre` passe outre (table ou itinéraire), `&essai` prête une table pour une bille |

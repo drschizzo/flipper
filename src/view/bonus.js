@@ -53,6 +53,7 @@ function pane(g, w, h, { fair, name, aim }, plates) {
   else { g.globalAlpha = 0.5; word(g, '?', w / 2 / 1, 52 * u, 40 * u, GOLD); g.globalAlpha = 1; }
   if (!name) return;
   const lines = name.length > 11 && name.includes(' ') ? name.split(' ').reduce((l, t) => (l.length && `${l.at(-1)} ${t}`.length <= 12 ? (l[l.length - 1] += ` ${t}`) : l.push(t), l), []).slice(0, 2) : [name];
+  if (plates.write) { const h = Math.min(9.5 * u, ...lines.map((t) => (80 * u) / plates.width(t, 1))); return lines.forEach((t, i) => plates.write(g, t, w / 2, (lines.length > 1 ? 84 : 90) * u + i * h * 1.35, h, '#fff6dc')); } // lettres de la maison (`rails` dans son encre.js)
   let size = 14.5 * u;
   do g.font = `bold ${(size -= 0.5 * u)}px ${FONT}`; while (Math.max(...lines.map((t) => g.measureText(t).width)) > 86 * u);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff6dc';

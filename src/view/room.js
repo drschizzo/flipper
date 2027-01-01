@@ -14,13 +14,13 @@ const neighbours = () => (photo ??= Object.assign(new THREE.TextureLoader().load
 /** Attendue avant la première image : les reflets la photographient. */
 export const roomReady = () => new Promise((ok) => { const t = neighbours(), wait = () => (t.image?.complete ? ok() : setTimeout(wait, 20)); wait(); });
 /** `dusk` : 0, le salon ouvert ; 1, la nuit, plafonniers éteints. */
-export function buildRoom(LAMPS, dusk = float(0)) {
+export function buildRoom(LAMPS, dusk = float(0), nest = null) {
   const g = new THREE.Group();
   const dome = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide });
   dome.colorNode = Fn(() => {
     const d = normalize(positionLocal);
     const wall = mix(vec3(0.012, 0.01, 0.012), vec3(0.055, 0.04, 0.045), smoothstep(-0.25, 0.25, d.y));
-    return mix(wall, vec3(0.02, 0.018, 0.022), smoothstep(0.3, 0.9, d.y)).mul(mix(vec3(1), vec3(0.3, 0.4, 1), dusk));
+    return mix(wall, vec3(0.02, 0.018, 0.022), smoothstep(0.3, 0.9, d.y)).mul(mix(vec3(1), vec3(0.3, 0.4, 1), dusk)).mul(nest ? 0.08 : 1);
   })();
   g.add(new THREE.Mesh(new THREE.SphereGeometry(7, 48, 24), dome));
   // La salle d'arcade autour : nos propres tables photographiées de haut, hors du point net, comme sur une vraie photo.
@@ -29,7 +29,7 @@ export function buildRoom(LAMPS, dusk = float(0)) {
     const c = texture(neighbours(), uv()).rgb, edge = abs(uv().sub(0.5)).mul(2), fade = smoothstep(1, 0.72, edge.x).mul(smoothstep(1, 0.8, edge.y));
     return mix(vec3(0.004, 0.0035, 0.004), c.mul(c.mul(0.9).add(0.55)), fade).mul(mix(vec3(1), vec3(0.42, 0.55, 1), dusk));
   })();
-  g.add(new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.2).rotateX(-Math.PI / 2).translate(0, -0.12, -0.6), floor));
+  g.add(nest?.floor ?? new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.2).rotateX(-Math.PI / 2).translate(0, -0.12, -0.6), floor)); // `nest` : la table est encastrée dans la machine (view/nid.js)
   const under = new THREE.MeshBasicNodeMaterial({ color: 0x050405 });
   g.add(new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2).translate(0, -0.13, 0), under));
   for (const l of LAMPS.room) {
@@ -46,7 +46,7 @@ export function buildRoom(LAMPS, dusk = float(0)) {
     mesh.matrix.makeBasis(u, v, u.clone().cross(v).normalize()).setPosition(l.at[0] - AXIS, l.at[2], -l.at[1]);
     g.add(mesh);
   }
-  for (const [x, y, z, c, s] of SIGNS) {
+  for (const [x, y, z, c, s] of nest ? [] : SIGNS) {
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false });
     const k = new THREE.Color(c);
     m.colorNode = tone3([k.r * 2.2, k.g * 2.2, k.b * 2.2]);

@@ -6,7 +6,7 @@ import { Fn, cameraProjectionMatrix, dFdx, dFdy, log2, screenSize, Loop, abs, at
 import { surface, timber } from './bakery.js';
 import { tremor } from './shake.js';
 import { frugal } from './regime.js';
-import { AXIS, H, LANE, W } from '../kit/cabinet.js';
+import { AXIS, H, LANE, LEFT, W } from '../kit/cabinet.js';
 
 /** Le thème de la table en jeu : à fixer avant de créer la moindre matière. */
 let theme = null;
@@ -197,6 +197,7 @@ const printed = () => {
   return mix(mix(vec3(0.03, 0.17, 0.2), vec3(0.05, 0.26, 0.27), fine.mul(0.6)), vec3(0.72, 0.55, 0.25), lines.mul(0.85));
 };
 
+const ink = (hex) => vec3(...new THREE.Color(hex).toArray());
 export function staticMaterial(kind, range, maps) {
   const [wear, shake] = FINISH[kind.split(/[#:]/)[0]] ?? [];
   finish = { wear, shake };
@@ -235,8 +236,13 @@ export function staticMaterial(kind, range, maps) {
       const patina = smoothstep(0.52, 0.8, t.a.add(normalWorld.y.mul(0.12)));
       return lit({ albedo: mix(vec3(0.86, 0.3, 0.13), vec3(0.1, 0.4, 0.33), patina.mul(0.5)), rough: mix(float(0.22), float(0.5), patina), metal: true, range, normal: brushed(0.035) });
     }
-    case 'steel': return metal([0.6, 0.6, 0.6], 0.2, 0.018);
-    case 'chrome': return lit({ albedo: vec3(0.76, 0.77, 0.79), rough: 0.05, metal: true, range, rod: 0.0015 }); // fil étiré, poli : aucun grain
+    case 'steel': {
+      if (!maps.rails) return metal([0.6, 0.6, 0.6], 0.2, 0.018);
+      const p = positionGeometry, edge = max(step(p.x, LEFT - AXIS + 0.002), step(LANE.right - AXIS - 0.002, p.x)).max(step(0.04, p.z)).mul(step(0.07, p.y)); // le cadre du meuble, pas la visserie
+      return metal(mix(vec3(0.6, 0.6, 0.6), ink(maps.rails.trim), edge), 0.2, 0.018);
+    }
+    case 'chrome': if (maps.rails) return lit({ albedo: ink(maps.rails.wire), rough: 0.28, coat: 0.7, range, rod: 0.0015 }); // fil laqué, dans une encre de la table
+      return lit({ albedo: vec3(0.76, 0.77, 0.79), rough: 0.05, metal: true, range, rod: 0.0015 }); // fil étiré, poli : aucun grain
     case 'iron': return lit({ albedo: vec3(0.02, 0.05, 0.05), rough: 0.7, range });
     case 'cabinet': return lit({ albedo: woodAt([0.3, 0.115, 0.05]).mul(vec3(0.6, 0.5, 0.42)), rough: 0.35, coat: 0.9, range });
     case 'walnut': return lit({ albedo: woodAt([0.42, 0.22, 0.1]), rough: 0.4, coat: 0.6, range });
@@ -260,6 +266,7 @@ export function staticMaterial(kind, range, maps) {
       return lit({ albedo: ink, rough: 0.12, coat: 0.6, range, extra: () => ink.add(0.02).mul(vec3(1, 0.72, 0.42)).mul(glow).mul(levels.element(1)).mul(2.6) });
     }
     case 'apron': {
+      if (maps.apronInk) return lit({ albedo: texture(maps.apronInk, vec2(positionGeometry.x.add(AXIS - 0.011).div(0.538), positionGeometry.z.negate().add(0.044).div(0.156))).rgb, rough: 0.3, coat: 0.5, range }); // tôle laquée, imprimée
       const cut = texture(maps.apron, vec2(positionGeometry.x.add(AXIS - 0.011).div(0.538), positionGeometry.z.negate().add(0.044).div(0.156))).r;
       const groove = smoothstep(0.35, 0.15, cut);
       const t = grainOf();

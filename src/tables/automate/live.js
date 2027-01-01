@@ -4,7 +4,7 @@ import { AXIS } from '../../kit/cabinet.js';
 import { V, ball3, box, cyl, fuse, gearOutline, hoop, plate, tube, turned, slab } from '../../view/geo.js';
 import { FIGURE } from './look.js';
 import { signs } from '../../view/bonus.js';
-import { hatchway, markers } from '../../view/window.js';
+import { hatchway, markers, printed } from '../../view/window.js';
 import { CLOCK, GEAR, HEART, PENDULUM, RAMPS } from './plan.js';
 
 const O = AXIS;
@@ -75,7 +75,7 @@ export function live(stage) {
   const pin = stage.group(at.clone());
   stage.add(turned([[0.0055, 0.0005], [0.005, 0.0009], [0, 0.001]], null, 24), brass, pin);
   // Dans la descente : le cadran s'ouvre par quarts d'heure sur la table du dessous.
-  const open = hatchway(stage, CLOCK, { hub: 0.0175, mats: [stage.mat('#f3ead0', { rough: 0.16, map: dial() })] }), light = markers(stage, [...GLOBES, ...NIGHT, ...[['cloche', AXIS - 0.0935, 1.02, 0, 0.088]]]);
+  const open = hatchway(stage, CLOCK, { hub: 0.0175, mats: stage.theme.sheet ? printed(stage, CLOCK, 4, null, ['#3a2408', '#ffb040']).mats : [stage.mat('#f3ead0', { rough: 0.16, map: dial() })] }), light = markers(stage, [...GLOBES, ...NIGHT, ...[['cloche', AXIS - 0.0935, 1.02, 0, 0.088]]]);
   const fair = signs(stage);
 
   // Engrenage à fleur de plateau, et rouages du fond et du flanc.

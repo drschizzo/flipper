@@ -1,6 +1,6 @@
 // La fenêtre d'une table sur la suivante, à l'image : l'œil de verre, les quartiers qui s'écartent, les lumières orange.
 import * as THREE from 'three/webgpu';
-import { AXIS } from '../kit/cabinet.js';
+import { AXIS, H } from '../kit/cabinet.js';
 import { texture, uniform, uv } from 'three/tsl';
 import { Draw } from './draw.js';
 import { poolMaterial, portalMaterial } from './materials.js';
@@ -46,7 +46,8 @@ export function printed(stage, { x, y, r }, need, paint, glow) {
   d.g.setTransform(k, 0, 0, -k, N / 2 - x * k, N / 2 + y * k);
   const c = document.createElement('canvas'), g = c.getContext('2d');
   c.width = c.height = N;
-  paint(d);
+  const sheet = stage.theme.sheet; // les quartiers sont découpés dans le plateau lui-même
+  if (sheet) { const px = sheet.height / H, u = x * px, v = sheet.height - y * px, q = r * px; d.g.setTransform(1, 0, 0, 1, 0, 0); d.g.drawImage(sheet, u - q, v - q, 2 * q, 2 * q, 0, 0, N, N); } else paint(d);
   const slits = (q, w, color) => { q.beginPath(); for (let i = 0; i < need; i++) { const a = -Math.PI / 2 - (i * 2 * Math.PI) / need; q.moveTo(N / 2, N / 2); q.lineTo(N / 2 + N * Math.cos(a), N / 2 + N * Math.sin(a)); } q.lineWidth = w; q.strokeStyle = color; q.stroke(); };
   d.g.setTransform(1, 0, 0, 1, 0, 0);
   slits(d.g, 11, '#120a08');

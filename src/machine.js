@@ -14,6 +14,7 @@ import { V } from './view/geo.js';
 import { frugal } from './view/regime.js';
 
 const themes = import.meta.glob('./tables/*/index.js');
+const inks = import.meta.glob('./tables/*/encre.js'); // le dessin imprimé de chaque table, posé sur son `index.js` ; le Comptoir n'en a pas
 const GOLD = new THREE.Vector3(1, 0.55, 0.04);
 const CLOSE = 0.74; // champ de la vue de jeu, par rapport à la table entière
 const copy = (list) => list.map((v) => v.clone?.() ?? v);
@@ -39,12 +40,13 @@ export const pack = (entry) => {
     fetch(`bake/${entry.id}/plateau.lum`).then(inflate),
     fetch(`bake/${entry.id}/pieces.lum`).then(inflate),
     themes[`./tables/${entry.id}/index.js`](),
+    inks[`./tables/${entry.id}/encre.js`]?.(),
   ]);
   files.catch(() => {}); // une panne se dit à l'ouverture de la table, dans `load`
   return files;
 };
 export async function load(entry, renderer, fail, files = pack(entry)) {
-  const theme = { ...(await themes[`./tables/${entry.id}/index.js`]()), id: entry.id };
+  const theme = { ...(await themes[`./tables/${entry.id}/index.js`]()), ...(await inks[`./tables/${entry.id}/encre.js`]?.()), id: entry.id };
   useTheme(theme);
   const { parts, table } = staticParts(theme);
   const [info, floorData, pieceData] = await files.catch(() => fail('Lumière précalculée absente : lancer « npm run bake ».'));
@@ -63,14 +65,17 @@ export async function load(entry, renderer, fail, files = pack(entry)) {
   return new Machine({ entry, theme, parts, table, info, pieceData, lights, renderer });
 }
 
+const GREY = new Set(['metal#767c85', 'metal#6b7186', 'metal#c4c6c6']); // Quai numéro 13, Pluie de néons, Point ligne plan
+
 /**
  * Pièces fixes et leur lumière (16 octets par sommet, dans l'ordre de `parts`). Celles d'une même sorte (« paint#… »)
  * n'en font plus qu'une, leur teinte rangée par sommet : trois fois moins à dessiner, et la même image.
  */
-function families(parts, light) {
+function families(parts, light, inked) {
   const sorts = new Map();
   let at = 0;
-  for (const [kind, g] of parts) {
+  for (const [name, g] of parts) {
+    const kind = inked && GREY.has(name) ? 'apron' : name; // tabliers gris, imprimés à l'essai : la pièce garde son nom, la lumière précalculée en dépend
     const [sort, hex, group] = kind.split(/[#:]/), key = hex ? `${sort}#*${group ? `:${group}` : ''}` : kind, n = g.attributes.position.count;
     if (!sorts.has(key)) sorts.set(key, []);
     sorts.get(key).push({ g, hex, n, bytes: new Uint8Array(light, at * 16, n * 16) });
@@ -108,7 +113,8 @@ class Machine {
     const { INSERTS } = theme;
     const scene = (this.scene = new THREE.Scene());
     this.dusk = uniform(0);
-    this.room = buildRoom(theme.LAMPS, this.dusk);
+    this.nest = theme.nest?.(renderer) ?? null;
+    this.room = buildRoom(theme.LAMPS, this.dusk, this.nest);
     scene.add(this.room);
     const board = (this.board = new THREE.Group()); // la table : elle bouge quand on la secoue
     scene.add(board);
@@ -119,8 +125,11 @@ class Machine {
     this.wear();
 
     const artwork = theme.art();
-    const maps = { lights, art: canvasMap(artwork), apron: canvasMap(apronArt({ ...entry, font: theme.font, motif: theme.motif })), cards: canvasMap(cardsArt(theme.cards, { font: theme.font, ...theme.paper })), plastics: theme.plastics ? canvasMap(theme.plastics()) : null };
-    for (const [kind, g] of families(parts, pieceData)) {
+    if (theme.nest) theme.sheet = artwork;
+    const maps = { lights, art: canvasMap(artwork), apron: canvasMap(apronArt({ ...entry, font: theme.font, motif: theme.motif })), cards: canvasMap(cardsArt(theme.cards, { font: theme.font, ...theme.paper })), plastics: theme.plastics ? canvasMap(theme.plastics()) : null, apronInk: theme.apronInk ? canvasMap(theme.apronInk()) : null };
+    if (theme.rails) maps.rails = { wire: theme.HEX[theme.rails.wire], trim: theme.HEX[theme.rails.trim] };
+    if (theme.cardsInk) maps.cards = canvasMap(theme.cardsInk());
+    for (const [kind, g] of families(parts, pieceData, theme.apronInk)) {
       const m = new THREE.Mesh(g, staticMaterial(kind, info.range, maps));
       m.name = kind;
       if (kind === 'clear') m.renderOrder = 5;
@@ -264,13 +273,14 @@ class Machine {
     const night = game.night ? 1 : 0;
     this.dusk.value += (night - this.dusk.value) * Math.min(1, k * 0.3 + (dt > 1 ? 1 : 0));
     const low = 1 - 0.62 * this.dusk.value;
-    ease(0, (game.tilted ? 0.35 : 1) * (1 - 0.85 * this.dusk.value), k * 0.4);
+    ease(0, (this.theme.hush ?? 1) * (game.tilted ? 0.35 : 1) * (1 - 0.85 * this.dusk.value), k * 0.4);
     const now = world.time;
     const show = now < (game.burst ?? 0) ? 0.25 + 1.5 * (Math.floor(now * 14) % 2) : game.away?.() && game.playing.length === 1 ? 0.35 : game.multiball ? 0.75 + 0.5 * Math.sin(now * 9) ** 2 : 1.15;
     ease(1, off * show * low, now < (game.burst ?? 0) ? 1 - Math.exp(-dt * 45) : k);
     const hit = Math.max(0, ...table.bumpers.map((b) => b.fire));
     ease(2, off * (0.3 + 1.6 * hit), 1 - Math.exp(-dt * 40));
     ease(3, off * (game.mood?.(now) ?? 1) * (1 + 0.9 * this.dusk.value), k);
+    if (this.nest) this.nest.level.value = (0.25 + 0.38 * looks.levels[1] + 1.1 * hit) * (game.tilted ? 0.1 : 1);
     back.value += ((game.tilted ? 0.05 : 0.95 + 0.25 * Math.sin(now * 1.7) ** 8) - back.value) * k;
     table.bumpers.forEach((b, i) => (flashes[i].value += ((b.fire > 0 ? 1 : 0.06 * off) - flashes[i].value) * (1 - Math.exp(-dt * 45))));
     // Bouées demandées par la mission.

@@ -108,6 +108,7 @@ export function live(stage) {
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#eef0f4'; c.font = `bold 128px ${FONT}`; c.fillText('QUAI NUMÉRO', W * 0.43, H * 0.43, W * 0.6); c.fillStyle = '#e0202a'; c.font = `bold 236px ${FONT}`; c.fillText('13', W * 0.835, H * 0.52);
     c.fillStyle = '#9aa1ac'; c.font = `52px ${FONT}`; c.fillText('LA NUIT, TOUS LES CHAPEAUX SONT GRIS', W * 0.43, H * 0.73, W * 0.62);
   }, { px: 1600, level: 0.5 });
+  plaque.mesh.visible = !stage.theme.apronInk; // le tablier imprimé porte déjà le titre
   plaque.mesh.rotation.x = -Math.PI / 2;
   plaque.mesh.position.copy(V(AXIS - 0.002, 0.0035, 0.0396));
 
