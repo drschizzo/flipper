@@ -83,7 +83,7 @@
   /* Le salon : la scène occupe tout, le texte s'y pose. */
   #menu { position: fixed; inset: 0; overflow: hidden; background: var(--noir); touch-action: none; --bord: max(7vw, 102px); }
   #menu .scene { position: absolute; inset: 0; width: 100%; height: 100%; } #menu .corde { position: absolute; left: calc(var(--bord) - 102px); top: 0; width: 110px; height: 100%; pointer-events: none; }
-  #menu .liste { position: relative; width: min(47vw, 720px); height: 100%; padding: 4.5vh 0 4vh var(--bord); display: flex; flex-direction: column; pointer-events: none; isolation: isolate; }
+  #menu .liste { position: relative; width: min(47vw, 720px); height: 100%; padding: 4.5vh 0 4vh var(--bord); display: flex; flex-direction: column; pointer-events: none; isolation: isolate; } #menu .liste :is(a, button) { pointer-events: auto; } /* entre les mots, la souris atteint la table */
   #menu .etages { flex: 1; min-height: 0; margin: 2vh 0 1.5vh -24px; padding-left: 24px; overflow: clip; -webkit-mask: linear-gradient(transparent, #000 var(--haut, 0px), #000 calc(100% - var(--bas, 0px)), transparent); mask: linear-gradient(transparent, #000 var(--haut, 0px), #000 calc(100% - var(--bas, 0px)), transparent); } #menu .etages > div { position: relative; will-change: transform; }
   #menu h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .04em; color: #c3a469; } #menu footer { margin-top: auto; font-size: 13px; color: #7d776a; }
   #menu footer .leger { padding: 12px 12px 12px 0; font-size: 15px; font-weight: 600; color: #a59d8d; } #menu footer .leger:hover { color: var(--clair); } #menu footer .leger[aria-pressed="true"] { color: var(--plasma); } #menu footer small { font-size: 13px; } #menu footer span { display: block; }

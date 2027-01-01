@@ -49,3 +49,8 @@ test('chaque table encrée a son motif au pochoir, et ses deux photos', () => {
     for (const n of ['eteint', 'allume']) assert.ok(existsSync(new URL(`../public/decors/${id}-${n}.webp`, import.meta.url)), `${id}-${n}`);
   }
 });
+test('la liste laisse passer la souris vers la table, mais ses boutons la gardent', () => {
+  const css = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(css, /#menu \.liste \{[^}]*pointer-events: none/);
+  assert.match(css, /#menu \.liste :is\(a, button\) \{[^}]*pointer-events: auto/);
+});
