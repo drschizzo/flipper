@@ -176,11 +176,11 @@ export function live(stage) {
   const mist = canvas(128, 128, (c, S) => { const g = c.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2); g.addColorStop(0, 'rgba(255,226,196,.55)'); g.addColorStop(1, 'rgba(255,226,196,0)'); c.fillStyle = g; c.fillRect(0, 0, S, S); });
   const puffs = Array.from({ length: 9 }, (_, i) => { const m = new THREE.MeshBasicNodeMaterial({ map: mist, transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending }), q = stage.add(new THREE.PlaneGeometry(0.026, 0.026), m); q.renderOrder = 8; return { m, q, o: i / 9, x: ETAL.x + (i % 2 ? -0.021 : -0.0065) }; });
 
-  const print = printed(stage, GRILLE, 6, (d) => { d.disc(GRILLE.x, GRILLE.y, 0.06).fill('#0b0918'); grand(d); }, ['#3a0626', '#ff3aa6']), open = hatchway(stage, GRILLE, { need: 6, hub: 0.0125, mats: print.mats, rim: steel }), light = markers(stage, MARKS), choose = signs(stage, [[ETAL.x, 0.607], [X(-0.073), 0.607], [X(0.157), 0.607]]);
+  const print = printed(stage, GRILLE, 6, (d) => { d.disc(GRILLE.x, GRILLE.y, 0.06).fill('#0b0918'); grand(d); }, ['#3a0626', '#ff3aa6']), open = hatchway(stage, GRILLE, { need: 6, hub: 0.0125, mats: print.mats, rim: steel }), light = markers(stage, MARKS), fair = signs(stage);
   void BUMPERS; void silver;
 
   return (game, dt) => {
-    open(game, dt); light(game, dt); choose(game, dt);
+    open(game, dt); light(game, dt); fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, off = game.tilted ? 0 : 1, L = t.lift, k = (n, v, s = 8) => stage.ease(n, v, s);
     sky.level.value = 0.08 + off * 0.66;

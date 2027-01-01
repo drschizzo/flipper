@@ -1,6 +1,4 @@
-// La fenêtre vers la table du dessous, et le choix du bonus : trois tirs en proposent chacun un, et celui que l'on touche
-// fait tomber. Au Comptoir, trois cibles l'ouvrent ; plus bas, ce sont les missions d'un acte (`act.js`).
-import { draw, named } from './bonus.js';
+// La fenêtre vers la table du dessous. Au Comptoir, trois cibles l'ouvrent ; plus bas, ce sont les missions d'un acte (`act.js`).
 import { toys } from './toys.js';
 
 const FALL = 0.3; // (s) du plateau à une fenêtre percée au fond
@@ -41,13 +39,13 @@ export function well(p, { top = Infinity, z = 0, mouth = null, ...window }) {
 
 /**
  * Règles de la fenêtre. `hatch` décrit celle de la table :
- *  need : quartiers ; keys : tirs orange ; choices : les trois tirs du choix, de gauche à droite ; opens, what, pick, fall : textes
+ *  need : quartiers ; keys : tirs orange ; opens, what, fall : textes
  */
 export const Hatched = (Base, hatch) => class extends Base {
   /** Un quartier ouvert le reste jusqu'à la fin de la partie, même si la bille est perdue. */
   shut() {
     this.blades = new Map(); // tir → instant où son quartier s'est ouvert
-    Object.assign(this, { ajar: false, offer: null, offerAt: 0, told: -1, chosen: null, chosenAt: 0 });
+    Object.assign(this, { ajar: false });
     Object.assign(this.table.well, { open: false, since: 0 });
   }
   get hatch() { return hatch; }
@@ -55,50 +53,31 @@ export const Hatched = (Base, hatch) => class extends Base {
   get open() { return this.table.well.open; }
   /** Quartiers ouverts. `ajar` : la descente repasse par cette fenêtre, en remontant. */
   get panels() { return this.open || this.ajar ? hatch.need : this.blades.size; }
-  /** Tirs orange qui restent, choix compris. */
+  /** Tirs orange qui restent. */
   get left() { return hatch.need - this.blades.size; }
   /** Ce tir brille-t-il orange ? */
-  isOrange(key) { return !this.open && !this.chosen && (this.offer ? hatch.choices.includes(key) : this.keys.includes(key) && !this.blades.has(key)); }
-  /** Niveau qu'aurait le bonus `id` si on le prenait. */
-  rank(id) { return (this.boon?.count(id) ?? 0) + 1; }
+  isOrange(key) { return !this.open && this.keys.includes(key) && !this.blades.has(key); }
   /** Un tir orange a été réussi. Vrai s'il a compté. */
   orange(key) {
     if (!this.isOrange(key)) return false;
-    if (this.offer) return this.choose(hatch.choices.indexOf(key));
     this.blades.set(key, this.now);
     this.add(500000);
     this.bonus++;
     this.sound('step', this.blades.size * 2);
     const { left } = this;
-    if (left > 1) return this.say(hatch.opens, `ENCORE ${left} ${(this.night && hatch.whatDark) || hatch.what}`, 2.4, hatch.scene), true;
-    return this.propose(), true;
+    if (left) return this.say(hatch.opens, `ENCORE ${left} ${(this.night && hatch.whatDark) || hatch.what}`, 2.4, hatch.scene), true;
+    return this.openUp(), true;
   }
-  /** Trois tirs se rallument, chacun avec son bonus. */
-  propose() {
-    Object.assign(this, { offer: draw(this.now * 200 + this.score / 1000, this.boon?.ids), offerAt: this.now + 0.7, told: -1 });
-    this.say('CHOISISSEZ !', hatch.pick, 1.5, hatch.scene);
-    this.sound('ready');
-  }
-  /** Le tir touché donne son bonus et ouvre le dernier quartier. */
-  choose(i) {
-    if (this.now < this.offerAt) return false; // le coup précédent ne choisit pas à votre place
+  /** La fenêtre s'ouvre. */
+  openUp() {
     for (const k of this.keys) if (this.blades.size < hatch.need && !this.blades.has(k)) this.blades.set(k, this.now);
-    Object.assign(this, { chosen: this.offer[i], chosenAt: this.now });
     this.add(500000);
     this.bonus++;
     Object.assign(this.table.well, { open: true, since: 0 });
     this.saveUntil = Math.max(Number.isFinite(this.saveUntil) ? this.saveUntil : 0, this.now + 12); // la victoire ne se perd pas au fond
     this.burst = this.now + 0.9;
-    this.say(named(this.chosen, this.rank(this.chosen))[0], 'LAISSEZ-VOUS TOMBER !', 6, hatch.scene === 'verre' ? 'chute' : hatch.scene);
+    this.say('LA FENÊTRE EST OUVERTE', 'LAISSEZ-VOUS TOMBER !', 6, hatch.scene === 'verre' ? 'chute' : hatch.scene);
     this.sound('fanfare', 0);
     return true;
-  }
-  /** L'afficheur présente chaque bonus, de gauche à droite, tant qu'on n'a pas choisi. */
-  present(now) {
-    if (!this.offer || this.chosen || this.open || now < this.offerAt + 0.8) return;
-    const i = Math.floor((now - this.offerAt - 0.8) / 2) % 3;
-    if (i === this.told) return;
-    this.told = i;
-    this.say(...named(this.offer[i], this.rank(this.offer[i])), 2.05);
   }
 };

@@ -35,7 +35,7 @@ export const RULES = {
 
 /** Dans la descente (`nested`) : deux de ces cinq missions, puis l'homme-arbre. */
 export const ACT = {
-  balls: [34e6, 95e6], dare: 'oeuf', need: 5, full: 10, guard: 8, main: MAIN, choices: ['eden', 'cavalcade', 'harpe'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE GLOBE', scene: 'triptyque',
+  balls: [34e6, 95e6], dare: 'oeuf', need: 5, full: 10, guard: 8, main: MAIN, fall: 'TOMBEZ DANS LE GLOBE', scene: 'triptyque',
   missions: [
     { name: 'L’ÉDEN', scene: 'eden', steps: [
       { shots: ['bete'], need: 2, text: 'SALUEZ DEUX BÊTES' }, { shots: ['eden', 'sente'], need: 2, text: 'PAR LE VOLET DE GAUCHE, DEUX FOIS', sub: 'LA RAMPE OU LA SENTE' }, { shots: ['chouette'], text: 'RÉVEILLEZ LA CHOUETTE' }] },
@@ -118,7 +118,7 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
   /** Tirs que l'on attend derrière un volet. */
   asked(k) {
     const wish = (s) => WING[k].includes(s);
-    if (this.nested) return this.offer || this.aims().some(wish) || this.dares && WING[k].includes(this.dares);
+    if (this.nested) return this.aims().some(wish) || this.dares && WING[k].includes(this.dares);
     return !!this.mode && !this.mode.final && this.modeShots().some(wish);
   }
   get folds() {

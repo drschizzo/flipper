@@ -103,12 +103,12 @@ export function live(stage) {
 
   // Dans la descente : le soleil du médaillon se fend, et la nuit de Titan luit entre les quartiers.
   const print = printed(stage, SUN, 4, sun, ['#1c0a52', '#7a4cff']), open = hatchway(stage, SUN, { need: 4, hub: 0.0125, mats: print.mats }), light = markers(stage, [...FIRES, ...NIGHT, ...[['porte', AXIS, 0.69, 0, 0.012]]]);
-  const choose = signs(stage, [[RAMPS.liane[0][0], 0.607], [O, 0.607], [RAMPS.volcan[0][0], 0.607]]);
+  const fair = signs(stage);
 
   return (game, dt) => {
     open(game, dt);
     light(game, dt);
-    choose(game, dt);
+    fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, off = game.tilted ? 0 : 1, rage = game.multi?.kind === 'eruption' || game.mode?.final;
     // Pont : couché quand il est ouvert ; il tremble sous les coups.

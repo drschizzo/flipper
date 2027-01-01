@@ -1,12 +1,13 @@
 // La descente jouée par un robot médiocre : combien passent chaque acte, en combien de temps, et billes coincées.
-//   (réparti sur les cœurs)   node tools/descente.mjs [parties] [adresse 0..1] [carriere | comptoir | etage2 à etage6 | nuit1 à nuit6 | bonus | paires]
+//   (réparti sur les cœurs)   node tools/descente.mjs [parties] [adresse 0..1] [carriere | comptoir | etage2 à etage6 | nuit1 à nuit6 | bonus]
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { World } from '../src/physics/world.js';
 import { advance } from '../src/kit/clock.js';
 import { AXIS, LANE } from '../src/kit/cabinet.js';
-import { BONUS, Boon, FAMILIES, draw } from '../src/kit/bonus.js';
+import { GIFTS, Gifts } from '../src/kit/gifts.js';
+import { layout } from '../src/kit/guts.js';
 import { LANDING, landing } from '../src/kit/descent.js';
 import { touched } from '../src/kit/act.js';
 import { DESCENT, readRoute } from '../src/tables/list.js';
@@ -103,15 +104,8 @@ function arrival(seed, skill, land, [plan, rules] = FLOORS[1], slope = 6.5) {
   }
   return { hit, side, vitesse: b.speed, x: b.x };
 }
-/** Bonus en poche après `n` choix : deux robots sur trois suivent la famille la plus portée, l'autre prend au hasard. */
-function pockets(seed, n) {
-  const ids = [];
-  for (let k = 0; k < n; k++) {
-    const three = draw(seed * 37 + k * 5, ids), of = (id) => ids.filter((q) => BONUS[q].family === BONUS[id].family).length;
-    ids.push(seed % 3 ? three.reduce((a, b) => (of(b) > of(a) ? b : a)) : three[(seed + k) % 3]);
-  }
-  return ids;
-}
+/** Bonus gagnés dans la machine : un à trois, parmi ceux que ce puits proposait. */
+function pockets(seed) { return layout(seed).filter((r) => r.gate).map((r, i) => r.spots[(seed + i) % 2].id).slice(0, 1 + (seed % 3)); }
 const minds = {};
 /** Le joueur connaît déjà la table : deux minutes d'échauffement, sans mission. */
 function warmed(level) {
@@ -133,9 +127,9 @@ function act(seed, skill, level, ids, { lap = 0, limit = 480, purse = null, stay
   advance(g.world, g, t);
   const from = t;
   g.start();
-  Object.assign(g, { queue: [], saveUntil: t + 1.7 + Math.max(5, 14 - 2 * (depth - 1)), boon: new Boon(ids, g) });
+  Object.assign(g, { queue: [], saveUntil: t + 1.7 + Math.max(5, 14 - 2 * (depth - 1)), boon: ids.length ? new Gifts(ids, g) : null });
   Object.assign(g.world.addBall(land.x, land.y, land.z), { vx: land.vx, vy: land.vy });
-  g.boon.arrive(land);
+  g.boon?.arrive(land);
   let quiet = t, wounds = 0, step = null, since = t, twist = null;
   for (; t < from + limit && !g.over && !run.chute; t += 0.005) {
     advance(g.world, g, t, (events) => { for (const e of events) if (e.type === 'plonge' && !run.chute) {
@@ -144,12 +138,12 @@ function act(seed, skill, level, ids, { lap = 0, limit = 480, purse = null, stay
         run.reste = { n: purse.n, at: t, manque: g.lacks, tier: g.tier };
         g.stay(e.ball, landing(Math.round(t * 200)));
       } play.watch(events, g); });
-    g.boon.tick(0.005);
+    g.boon?.tick();
     if (g.phase > run.phases.length) run.phases.push(t - from);
     if (g.begun !== step) { if (step) run.etapes.push([`${step.text}`, t - since]); step = g.begun; since = t; }
     if (g.twist !== twist) { if (g.twist && !g.twist.step) run.surprises[0]++; else if (twist && !twist.step && twist.count >= twist.need) run.surprises[1]++; twist = g.twist; }
     const at = g.wounds.at(-1);
-    if (at !== wounds || g.offer || g.open || !g.playing.some((b) => b.x < LANE.wall)) (wounds = at), (quiet = t);
+    if (at !== wounds || g.open || !g.playing.some((b) => b.x < LANE.wall)) (wounds = at), (quiet = t);
     run.silence = Math.max(run.silence, t - quiet);
     if (g.playing.length >= 4) run.foule += 0.005;
     if (g.lostStill) run.coincees.push(g.lostStill.map((v) => +v.toFixed(2)).join() + (g.open ? '*' : ''));
@@ -158,19 +152,16 @@ function act(seed, skill, level, ids, { lap = 0, limit = 480, purse = null, stay
   }
   if (run.reste) Object.assign(run.reste, { duree: t - run.reste.at, gagnees: g.tier - run.reste.tier, perdues: run.reste.n + g.tier - run.reste.tier - purse.n });
   if (step && !run.chute) run.etapes.push([`${step.text} (ÉCHEC)`, t - since]);
-  run.ids = [...g.boon.ids, ...(g.chosen ?? g.prize ? [g.chosen ?? g.prize] : [])];
   return Object.assign(run, { gain: g.gain, paliers: g.tier, fin: t - from, offerts: g.gifts, bille: g.ball, phase: g.phase });
 }
 const POLICIES = { tombe: () => false, reste: () => true, prudent: (g) => g.purse.n > 1 };
 /** Une Descente entière, de la Foire à Titan, avec la même bourse. */
 function career(seed, skill, policy) {
   const purse = { n: 3, max: 5, won: 0, free: false }, acts = [];
-  let ids = pockets(seed, 1);
   for (let level = 1; level < 6; level++) {
-    const run = act(seed * 7 + level, skill, level, ids, { purse, stays: POLICIES[policy], limit: 900 });
+    const run = act(seed * 7 + level, skill, level, pockets(seed * 5 + level), { purse, stays: POLICIES[policy], limit: 900 });
     acts.push({ level, chute: run.chute, fin: run.fin, porte: run.porte, gain: run.gain, paliers: run.paliers, reste: run.reste, n: purse.n });
     if (!run.chute) break;
-    ids = run.ids;
   }
   return { policy, acts };
 }
@@ -178,12 +169,11 @@ function career(seed, skill, policy) {
 function jobs(only, n) {
   const list = [], add = (nom, level, lap, ids) => { for (let i = 0; i < n; i++) list.push({ nom, level, lap, i, ids: typeof ids === 'function' ? ids(i) : ids }); };
   const m = /^(etage|nuit)(\d)$/.exec(only ?? '');
-  if (m) { const level = m[2] - 1, lap = m[1] === 'nuit' ? 1 : 0; add(`${NAMES[level]}${lap ? ', la nuit' : ''}`, level, lap, (i) => pockets(i, lap * 11 + Math.max(0, 2 * level - 1))); }
+  if (m) { const level = m[2] - 1, lap = m[1] === 'nuit' ? 1 : 0; add(`${NAMES[level]}${lap ? ', la nuit' : ''}`, level, lap, pockets); }
   // Chaque table de l'itinéraire comme premier étage, avec la vraie bourse : la part des premiers gardiens battus.
-  if (only === 'gardiens') for (let level = 1; level < FLOORS.length; level++) { add(NAMES[level], level, 0, (i) => pockets(i, 1)); for (const q of list.slice(-n)) q.first = true; }
-  if (!only) for (let level = 1; level < 6; level++) add(NAMES[level], level, 0, (i) => pockets(i, 2 * level - 1));
-  if (only === 'bonus') { add('sans', 2, 0, []); for (const id of Object.keys(BONUS)) add(`${id} ×2`, 2, 0, [id, id]); }
-  if (only === 'paires') for (const f of Object.keys(FAMILIES)) { const ids = Object.keys(BONUS).filter((k) => BONUS[k].family === f); add(`${f} entière`, 3, 0, ids); }
+  if (only === 'gardiens') for (let level = 1; level < FLOORS.length; level++) { add(NAMES[level], level, 0, pockets); for (const q of list.slice(-n)) q.first = true; }
+  if (!only) for (let level = 1; level < 6; level++) add(NAMES[level], level, 0, pockets);
+  if (only === 'bonus') { add('sans', 2, 0, []); for (const id of Object.keys(GIFTS)) add(id, 2, 0, [id]); }
   return list;
 }
 if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {

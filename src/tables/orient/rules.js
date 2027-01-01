@@ -37,7 +37,7 @@ export const RULES = {
 };
 /** Dans la descente : deux de ces cinq missions, puis l'homme au manteau. */
 export const ACT = {
-  balls: [18e6, 46e6], dare: 'plaque', need: 6, full: 30, guard: 3, main: MAIN, choices: ['viaduc', 'plaque', 'gare'], pick: 'UN TIR, UN BONUS', fall: 'SAUTEZ EN MARCHE', scene: 'locomotive',
+  balls: [18e6, 46e6], dare: 'plaque', need: 6, full: 30, guard: 3, main: MAIN, fall: 'SAUTEZ EN MARCHE', scene: 'locomotive',
   missions: [
     { name: 'LE COLLIER VOLÉ', scene: 'collier', steps: [
       { shots: ['wagon', 'gare'], need: 1, do: 'summon', text: 'MONTEZ À BORD' }, { shots: ['valises'], need: 2, text: 'FOUILLEZ LES BAGAGES' }, { shots: ['proie'], need: 4, twist: 'proies', text: 'DES PIES L’EMPORTENT !' }, { shots: ['plaque'], text: 'RENDEZ-LE AU CHEF DE TRAIN' }] },
@@ -110,7 +110,7 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
   // ── Le train
   /** Une mission l'attend : il se presse, et s'arrête plus longtemps. */
   summon() { this.table.train.call(4); this.table.train.stop = 4.5; }
-  get quiet() { return !this.offer && !this.open && !this.bout; }
+  get quiet() { return !this.open && !this.bout; }
   traffic(e) {
     const { train } = this.table, b = e.ball;
     if (e.name === 'siffle') { this.whistle = this.now; if (this.now > this.whistledAt + 6 || !this.whistledAt) { this.whistledAt = this.now; this.sound('train'); } return; }
@@ -209,7 +209,7 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
     this.chain('plaque');
     const paid = this.pays('plaque');
     if (this.modeLit && !this.mode && !this.multi && (this.ready4final || this.trips + this.bonus > 2)) { this.startMode(); this.protect(); h.out = WAYS[0].out; this.table.plaque.i = 0; return h.eject(b, 2.4); }
-    if (this.multi || paid || this.offer || this.open || this.bout || this.dial_ || this.mode?.final) { this.add(75000); this.throw_(h, b, this.dice(2, 4) ? 0 : 2, 0.9); return; }
+    if (this.multi || paid || this.open || this.bout || this.dial_ || this.mode?.final) { this.add(75000); this.throw_(h, b, this.dice(2, 4) ? 0 : 2, 0.9); return; }
     this.add(100000);
     this.dial_ = { h, b, until: this.now + 4.2 };
     Object.assign(this.table.plaque, { turning: true, clock: 0, i: this.dice(3, 6) });

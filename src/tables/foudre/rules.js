@@ -27,7 +27,7 @@ export const RULES = {
 
 /** Dans la descente (`nested`) : deux de ces cinq missions, puis la Créature. */
 export const ACT = {
-  balls: [56e6, 122e6], dare: 'table', need: 6, full: 48, guard: 4, main: MAIN, choices: ['jacob', 'table', 'paratonnerre'], pick: 'UN TIR, UN BONUS', fall: 'LE SOL S’OUVRE', scene: 'eclair',
+  balls: [56e6, 122e6], dare: 'table', need: 6, full: 48, guard: 4, main: MAIN, fall: 'LE SOL S’OUVRE', scene: 'eclair',
   missions: [
     { name: 'LE CIMETIÈRE', scene: 'tombes', steps: [
       { shots: ['crypte'], text: 'OUVREZ LA CRYPTE' }, { shots: ['proie'], need: 4, twist: 'proies', text: 'CHASSEZ LES CORBEAUX' }, { shots: ['orbite-g', 'orbite-d'], need: 2, text: 'FUYEZ LE GUET : DEUX TOURS' }] },

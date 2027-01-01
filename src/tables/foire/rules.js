@@ -28,7 +28,7 @@ export const RULES = {
 
 /** Dans la descente (`nested`) : deux de ces cinq missions, puis la grande roue. */
 export const ACT = {
-  balls: [28e6, 80e6], dare: 'roue', need: 4, full: 10, guard: 8, main: MAIN, choices: ['russes', 'roue', 'tour'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE MANÈGE', scene: 'chevaux',
+  balls: [28e6, 80e6], dare: 'roue', need: 4, full: 10, guard: 8, main: MAIN, fall: 'TOMBEZ DANS LE MANÈGE', scene: 'chevaux',
   missions: [
     { name: 'LES CHEVAUX S’ÉCHAPPENT', scene: 'chevaux', steps: [
       { shots: ['passe'], text: 'OUVREZ LES MANÈGES', sub: 'LE COULOIR DES BOUÉES' }, { shots: ['proie'], need: 4, twist: 'proies', text: 'RATTRAPEZ LES CHEVAUX' }, { shots: ['russes', 'tour'], need: 1, text: 'RAMENEZ-LES PAR UNE RAMPE' }] },

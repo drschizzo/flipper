@@ -26,7 +26,7 @@ export const RULES = {
 };
 
 export const ACT = {
-  balls: [32e6, 72e6], dare: 'bureau', need: 4, full: 21, guard: 6, main: MAIN, choices: ['metro', 'echelle', 'bureau'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS L’ÉGOUT', scene: 'ruelle',
+  balls: [32e6, 72e6], dare: 'bureau', need: 4, full: 21, guard: 6, main: MAIN, fall: 'TOMBEZ DANS L’ÉGOUT', scene: 'ruelle',
   arrows: { coffre: ['molette', 'combinaison'], tambour: ['filature'] },
   missions: [
     { name: 'LA CLIENTE', scene: 'cliente', steps: [

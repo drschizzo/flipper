@@ -29,7 +29,7 @@ export const RULES = {
 
 /** Dans la descente : deux de ces cinq toiles, puis le ciel tout entier. */
 export const ACT = {
-  balls: [54e6, 118e6], dare: 'lune', need: 6, full: 15, guard: 8, main: MAIN, choices: ['toits', 'spirale', 'lune'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE TOURNESOL', scene: 'ciel',
+  balls: [54e6, 118e6], dare: 'lune', need: 6, full: 15, guard: 8, main: MAIN, fall: 'TOMBEZ DANS LE TOURNESOL', scene: 'ciel',
   missions: [
     { name: 'LA GRANDE OURSE', scene: 'ourse', steps: [
       { shots: ['tourbillon'], need: 2, text: 'PAR LA RUE, JUSQU’AU CIEL' }, { shots: ['spirale', 'toits'], text: 'LES DEUX RAMPES' }, { shots: ['ciel'], need: 1, do: 'rouse', text: 'METTEZ LE CIEL EN MARCHE' }, { shots: ['lune'], text: 'DÉCROCHEZ LA LUNE' }] },

@@ -275,13 +275,13 @@ export function live(stage) {
   // Dans la descente : la lune du bassin s'ouvre.
   const night = (d) => moon(d);
   const print = printed(stage, MOON, 6, night, ['#0a2a4a', '#ffe08a']), open = hatchway(stage, MOON, { need: 6, hub: 0.0125, mats: print.mats, rim: brass }), light = markers(stage, [...BEACONS, ...NIGHT]);
-  const choose = signs(stage, [[RAMPS.rialto[0][0], 0.607], [QUAY.x, 0.607], [LION.x - 0.012, 0.607]]);
+  const fair = signs(stage);
   let turn = 0;
 
   return (game, dt) => {
     open(game, dt);
     light(game, dt);
-    choose(game, dt);
+    fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, off = game.tilted ? 0 : 1, k = (v) => 1 - Math.exp(-dt * v), E = t.engine, { boat, tide } = t, fete = !game.over && (!!game.multi || !!game.mode?.final);
     // Gondole : elle suit son canal, roule, et le gondolier rame.

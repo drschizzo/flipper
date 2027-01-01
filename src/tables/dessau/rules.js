@@ -30,7 +30,7 @@ export const RULES = {
 
 /** Dans la descente : deux de ces cinq toiles, puis le grand contraste. */
 export const ACT = {
-  balls: [55e6, 125e6], dare: 'grille', need: 6, full: 30, guard: 4, main: MAIN, choices: ['diagonale', 'grille', 'droite'], pick: 'UN TIR, UN BONUS', fall: 'PLONGEZ DANS LE POINT', scene: 'formes',
+  balls: [55e6, 125e6], dare: 'grille', need: 6, full: 30, guard: 4, main: MAIN, fall: 'PLONGEZ DANS LE POINT', scene: 'formes',
   missions: [
     { name: 'LA TOILE BLANCHE', scene: 'composition', steps: [
       { shots: ['point'], text: 'POSEZ UN POINT' }, { shots: ['diagonale', 'droite'], text: 'TIREZ DEUX LIGNES' }, { shots: HUES, text: 'JAUNE, ROUGE, BLEU' }, { shots: ['concert'], do: 'raise', text: 'ÉCOUTEZ : LA GRILLE' }] },

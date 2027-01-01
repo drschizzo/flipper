@@ -146,12 +146,12 @@ export function live(stage) {
   let yaw = Math.PI / 2, knock = 0;
 
   const print = printed(stage, ROSE, 6, rosace, ['#3a0610', '#ffb040']), open = hatchway(stage, ROSE, { need: 6, hub: 0.0125, mats: print.mats, rim: brass }), light = markers(stage, [...LIGHTS, ...SMALL]);
-  const choose = signs(stage, [[DOCK[0], 0.607], [RAMPS.escalier[0][0], 0.607], [RAMPS.cintres[0][0], 0.607]]);
+  const fair = signs(stage);
 
   return (game, dt) => {
     open(game, dt);
     light(game, dt);
-    choose(game, dt);
+    fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, off = game.tilted ? 0 : 1, wild = game.multi || game.mode?.final;
     // Lustre.

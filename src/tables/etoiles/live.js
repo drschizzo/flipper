@@ -135,10 +135,10 @@ export function live(stage) {
 
   // Dans la descente : le cœur du tournesol s'ouvre, une braise d'orange entre les graines.
   const print = printed(stage, FLOWER, 6, (d) => { d.disc(FLOWER.x, FLOWER.y, 0.08).fill('#c97a14'); sunflower(d.g); }, ['#4a1c02', '#ff9a20']), open = hatchway(stage, FLOWER, { need: 6, hub: 0.0125, mats: print.mats, rim: brass });
-  const light = markers(stage, [...BEACONS, ...NIGHT]), choose = signs(stage, [[RAMPS.toits[0][0], 0.607], [RAMPS.spirale[0][0], 0.607], [MOON.x, 0.607]]);
+  const light = markers(stage, [...BEACONS, ...NIGHT]), fair = signs(stage);
 
   return (game, dt) => {
-    open(game, dt); light(game, dt); choose(game, dt);
+    open(game, dt); light(game, dt); fair(game, dt);
     const now = stage.time, off = game.tilted ? 0 : 1, E = t.engine, way = t.sky.way, joy = stage.ease('joy', game.now < game.burst || game.multi ? 1 : 0, 6);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(now * 2.4);
     // Le ciel : les disques suivent la physique, l'astre suit le ciel.

@@ -92,8 +92,7 @@ export function paintSlab(g, W, H, game, now) {
   const set = (x, y, c) => { if (lit[y]?.[x] !== undefined) lit[y][x] = c; };
   const scroll = (text, color, speed = 13) => { const w = wordWidth(text) + C, at = Math.floor(now * speed) % w; write({ set fillStyle(v) { this.c = v; }, fillRect(x, y) { set(x, R - 1 - y, this.c); } }, text, C - at, 0, 1, color, false); };
   const since = now - (game.brokeAt ?? -9);
-  if (game.offer) scroll('UN TIR, UN BONUS', '#ffcb1f');
-  else if (game.over) (Math.floor(now / 11) % 2 ? null : scroll('GLISSEZ UNE PIÈCE !', '#ffcb1f'));
+  if (game.over) (Math.floor(now / 11) % 2 ? null : scroll('GLISSEZ UNE PIÈCE !', '#ffcb1f'));
   else if (game.multi || game.mode?.final) for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) { const q = Math.floor(Math.max(Math.abs(i - 9), Math.abs(j - 3) * 1.6) - now * 9); if (((q % 4) + 4) % 4 < 2) set(i, j, HUE[((Math.floor(q / 4) % 6) + 6) % 6]); }
   else if (e.out && !e.ball && (now * 0.5) % 1 < 0.5) for (let i = 0; i < 3; i++) for (let j = 0; j < R; j++) { const x = 3 + i * 5 + Math.floor((now * 12) % 5) - Math.abs(j - 3); set(x, j, '#ff3a4a'); set(x + 1, j, '#ff3a4a'); }
   if (!lit.some((l) => l.some(Boolean))) {

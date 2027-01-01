@@ -29,7 +29,7 @@ export const RULES = {
 
 /** Dans la descente : deux de ces cinq missions, puis une dernière danse. */
 export const ACT = {
-  balls: [22e6, 52e6], dare: 'crane', need: 6, full: 15, guard: 8, main: MAIN, choices: ['petales', 'crane', 'orbite-d'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LA FLEUR', scene: 'crane',
+  balls: [22e6, 52e6], dare: 'crane', need: 6, full: 15, guard: 8, main: MAIN, fall: 'TOMBEZ DANS LA FLEUR', scene: 'crane',
   missions: [
     { name: 'L’AUTEL DE LA FAMILLE', scene: 'autel', steps: [
       { shots: ['offrande'], need: 4, do: 'dress', text: 'GARNISSEZ L’AUTEL' }, { shots: ['petales'], text: 'OUVREZ-LEUR LE CHEMIN' }, { shots: ['ancetre'], need: 1, text: 'SALUEZ UN ANCÊTRE' }, { shots: ['crane'], text: 'UN SUCRE POUR LE CRÂNE' }] },
@@ -252,7 +252,7 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
     if (this.tilted) return false;
     if (this.over) return Math.sin(this.now * 0.9) > 0.2;
     if (this.now < this.jawUntil || this.extraLit || this.wanted('crane') || (this.table.engine.ball && this.partner === 0) || (this.table.engine.thrown && this.now < this.table.engine.thrownAt + 1.5)) return true;
-    if (this.nested) return !!this.offer || !!this.open || !!this.bout;
+    if (this.nested) return !!this.open || !!this.bout;
     return false;
   }
   always(now) {

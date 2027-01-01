@@ -30,7 +30,7 @@ export const RULES = {
 
 /** Dans la descente : deux de ces cinq missions, puis la sorcière. */
 export const ACT = {
-  balls: [30e6, 72e6], dare: 'isba', need: 6, full: 30, guard: 4, main: MAIN, choices: ['oies', 'isba', 'orbite-d'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LA MARE', scene: 'isba',
+  balls: [30e6, 72e6], dare: 'isba', need: 6, full: 30, guard: 4, main: MAIN, fall: 'TOMBEZ DANS LA MARE', scene: 'isba',
   missions: [
     { name: 'CHERCHER DU FEU', scene: 'crane', steps: [
       { shots: ['crane'], need: 3, text: 'ALLUMEZ TROIS CRÂNES' }, { shots: ['fuseau-allee', 'clairiere'], need: 1, text: 'TRAVERSEZ LA CLAIRIÈRE' }, { shots: ['four'], text: 'RANIMEZ LE FOUR' }, { shots: ['isba'], text: 'RAPPORTEZ LA FLAMME' }] },
@@ -284,7 +284,7 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
     if (this.tilted) return false;
     if (this.over) return Math.sin(this.now * 0.7) > 0;
     if (this.now < this.faceUntil || this.extraLit || this.lockLit && !this.multi || this.wanted('isba')) return true;
-    if (this.nested) return !!this.offer || !!this.open || !!this.bout;
+    if (this.nested) return !!this.open || !!this.bout;
     return false;
   }
   always() { this.table.isba.want = this.hungry || this.table.isba.brood; }

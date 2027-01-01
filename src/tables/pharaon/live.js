@@ -350,10 +350,10 @@ const BEACONS = [['orbite-g', 0.034, 0.7], ['sceau', X(-0.183), 0.685], ['sarcop
 export function live(stage) {
   const run = [chamberWall, coffin, dune, floorSlabs, scarab, balance, sunlight, jars, solarBoat, lantern, furniture, trickle].map((f) => f(stage));
   const print = printed(stage, DISQUE, 6, soleil, ['#6a2a10', '#ffd890']), open = hatchway(stage, DISQUE, { need: 6, hub: 0.0125, mats: print.mats }), light = markers(stage, BEACONS);
-  const choose = signs(stage, [[X(-0.093), 0.612], [X(0), 0.607], [X(0.0735), 0.607]]);
+  const fair = signs(stage);
   void LAUNCH; void standing;
   return (game, dt) => {
-    open(game, dt); light(game, dt); choose(game, dt);
+    open(game, dt); light(game, dt); fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     for (const f of run) f(game, dt);
   };

@@ -207,7 +207,7 @@ export const WithEngine = (Base, E) => class extends Base {
   /** Peut-il sortir maintenant ? */
   get roomy() {
     const own = this.nested && this.aims().includes(E.key);
-    return !this.over && !this.tilted && !this.open && !this.offer && !this.multi && !this.twist && (own || !(this.nested && (this.task.time || this.task.own || E.avoid?.some((k) => this.aims().includes(k)))));
+    return !this.over && !this.tilted && !this.open && !this.multi && !this.twist && (own || !(this.nested && (this.task.time || this.task.own || E.avoid?.some((k) => this.aims().includes(k)))));
   }
   rouse() {
     const q = this.gear_;

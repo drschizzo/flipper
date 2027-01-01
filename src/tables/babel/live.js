@@ -202,11 +202,11 @@ export function live(stage) {
 
   // Dans la descente : la tour vue d'en haut s'ouvre par quartiers.
   const print = printed(stage, SEAL, 6, (d) => seal(d), ['#7a2408', '#ffd060']), open = hatchway(stage, SEAL, { need: 6, hub: 0.0125, mats: print.mats, rim: brass }), light = markers(stage, [...BEACONS, ...NIGHT]);
-  const choose = signs(stage, [[X(-0.1445), 0.612], [X(-0.0585), 0.634], [X(0.0505), 0.612]]);
+  const fair = signs(stage);
   let fell = -9, built = -9, wheel = 0, off0 = 0, hit = -9, stone = 0, from = new THREE.Vector3(), ramp = 0;
 
   return (game, dt) => {
-    open(game, dt); light(game, dt); choose(game, dt);
+    open(game, dt); light(game, dt); fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, on = game.tilted ? 0 : 1, E = t.engine, B = t.barge, W = t.tour, since = game.now - (game.fallAt ?? -9), shaking = since < 3.4 && since >= 0 ? Math.min(1, since * 2.5) * clamp((3.4 - since) / 0.9) : 0;
     const crack = game.now - (game.crackAt ?? -9) < 14 && game.crackAt > 0 ? 1 : 0, angry = stage.ease('colere', game.babble || shaking || crack ? 1 : W.level === 2 ? 0.42 : 0, 1.6);

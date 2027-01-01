@@ -444,11 +444,9 @@ export class Game {
       if (this.redo?.(lost)) continue;
       if (!this.tilted && this.saveUntil !== Infinity && (now < this.saveUntil || !lost || this.open)) { // fenêtre ouverte : la chute est acquise
         this.serve(true);
-        if (lost) this.boon?.saved();
         if (!this.multi) (this.say('BILLE SAUVÉE', '', 1.8, this.rules.intro), (this.saveUntil = lost ? Math.min(this.saveUntil, now + 3) : this.saveUntil));
         continue;
       }
-      if (lost && !this.tilted && this.playing.length && this.boon?.relay()) { this.serve(true); this.say('LA RELÈVE', 'ELLE REVIENT', 1.4); }
       const left = this.playing.length + this.queue.length;
       if (left === 1 && this.multi) this.calm();
       if (left) continue;

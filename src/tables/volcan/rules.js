@@ -28,7 +28,7 @@ export const RULES = {
 
 /** Dans la descente (`nested`) : deux de ces cinq missions, puis l'idole. */
 export const ACT = {
-  balls: [35e6, 77e6], dare: 'temple', need: 4, full: 21, guard: 6, main: MAIN, choices: ['liane', 'temple', 'volcan'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE SOLEIL', scene: 'eclipse',
+  balls: [35e6, 77e6], dare: 'temple', need: 4, full: 21, guard: 6, main: MAIN, fall: 'TOMBEZ DANS LE SOLEIL', scene: 'eclipse',
   arrows: { eclipse: ['lune', 'soleil'], temple: ['porte'] },
   missions: [
     { name: 'LE FEU SACRÉ', scene: 'feu', steps: [
@@ -213,7 +213,7 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
     // Une bille arrivée au verrou juste quand il se fermait compte aussi.
     if (gate.closed && !this.passing && !this.over && !this.tilted) for (const b of this.world.balls) if (!b.locked && b.track === this.table.ramps.volcan && b.at > 244 && b.at < 265 && b.speed < 0.05) this.latch(b);
     gate.closed = !this.passing && now > this.gateUntil && (this.locks > 0 || (this.lockLit && !this.multi && !this.mode?.final && !this.over && !this.tilted));
-    door.wanted = this.opened || (this.nested && this.offer) || hole.temple.balls.length || (this.nested ? !this.aims().includes('porte') : false) || (!this.over && !this.tilted && this.wanted('temple')) ? 1 : 0;
+    door.wanted = this.opened || hole.temple.balls.length || (this.nested ? !this.aims().includes('porte') : false) || (!this.over && !this.tilted && this.wanted('temple')) ? 1 : 0;
     if (this.over) return;
     if (this.bankAt && now > this.bankAt) (this.bankAt = 0), this.raiseBank('masque');
   }

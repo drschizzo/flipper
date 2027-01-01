@@ -28,7 +28,7 @@ export const RULES = {
 };
 /** Dans la descente : deux de ces cinq missions, puis celui qui n'a jamais perdu. */
 export const ACT = {
-  balls: [20e6, 48e6], dare: 'sabot', need: 6, full: 30, guard: 4, main: MAIN, choices: ['corniche', 'sabot', 'escalier'], pick: 'UN TIR, UN BONUS', fall: 'PLONGEZ SOUS LE TAPIS', scene: 'roulette',
+  balls: [20e6, 48e6], dare: 'sabot', need: 6, full: 30, guard: 4, main: MAIN, fall: 'PLONGEZ SOUS LE TAPIS', scene: 'roulette',
   missions: [
     { name: 'LE SYSTÈME DU PROFESSEUR', scene: 'roulette', steps: [
       { shots: ['pair', 'impair'], text: 'COUVREZ PAIR ET IMPAIR' }, { shots: ['couleur'], need: 2, text: 'PUIS UNE COULEUR' }, { shots: ['tourniquet'], need: 8, text: 'CHERCHEZ VOTRE PLEIN' }, { shots: ['escalier'], text: 'RIEN NE VA PLUS' }] },
@@ -145,10 +145,10 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
   croupier(e) {
     if (e.name === 'lancee') {
       if (!this.bets.size) this.bets.add('rouge'); // la maison mise pour vous
-      if (!this.multi && !this.offer && !this.open) this.say('RIEN NE VA PLUS', `${[...this.bets].map((k) => word[k]).join(', ')} · PLEIN ${this.full_}`, 3, 'roulette');
+      if (!this.multi && !this.open) this.say('RIEN NE VA PLUS', `${[...this.bets].map((k) => word[k]).join(', ')} · PLEIN ${this.full_}`, 3, 'roulette');
       this.sound('ready');
     }
-    if (e.name === 'doute') { this.sound('warning'); if (!this.offer && !this.open) this.say(`${e.pair[0]}  OU  ${e.pair[1]} ?`, 'UN BATTEUR : LE RÂTEAU', 1.4, null); }
+    if (e.name === 'doute') { this.sound('warning'); if (!this.open) this.say(`${e.pair[0]}  OU  ${e.pair[1]} ?`, 'UN BATTEUR : LE RÂTEAU', 1.4, null); }
     if (e.name === 'rateau') this.sound('step', 3);
     if (e.name === 'numero') this.number(e.n, e.ball);
     if (e.name === 'rendue') this.protect();
@@ -169,9 +169,9 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
     else if (won.length) {
       const pay = this.stake * won.length;
       this.shot('roulette', pay);
-      if (!this.offer && !this.open) this.say(call, `${won.map((k) => word[k]).join(' ET ')} : ${money(pay)}`, 2.6, 'roulette');
+      if (!this.open) this.say(call, `${won.map((k) => word[k]).join(' ET ')} : ${money(pay)}`, 2.6, 'roulette');
       this.sound('jackpot');
-    } else { this.add(100000); this.stake = Math.max(150000, Math.round(this.stake / 1e5) * 5e4); if (!this.offer && !this.open) this.say(call, n ? 'LA BANQUE RAMASSE' : 'TOUT POUR LA MAISON', 2.2, null); this.sound('groan', 0); }
+    } else { this.add(100000); this.stake = Math.max(150000, Math.round(this.stake / 1e5) * 5e4); if (!this.open) this.say(call, n ? 'LA BANQUE RAMASSE' : 'TOUT POUR LA MAISON', 2.2, null); this.sound('groan', 0); }
     if (full || won.length > 1) this.stake = Math.max(150000, Math.round(this.stake / 2e5) * 1e5);
   }
 
@@ -182,7 +182,7 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
     this.chain('sabot');
     const paid = this.pays('sabot');
     if (this.modeLit && !this.mode && !this.multi && (this.ready4final || this.spun + this.hands + this.chips > 0)) { this.startMode(); this.protect(); return h.eject(b, 2.4); }
-    if (this.multi || paid || this.offer || this.open || this.bout || this.deal_ || this.mode?.final) { this.add(150000); return h.eject(b, 0.9); }
+    if (this.multi || paid || this.open || this.bout || this.deal_ || this.mode?.final) { this.add(150000); return h.eject(b, 0.9); }
     this.add(100000);
     this.hand = []; this.bank_ = [];
     this.deal_ = { b, h, at: this.now + 0.25, state: 'donne', until: 0 };

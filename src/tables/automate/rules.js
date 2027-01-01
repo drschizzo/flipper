@@ -28,7 +28,7 @@ export const RULES = {
 
 /** Dans la descente (`nested`) : deux de ces cinq missions, puis le balancier. */
 export const ACT = {
-  balls: [37e6, 80e6], dare: 'coeur', need: 4, full: 15, guard: 8, main: MAIN, choices: ['escalier', 'coeur', 'chaine'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS L’HORLOGE', scene: 'horloge',
+  balls: [37e6, 80e6], dare: 'coeur', need: 4, full: 15, guard: 8, main: MAIN, fall: 'TOMBEZ DANS L’HORLOGE', scene: 'horloge',
   missions: [
     { name: 'LE CARILLON', scene: 'cloches', steps: [
       { shots: ['escalier'], text: 'MONTEZ L’ESCALIER' }, { shots: ['cloche'], need: 2, text: 'FAITES SONNER LES CLOCHES', sub: 'AVEC LES BATTEURS DU HAUT' }, { shots: ['chaine'], text: 'REMONTEZ LA CHAÎNE' }] },

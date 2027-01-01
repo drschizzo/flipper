@@ -34,7 +34,7 @@ for (const table of there) {
   test(`${id} : cinq missions et un gardien ; tout ce qu'elles demandent existe et se fait`, async () => {
     const [plan, { ACT, RULES, ENGINE, Game }] = await kit(id);
     assert.equal(ACT.missions.length, 5);
-    assert.ok(ACT.balls[0] > 0 && ACT.balls[1] > ACT.balls[0] && ACT.main.includes(ACT.dare) && ACT.choices.length === 3);
+    assert.ok(ACT.balls[0] > 0 && ACT.balls[1] > ACT.balls[0] && ACT.main.includes(ACT.dare));
     assert.ok(ACT.twists.colosse && Object.keys(ACT.twists).length >= 4, 'trois attractions et le colosse');
     const g = new Game(new World(plan.build()));
     for (const m of [...ACT.missions, ACT.boss]) for (const s of m.steps) {

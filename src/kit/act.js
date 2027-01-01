@@ -1,13 +1,11 @@
 // Une table de la descente (`nested`) est un acte : deux missions, tirées parmi celles de la table, puis son gardien.
 // Une mission se joue comme sur un vrai flipper : des tirs à réussir dans l'ordre annoncé, un certain nombre de fois.
-// Entre-temps, des surprises surgissent sur le plateau ; réussies, elles offrent un tir. Les bonus chargent une jauge qui en offre aussi.
-import { Boon, named } from './bonus.js';
+// Entre-temps, des surprises surgissent sur le plateau ; réussies, elles offrent un tir. Les beaux tirs chargent une jauge qui en offre aussi.
 import { Hatched } from './hatch.js';
 import { millions, money } from './game.js';
 import { Watch } from './watch.js';
 
 const LULL = 20, SPAN = 24; // (s) entre deux surprises, et durée de l'une
-const WAIT = 8; // (s) sans choix, les bouées choisissent
 const GIFT = 5; // (s) au moins entre deux tirs offerts
 /** Ce que chaque surprise attend : [ce qu'il faut toucher, combien de fois]. `tir` : n'importe quel grand tir. */
 const TWISTS = { proies: ['proie', 3], canon: ['tir', 1], miroirs: ['portail', 2], tempete: ['tir', 2], apesanteur: ['tir', 2], griffe: ['griffe', 1], colosse: ['colosse', 3] };
@@ -49,7 +47,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   }
   shut() {
     super.shut();
-    Object.assign(this, { base: 0, tier: 0, bout: null, sure: false, unpaid: null, prize: null, hush: false, warded: 0, lured: null, phase: 0, script: null, step: 0, count: 0, hits: new Set(), charge: 0, giftAt: -9, wounds: [], twist: null, twistAt: this.now, dueAt: 0, doneAt: -9, gifts: 0, won: new Set(), roused: 0, mad: false, lesson: null, learnt: false, revenge: null, again: null, sealed: false, seen: new Watch(), report: null, redoAt: 0 });
+    Object.assign(this, { base: 0, tier: 0, bout: null, sure: false, unpaid: null, hush: false, warded: 0, lured: null, phase: 0, script: null, step: 0, count: 0, hits: new Set(), charge: 0, giftAt: -9, wounds: [], twist: null, twistAt: this.now, dueAt: 0, doneAt: -9, gifts: 0, won: new Set(), roused: 0, mad: false, lesson: null, learnt: false, revenge: null, again: null, sealed: false, seen: new Watch(), report: null, redoAt: 0 });
     this.table.toys.clear(this.world);
   }
   /** Dans la descente, une seule chose à faire à la fois : pas les missions de la table seule. */
@@ -77,14 +75,14 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   /** Les tirs à réussir maintenant. */
   aims() {
     if (this.learnt) return [];
-    if (!this.nested || this.over || this.tilted || this.offer || this.open) return [];
+    if (!this.nested || this.over || this.tilted || this.open) return [];
     if (this.bout) return [...this.bout.lit];
     const s = this.task, rest = s.need ? s.shots : s.shots.filter((k) => !this.hits.has(k));
     return s.order ? rest.slice(0, 1) : rest;
   }
   /** Table scellée : au début de la seconde mission, un tir de plus défie le gardien tout de suite. */
-  get dares() { return this.sealed && !this.lesson && this.phase === 1 && !this.step && !this.made_ && !this.offer && !this.open ? act.dare : null; }
-  isOrange(key) { return this.offer || this.open ? super.isOrange(key) : this.aims().includes(key) || (this.dares === key && this.nested && !this.over && !this.tilted); }
+  get dares() { return this.sealed && !this.lesson && this.phase === 1 && !this.step && !this.made_ && !this.open ? act.dare : null; }
+  isOrange(key) { return this.open ? super.isOrange(key) : this.aims().includes(key) || (this.dares === key && this.nested && !this.over && !this.tilted); }
 
   // ── Entraînement
   /** Joue `lesson` au lieu de l'acte : un tir, un enchaînement, une mission, ou le gardien. `mission` : celle qui vous a battu. */
@@ -108,7 +106,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   fell() {
     if (!this.nested || this.lesson) return void this.seen.drain(this.now, this.tilted);
     this.seen.drain(this.now, this.tilted);
-    if (this.offer || this.open || this.bout) return void (this.report = null);
+    if (this.open || this.bout) return void (this.report = null);
     const was = this.tilted;
     this.tilted = false;
     const s = this.task, [shot] = this.aims(), q = this.seen.shots.get(shot);
@@ -121,7 +119,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
     if (this.open || this.ajar) return act.need;
     if (this.bout) return (act.need - 0.3) * Math.max(0, Math.min(1, (this.gain - this.bout.from) / (this.goal - this.bout.from))); // la porte se rouvre à mesure
     if (!this.nested || !this.script) return 0;
-    const n = this.mission.steps.length, k = this.offer ? 1 : (this.step + this.made_ / this.needOf()) / n;
+    const n = this.mission.steps.length, k = (this.step + this.made_ / this.needOf()) / n;
     return Math.min(act.need - 0.3, (act.need * (this.phase + k)) / 3);
   }
   get woke() { return this.nested && this.phase === 2 && this.step > 0; }
@@ -144,11 +142,6 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
     super.on(e);
     if (this.over || this.tilted) return;
     if (!this.nested) return this.stroll(e);
-    if (this.offer) {
-      const late = this.now > this.offerAt + WAIT && (e.type === 'bumper' || e.type === 'sling');
-      if (!this.chosen && !this.open) late ? this.choose(Math.max(0, this.told)) : this.made && act.choices.includes(this.made) && this.choose(act.choices.indexOf(this.made));
-      return;
-    }
     if (this.open) return;
     if (this.bout) return this.overtime(e);
     const keys = [this.made, touched(e)].filter(Boolean), aims = this.aims(), key = keys.find((k) => aims.includes(k));
@@ -163,7 +156,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
     else if (!this.twist && this.now > this.twistAt + LULL && (e.type === 'bumper' || e.type === 'sling' || (this.made && !key))) this.surprise(e);
     if (key) this.hit(key, e);
     else if (this.made && act.main.includes(this.made)) this.deal(2), this.sound('step', 0); // un beau tir n'est jamais perdu
-    if (!this.offer) this.boon?.feel(e);
+    this.boon?.feel(e);
   }
   chain(name) { super.chain(name); this.made = name; }
   /** Ce qu'il faut faire quand un jouet tient la bille, ou encaisse. */
@@ -203,18 +196,18 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
 
   /** Un tir de la mission est réussi ; `gift` : offert, un éclair le fait à votre place. */
   hit(key, e, gift = false) {
-    const s = this.task, times = !gift && s.need && this.boon?.twice() ? 2 : 1;
+    const s = this.task;
     this.hits.add(key);
-    this.count += times;
-    this.add(250000 * times);
+    this.count++;
+    this.add(250000);
     this.bonus++;
     this.flash.set(key, this.now + 1);
     this.wounds.push({ key, from: e, d: 3, at: this.now, zap: gift });
     if (this.wounds.length > 12) this.wounds.shift();
     const { left } = this;
     this.sound(gift ? 'lock' : 'step', Math.min(6, this.made_));
-    if (!gift) this.deal(1 + (this.boon?.force(key, e) ?? 0), e);
-    if (this.offer || this.begun !== s) return; // la jauge vient d'offrir la suite
+    if (!gift) this.deal(1);
+    if (this.begun !== s) return; // la jauge vient d'offrir la suite
     if (!left) return this.advance_();
     this.say(gift ? 'TIR OFFERT' : s.text, `ENCORE ${left}`, 1.6);
   }
@@ -227,7 +220,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   }
   /** La jauge monte de `d` ; pleine, elle offre un tir. */
   deal(d) {
-    if (!this.nested || this.offer || this.open || this.bout || this.over || this.tilted || (this.lesson && !this.lesson.boss)) return;
+    if (!this.nested || this.open || this.bout || this.over || this.tilted || (this.lesson && !this.lesson.boss)) return;
     this.charge = Math.min(act.full, this.charge + d);
     if (this.charge >= act.full) this.gift();
   }
@@ -242,7 +235,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
       return true;
     }
     if (!this.giftable) return false;
-    this.charge = Math.floor(act.full * (this.boon?.kept ?? 0));
+    this.charge = 0;
     this.giftAt = this.now;
     this.gifts++;
     this.protect();
@@ -259,24 +252,13 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
     this.add(3000000);
     this.dueAt = 0;
     if (this.lesson) { this.learnt = true; this.say('LEÇON ACQUISE', this.lesson.name, 3, 'jackpot'); return this.sound('fanfare', 1); }
-    if (this.phase !== 1) return this.propose();
+    if (this.phase === 2) return this.openUp();
     this.proceed();
   }
   proceed() {
     this.phase++;
     this.step = 0;
     this.begins();
-  }
-  choose(i) {
-    if (this.phase === 2) return super.choose(i);
-    if (this.now < this.offerAt) return false;
-    const id = this.offer[i];
-    Object.assign(this, { chosen: id, chosenAt: this.now });
-    (this.boon ??= new Boon([], this)).take(id);
-    this.add(500000);
-    this.say(this.boon.name, this.boon.text, 2.6);
-    this.sound('fanfare', 0);
-    return true;
   }
 
   // ── Les billes de la Descente : trois pour toutes les tables ; chacune en rend deux, à deux scores faits sur elle
@@ -310,7 +292,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
     this.dismiss();
     Object.assign(table.well, { open: false, since: 0 });
     const lit = act.main.filter((k) => k !== act.dare);
-    Object.assign(this, { hush: false, prize: this.chosen ?? this.prize, chosen: null, offer: null, queue: [], endAt: 0, charge: 0, dueAt: 0, saveUntil: this.now + HOP + GRACE, bout: { lit: this.unpaid ?? new Set(lit), all: lit, value: Math.round(this.goals.at(-1) / LURE / 1e5) * 1e5, from: this.gain, beat: this.now + 0.8 } });
+    Object.assign(this, { hush: false, queue: [], endAt: 0, charge: 0, dueAt: 0, saveUntil: this.now + HOP + GRACE, bout: { lit: this.unpaid ?? new Set(lit), all: lit, value: Math.round(this.goals.at(-1) / LURE / 1e5) * 1e5, from: this.gain, beat: this.now + 0.8 } });
     let t = 0;
     b.frozen = b.sunk = false;
     b.held = { step: (o, dt) => {
@@ -398,8 +380,7 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
     super.tick?.(now);
     if (this.purse) this.earn();
     if (this.nested) {
-      this.present(now);
-      if (this.offer || this.open || this.learnt) return;
+      if (this.open || this.learnt) return;
       this.seen.tick(now);
       if (this.coach) for (const b of this.coach.tick(now, this.world, this.aims())) this.sound('top', b);
       if (this.begun !== this.task) this.begins();
@@ -424,15 +405,6 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
       else { this.step--; this.begins(true); this.say('TROP TARD', this.task.text, 2.4); this.sound('warning'); }
     }
   }
-  /** Le chrono d'une étape ne court pas quand la bille est prise. */
-  present(now) {
-    if (this.chosen && !this.open) {
-      if (now < this.chosenAt + 1.6) return;
-      Object.assign(this, { offer: null, chosen: null });
-      return this.proceed();
-    }
-    super.present(now);
-  }
   /** Bille perdue : une surprise s'en va avec elle, la mission reste où elle en est. */
   ready() { if (this.twist && !this.twist.step) this.dismiss(); }
 
@@ -440,13 +412,13 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
   status() {
     if (!this.nested) return this.twist ? `${act.twists[this.twist.kind][0]} · ENCORE ${this.twist.need - this.twist.count}` : super.status();
     if (this.open) return act.fall;
+    if (this.traversing) return 'DEUX BOBINES, UN BONUS'; // la bille est encore dans la machine
     if (this.bout) return `ENCORE ${millions(this.lacks)} · UNE BILLE`;
-    if (this.offer) return 'CHOISISSEZ VOTRE BONUS';
     const n = this.needOf();
     return n > 1 ? `${this.task.text} · ${this.made_}/${n}` : this.task.text;
   }
   /** Jauge du tir offert, de 0 à 1. */
-  get gauge() { return this.nested && !this.over && !this.offer && !this.open && !this.bout ? [{ w: 1, k: this.charge / act.full }] : null; }
+  get gauge() { return this.nested && !this.over && !this.open && !this.bout ? [{ w: 1, k: this.charge / act.full }] : null; }
   /** La mission, étape par étape, pour le panneau. */
   get quest() {
     if (this.over) return null;
@@ -454,23 +426,21 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
     if (this.bout) return { act: 'LA PORTE EST FERMÉE', title: 'UNE BILLE À GAGNER', steps: [{ text: `TIRS ALLUMÉS : ${millions(this.bout.value).slice(0, -2)} MILLIONS CHACUN`, need: 1, done: 0, now: true, past: false, time: 0 }], hint: null, twist: null, foot: null, exit: this.exit, charge: null, ball: this.ball };
     const rest = Math.max(0, Math.ceil(this.dueAt - this.now)), t = this.twist && !this.twist.step ? this.twist : null;
     return {
-      act: this.lesson ? `LEÇON ${this.lesson.index + 1} SUR 5` : this.phase === 2 ? 'LE GARDIEN' : this.mission === this.again ? 'REVANCHE' : `MISSION ${this.phase + 1} SUR 2`, title: this.open ? 'LA FENÊTRE EST OUVERTE' : this.offer ? 'CHOISISSEZ UN BONUS' : this.mission.name,
-      steps: this.open ? [] : this.offer ? this.picks : this.mission.steps.map((s, i) => ({ text: s.text, need: this.needOf(s), done: i < this.step ? this.needOf(s) : i === this.step ? this.made_ : 0, now: i === this.step, past: i < this.step, time: i === this.step && this.dueAt ? rest : 0 })),
-      hint: this.open ? (this.tempted ? null : act.fall) : this.offer ? 'Visez l’un des trois médaillons éclairés' : this.lesson ? this.lesson.text : this.dares ? `Ou défiez le gardien tout de suite : ${this.rules.labels[act.dare]?.[0] ?? ''}` : null,
+      act: this.lesson ? `LEÇON ${this.lesson.index + 1} SUR 5` : this.phase === 2 ? 'LE GARDIEN' : this.mission === this.again ? 'REVANCHE' : `MISSION ${this.phase + 1} SUR 2`, title: this.open ? 'LA FENÊTRE EST OUVERTE' : this.mission.name,
+      steps: this.open ? [] : this.mission.steps.map((s, i) => ({ text: s.text, need: this.needOf(s), done: i < this.step ? this.needOf(s) : i === this.step ? this.made_ : 0, now: i === this.step, past: i < this.step, time: i === this.step && this.dueAt ? rest : 0 })),
+      hint: this.open ? (this.tempted ? null : act.fall) : this.lesson ? this.lesson.text : this.dares ? `Ou défiez le gardien tout de suite : ${this.rules.labels[act.dare]?.[0] ?? ''}` : null,
       twist: t && { name: act.twists[t.kind][0], text: this.table.toys.gun.ball ? 'VISEZ UN GRAND TIR, PUIS FEU' : this.table.toys.claw.ball ? 'MARTELEZ LES BATTEURS !' : act.twists[t.kind][1], left: Math.max(0, Math.ceil(t.until - this.now)), count: t.count, need: t.need },
       foot: this.lesson ? 'T : leçon suivante · Entrée : repartir en carrière' : null,
       charge: this.lesson && !this.lesson.boss ? null : this.charge / act.full, ball: this.ball,
     };
   }
-  /** Les trois bonus proposés, de gauche à droite, avec leur effet. */
-  get picks() { return this.offer.map((id, i) => { const [name, text] = named(id, this.chosen ? Math.max(1, this.rank(id) - 1) : this.rank(id)); return { text: `${name} · ${text}`, need: 1, done: 0, now: this.chosen ? this.chosen === id : this.told === i, past: false, time: 0 }; }); }
   /** Les flèches du plateau montrent les tirs de la mission, et rien d'autre. */
   light(name) {
     if (!this.nested || !name.startsWith('fleche-') || this.over || this.tilted || this.now < this.burst) return super.light(name);
     if (this.bout && name === `fleche-${act.dare}`) return 0.7 + 0.3 * Math.sin(this.now * 3); // la sortie respire, les tirs payants clignotent
-    const shot = name.slice(7), lit = this.isOrange(shot) || (!this.offer && act.arrows?.[shot]?.some((k) => this.isOrange(k)));
+    const shot = name.slice(7), lit = this.isOrange(shot) || (act.arrows?.[shot]?.some((k) => this.isOrange(k)));
     return lit ? ((this.now * 2.6) % 1 < 0.6 ? 1 : 0.1) : (this.flash.get(shot) ?? 0) > this.now ? 0.6 : 0.03;
   }
   /** Un repère flotte-t-il au-dessus de `key` ? */
-  posted(key) { return !this.offer && this.isOrange(key); }
+  posted(key) { return this.isOrange(key); }
 };

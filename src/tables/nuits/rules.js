@@ -30,7 +30,7 @@ export const RULES = {
 
 /** Dans la descente : deux de ces cinq contes, puis le roi des génies. */
 export const ACT = {
-  balls: [46e6, 108e6], dare: 'lampe', need: 6, full: 30, guard: 4, main: MAIN, choices: ['tapis', 'lampe', 'route'], pick: 'UN TIR, UN BONUS', fall: 'PLONGEZ DANS LE BASSIN', scene: 'nuit',
+  balls: [46e6, 108e6], dare: 'lampe', need: 6, full: 30, guard: 4, main: MAIN, fall: 'PLONGEZ DANS LE BASSIN', scene: 'nuit',
   missions: [
     { name: 'SÉSAME, OUVRE-TOI', scene: 'caverne', steps: [
       { shots: WORDS, order: true, do: 'unsay', text: 'DITES SÉ, SA, ME' }, { shots: ['caverne'], text: 'ENTREZ DANS LA CAVERNE' }, { shots: ['bouee'], need: 6, text: 'LES VOLEURS : AUX JARRES !' }, { shots: ['route'], text: 'FUYEZ PAR LA ROUTE' }] },

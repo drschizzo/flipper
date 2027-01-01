@@ -38,7 +38,7 @@ export const RULES = {
 
 /** Dans la descente (`nested`) : deux de ces cinq missions, puis Erik. */
 export const ACT = {
-  balls: [26e6, 74e6], dare: 'scene', need: 5, full: 10, guard: 8, main: MAIN, choices: ['barque', 'escalier', 'cintres'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LA ROSACE', scene: 'rideau',
+  balls: [26e6, 74e6], dare: 'scene', need: 5, full: 10, guard: 8, main: MAIN, fall: 'TOMBEZ DANS LA ROSACE', scene: 'rideau',
   missions: [
     { name: 'LA LOGE N° 5', scene: 'loge', steps: [
       { shots: ['loge'], need: 1, text: 'FRAPPEZ À LA LOGE N° 5' }, { shots: ['escalier', 'cintres'], need: 2, text: 'MONTEZ AU BALCON, DEUX FOIS', sub: 'UNE RAMPE, AU CHOIX' }, { shots: ['scene'], text: 'SALUEZ LE FANTÔME, EN SCÈNE' }] },

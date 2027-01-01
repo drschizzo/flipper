@@ -46,12 +46,12 @@ const NIGHT = [['captif', AXIS - 0.1935, 0.66, 0, 0.018], ['tourniquet', 0.034, 
 export const live = (stage) => {
   const o = new Beasts(stage), heat = uniform(0), [map, ember] = seal();
   const open = hatchway(stage, SEAL, { need: 5, hub: 0.015, mats: [stage.mat('#fff', { rough: 0.55, deep: true, map, glow: texture(ember, uv()).rgb.mul(heat) })], rim: stage.mat([0.9, 0.55, 0.17], { metal: true, rough: 0.25, deep: true }) });
-  const light = markers(stage, [...FANALS, ...NIGHT, ...[['tentacule', AXIS, 0.68, 0, 0.03], ['gueule', AXIS, 0.72, 0, 0.012], ['perle', AXIS, 0.52, 0, -0.07]]]), choose = signs(stage, [[RAMPS.machoire[0][0], 0.607], [CABIN.x, 0.607], [RAMPS.abime[0][0], 0.607]]);
+  const light = markers(stage, [...FANALS, ...NIGHT, ...[['tentacule', AXIS, 0.68, 0, 0.03], ['gueule', AXIS, 0.72, 0, 0.012], ['perle', AXIS, 0.52, 0, -0.07]]]), fair = signs(stage);
   return (game, dt) => {
     o.update(game, dt);
     open(game, dt);
     light(game, dt);
-    choose(game, dt);
+    fair(game, dt);
     // La lave monte derrière le sceau à chaque quartier ; ouvert, le verre du hublot glisse sous le plateau.
     heat.value += ((game.nested ? (0.3 + 0.2 * game.panels) * (1 + 0.18 * Math.sin(stage.time * 3.1) + 0.08 * Math.sin(stage.time * 7.7)) : 0) - heat.value) * (1 - Math.exp(-dt * 5));
     const away = stage.ease('hublot', game.nested && game.panels >= game.hatch.need ? 1 : 0, 5);
@@ -222,7 +222,7 @@ class Beasts {
   poseHead(game, t, dt, ease) {
     const now = this.time;
     const angry = game.now < (game.anger ?? 0) ? 1 : 0;
-    const fight = (game.nested && game.phase === 2 && !game.offer && !game.open) || game.multi?.kind === 'kraken' || game.mode?.final;
+    const fight = (game.nested && game.phase === 2 && !game.open) || game.multi?.kind === 'kraken' || game.mode?.final;
     this.anger.value += ((angry || fight ? 1 : 0) - this.anger.value) * (1 - Math.exp(-dt * 7));
     ease('rise', fight ? 1 : angry * 0.8, 6);
     const sway = t.tentacles.reduce((a, s) => a + s.sway[0], 0);

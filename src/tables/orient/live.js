@@ -188,11 +188,11 @@ export function live(stage) {
   const flakes = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.0006, 1), new THREE.MeshBasicMaterial({ color: '#dfe9f8' }), 90), m4 = new THREE.Matrix4(); flakes.frustumCulled = false; stage.scene.add(flakes);
 
   const print = printed(stage, ROSE, 6, rosette, ['#0b1730', '#ffc050']), open = hatchway(stage, ROSE, { need: 6, hub: 0.0112, mats: print.mats, rim: brass }), light = markers(stage, [...LIGHTS, ...SMALL]);
-  const choose = signs(stage, [[0.119, 0.62], [0.173, 0.62], [0.227, 0.62]]);
+  const fair = signs(stage);
   const p0 = new THREE.Vector3();
 
   return (game, dt) => {
-    open(game, dt); light(game, dt); choose(game, dt);
+    open(game, dt); light(game, dt); fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, off = game.tilted ? 0 : 1, wild = game.multi || game.mode?.final, T = t.train, lift = T.leg === 'fond' ? 0.0016 : 0;
     // Chaque voiture se pose sur ses deux bogies ; sous la montagne, on ne la voit plus.

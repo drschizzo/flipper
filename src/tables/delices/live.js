@@ -182,13 +182,13 @@ export function live(stage) {
   const tavern = stage.lamp(fuse(ball3(BODY.x + 0.001, BODY.y - 0.005, BODY.z + 0.014, 0.0021, { n: 14 })), [1, 0.62, 0.2], undefined, 1).level;
 
   const print = printed(stage, GLOBE, 6, globe, ['#123040', '#8fd8ff']), open = hatchway(stage, GLOBE, { need: 6, hub: 0.0125, mats: print.mats, rim: brass }), light = markers(stage, [...LIGHTS, ...SMALL]);
-  const choose = signs(stage, [[RAMPS.eden[0][0], 0.607], [RAMPS.cavalcade[0][0], 0.607], [RAMPS.harpe[0][0], 0.607]]);
+  const fair = signs(stage);
   let look = 0, seenGulp = false;
 
   return (game, dt) => {
     open(game, dt);
     light(game, dt);
-    choose(game, dt);
+    fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, off = game.tilted ? 0 : 1, wild = !!(game.multi || game.mode?.final), k1 = (r) => 1 - Math.exp(-dt * r);
     // Volets : ils battent, et tremblent sous les coups.

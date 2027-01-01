@@ -215,7 +215,7 @@ export function live(stage) {
 
   // ── La montre : l'aiguille de bleu trempé
   const M = t.engine, print = printed(stage, DIAL, 4, dial, ['#5a1a06', '#ff9a3a']), open = hatchway(stage, DIAL, { need: 4, hub: 0.0085, mats: print.mats, rim: gold }), light = markers(stage, SPOTS);
-  const choose = signs(stage, [[RAMPS.miroir[0][0], 0.607], [TEA.x, 0.632], [RAMPS.theiere[0][0], 0.607]]);
+  const fair = signs(stage);
   const hand = stage.group(V(DIAL.x, DIAL.y, 0)), steelBlue = stage.mat([0.08, 0.16, 0.42], { metal: true, rough: 0.16 });
   const needle = (z) => standingHand(z);
   stage.add(needle(), steelBlue, hand);
@@ -267,7 +267,7 @@ export function live(stage) {
   let tilt = 0;
   return (game, dt) => {
     const now = stage.time, on = game.tilted ? 0 : 1, nested = !!game.nested;
-    open(game, dt); light(game, dt); choose(game, dt);
+    open(game, dt); light(game, dt); fair(game, dt);
     print.heat.value = 0.35 + 0.25 * (game.panels ?? 0) + 0.1 * Math.sin(now * 2.2);
     sky.level.value = 0.1 + 0.55 * on;
     // Table et tasses : elles tournent sur elles-mêmes, tintent au choc, se penchent pour verser.

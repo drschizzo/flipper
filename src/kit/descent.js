@@ -2,16 +2,17 @@
 // dernière contient la première, et l'on recommence un tour, plus raide. La dernière bille perdue, on remonte tout en haut. Rien d'autre que des états : l'image lit `state`, `eased()` et `ball`.
 import { advance, TICK } from './clock.js';
 import { AXIS, LANE } from './cabinet.js';
-import { Boon } from './bonus.js';
 import { millions, money } from './game.js';
 import { AIMS } from './aims.js';
 import { Coach } from './coach.js';
 import { LESSONS, lessonFor } from './lessons.js';
 import { circle } from '../career.js';
+import { Guts, OUT } from './guts.js';
+import { Gifts } from './gifts.js';
 
-export const DIVE = 2.4, AGAIN = 1.7, RISE = 2.6; // (s) première plongée, suivantes, remontée
-const BALLS = 3, PITCH = 6.5, STEEPER = 0.5, STEEPEST = 8; // (°) pente du plateau, ce qu'un tour y ajoute, et la limite
-const HELD = ['foudre', 'masse', 'fronde', 'renvoi', 'arc', 'jumelle', 'elan', 'foudre', 'ressort', 'serie', 'grace']; // bonus d'une partie d'essai
+export const RISE = 2.6; // (s) remontée
+export const PITCH = 6.5;
+const BALLS = 3, STEEPER = 0.5, STEEPEST = 8; // (°) pente du plateau, ce qu'un tour y ajoute, et la limite
 const PURSE = 5; // billes au plus, celle en jeu comprise
 const DOOR = 0.6, WAIT = 5; // (s) sur le seuil : avant qu'une réponse compte, et avant que la bille tombe d'elle-même
 const COUNTER = 5e6; // points qu'on emporte du Comptoir, au plus : on n'y perd rien, on n'y amasse rien
@@ -27,12 +28,12 @@ export function landing(seed) {
   const right = r(12.9898) < 0.5, u = right ? r(78.233) * 0.05 - 0.05 : r(78.233) * 0.066 - 0.016; // plus à gauche, elle ricoche et file au milieu
   return { ...LANDING, x: AXIS + u, vx: right ? 0.12 : -0.12 };
 }
-const smooth = (t) => t * t * (3 - 2 * t);
+export const smooth = (t) => t * t * (3 - 2 * t);
 
 export class Descent {
   /** `loop` : la dernière table s'ouvre sur la première. `tour` : pour essayer, chaque partie commence en tombant dans ce tour. */
   constructor(games, loop = false, tour = 1) {
-    Object.assign(this, { games, loop, tour: loop && tour >= 2 ? Math.min(9, Math.floor(tour)) : 1, land: LANDING, level: 0, lap: 0, state: 'jeu', t: 0, span: 1, ball: null, dives: 0, hurry: 1, deepest: 0, crowd: 0, purse: null, poised: null, owed: null, career: null, redraw: null, prizes: [], entries: [], bilan: null, stage: null });
+    Object.assign(this, { games, loop, tour: loop && tour >= 2 ? Math.min(9, Math.floor(tour)) : 1, land: LANDING, level: 0, lap: 0, state: 'jeu', t: 0, span: 1, ball: null, hurry: 1, deepest: 0, crowd: 0, purse: null, poised: null, owed: null, career: null, redraw: null, prizes: [], entries: [], bilan: null, stage: null });
     games.slice(0, loop ? undefined : -1).forEach((g) => (g.nested = true)); // sans la boucle, la dernière n'a pas de fenêtre
   }
   get game() { return this.games[this.level]; }
@@ -54,7 +55,7 @@ export class Descent {
     this.game.night = dark(this.lap);
     if (this.next) this.next.night = dark(this.lap + (this.under ? 0 : 1));
   }
-  /** Partie d'essai : la chute qui ouvre le tour voulu, avec les bonus qu'on aurait en poche. */
+  /** Partie d'essai : la chute qui ouvre le tour voulu. */
   skip() {
     Object.assign(this, { level: this.games.length - 1, lap: this.tour - 2, state: 'jeu', hurry: 1 });
     this.games.forEach((g) => (g.over = true));
@@ -62,7 +63,7 @@ export class Descent {
     this.fund();
     const g = this.game;
     g.start();
-    Object.assign(g, { queue: [], boon: new Boon(HELD, g) });
+    Object.assign(g, { queue: [], boon: null });
     g.sounds.length = 0;
     this.dive(g.world.addBall(g.table.well.x, g.table.well.y, 0.0135));
   }
@@ -152,9 +153,10 @@ export class Descent {
     g.hush = true;
     for (const o of g.playing) if (o !== b && !o.held) Object.assign(o, { held: STILL, frozen: true });
     for (const f of g.world.flippers) f.pressed = false;
-    g.say('TOMBER OU RESTER ?', `ENCORE ${millions(g.lacks)} POUR UNE BILLE`, DOOR + WAIT, null);
+    g.say(this.ask, `ENCORE ${millions(g.lacks)} POUR UNE BILLE`, DOOR + WAIT, null);
     g.sound('lock');
   }
+  get ask() { return 'TOMBER OU RESTER ?'; }
   /** Batteur gauche : rester ; batteur droit : tomber. */
   settle(side) {
     if (this.state !== 'seuil' || this.t < DOOR) return false;
@@ -179,8 +181,6 @@ export class Descent {
     this.last = g.score;
     if (!g.message || g.message.until < g.now + this.span) g.say('ON REMONTE', money(g.score), this.span + 0.5);
   }
-  /** Vitesse du temps : 1, ou moins quand un bonus le ralentit. */
-  get rate() { return this.state === 'jeu' && this.depth ? this.game.boon?.rate ?? 1 : 1; }
   /** Un appui abrège la remontée. */
   press() { if (this.state === 'monte') this.hurry = 4; }
 
@@ -202,42 +202,41 @@ export class Descent {
     const w = this.well;
     return [HEART.x + (x - w.x) / w.scale, HEART.y + (y - w.y) / w.scale, (z + w.depth) / w.scale];
   }
+  /** La bille passe la fenêtre : elle traverse la machine, puis se pose sur la table du dessous. */
   dive(b) {
-    const { game: from, next: to, well: w } = this, entry = this.entries[this.under], depth = this.depth, wrap = !this.under;
-    this.state = 'plonge';
-    this.t = 0;
-    this.span = this.dives++ ? AGAIN : DIVE;
-    this.deepest = Math.max(this.deepest, depth + 1);
-    this.land = landing(Math.round(from.now * 200));
-    // Trajectoire dans le repère de la table du dessous : part avec la vitesse de la bille, finit doucement au plateau.
-    const v = [b.vx, b.vy, -0.12].map((q) => Math.max(-3, Math.min(3, (q / w.scale) * this.span)));
-    this.path = { p: this.below([b.x, b.y, b.z]), v };
-    this.ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, q: [...b.q], size: 1 / w.scale, speed: 1, falling: true };
+    const { game: from, next: to, well: w } = this, depth = this.depth, wrap = !this.under, seed = Math.round(from.now * 200);
+    Object.assign(this, { state: 'plonge', t: 0, deepest: Math.max(this.deepest, depth + 1), land: landing(seed) });
+    this.ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, q: [...b.q], size: 1, speed: 1, falling: true };
     // En plein multibille, les autres suivent : deux au plus.
     this.crowd = Math.min(2, from.playing.filter((o) => o !== b && o.x < LANE.wall).length);
     from.world.removeBall(b);
     w.open = false;
     const score = depth ? from.score : Math.min(COUNTER, from.score);
-    from.over = true;
-    from.queue = [];
-    Object.assign(to, { boon: null, lap: this.lap + (wrap ? 1 : 0) });
+    Object.assign(from, { over: true, queue: [] });
+    Object.assign(to, { boon: null, lap: this.lap + (wrap ? 1 : 0) }); // les bonus ne valent qu'une table
     to.world.setSlope(Math.min(STEEPEST, (to.table.slope ?? PITCH) + STEEPER * (this.lap + (wrap ? 1 : 0))));
     to.start();
-    const ids = [...(from.boon?.ids ?? []), from.chosen ?? from.prize].filter(Boolean), boon = (to.boon = ids.length ? new Boon(ids, to) : null);
-    this.ball.tint = boon?.tint;
     if (this.career && to.teach) Object.assign(to, { revenge: this.career.revenge(this.id(this.under)), sealed: this.career.sealed(this.id(this.under)) });
-    // La bille qui arrive est protégée, de moins en moins longtemps.
     if (this.purse) this.purse.free = false;
-    Object.assign(to, { queue: [], score: score + (wrap ? LOOP : 0), saveUntil: to.now + this.span + Math.max(5, 14 - 2 * depth), skill: null });
-    to.base = to.score; // ses paliers comptent ce que l'on fait sur elle
+    Object.assign(to, { queue: [], score: score + (wrap ? LOOP : 0), skill: null, hush: true, traversing: true }); // elle n'annonce sa mission qu'une fois la bille posée
     to.sounds.length = 0;
-    to.say(boon?.name ?? 'VOUS TOMBEZ…', boon?.text ?? `${(entry?.title ?? '').toUpperCase()}${wrap ? ', ENCORE ?' : ''}`, this.span + 2.4, entry?.scene);
     to.sound('dive');
+    to.say('L’ENVERS DU FLIPPER', 'LES BATTEURS ATTIRENT LA BILLE', 2, null);
+    this.run = new Guts(seed, to, depth);
+    (this.hands ?? []).forEach((on, side) => (this.run.held[side] = on));
+    for (const g of [from, to]) for (const f of g.world.flippers) f.pressed = false;
     this.move();
+  }
+  /** Un bouton pressé ou lâché. Vrai : la bille est dans la machine, il commande un aimant et non les batteurs. */
+  steer(side, on) {
+    (this.hands ??= [false, false])[side] = on;
+    if (!this.run) return false;
+    this.run.hold(side, on);
+    return !this.run.landing;
   }
   /** Profondeur de l'image : 0, la première table ; 1, la deuxième ; entre deux, on tombe ou l'on remonte. */
   eased() {
-    const t = Math.min(1, this.t / this.span);
+    const t = Math.min(1, this.run ? this.run.out / OUT : this.t / this.span);
     return this.state === 'plonge' ? this.depth + smooth(t) : this.state === 'monte' ? this.from * (1 - smooth(t)) : this.depth;
   }
   /** En remontant, chaque fenêtre est ouverte le temps d'y passer, puis se referme derrière nous. */
@@ -249,22 +248,16 @@ export class Descent {
       g.ajar = !!g.nested && at < this.from && d > at + (at ? 0.6 : 0) && !(i === this.level && d > this.from - 0.5);
     });
   }
+  /** Sortie du puits : elle descend sur sa route d'arrivée ; l'image fait le raccord. */
   move() {
-    const { path: { p, v }, land, ball: b, well } = this, t = Math.min(1, this.t / this.span);
-    const end = [land.x, land.y, land.z], slow = [land.vx, land.vy, 0].map((q) => q * this.span);
-    // Elle se place au-dessus du plateau dès la mi-chute (`k`), puis suit déjà sa route d'arrivée.
-    const q = (i, k) => {
-      const s = Math.min(1, t / k), aim = end[i] - slow[i] * (1 - k), h = [2 * s ** 3 - 3 * s * s + 1, s ** 3 - 2 * s * s + s, 3 * s * s - 2 * s ** 3, s ** 3 - s * s];
-      return s < 1 ? h[0] * p[i] + h[1] * v[i] * k + h[2] * aim + h[3] * slow[i] * k : end[i] - slow[i] * (1 - t);
-    };
-    // Elle reste grosse et haute, au premier plan, et ne se pose qu'à la fin : c'est le monde qui grandit autour d'elle.
-    b.size = well.scale ** -(1 - smooth(t) ** 2.2);
-    [b.x, b.y, b.z] = [q(0, 0.5), q(1, 0.5), Math.max(0.0135 * b.size, land.z + (p[2] - land.z) * (1 - t ** 2.6))];
+    const { land, ball, run } = this, left = Math.max(0, OUT - run.out);
+    const goal = { x: land.x - land.vx * left, y: land.y - land.vy * left, z: land.z + 0.16 * (left / OUT) ** 2 };
+    Object.assign(ball, goal, { goal });
   }
   tick(dt) {
     const { game: g, depth } = this;
     if (this.state === 'jeu') {
-      if (depth) g.boon?.tick(dt);
+      g.boon?.tick();
       if (this.level && g.open && !this.stage && this.career?.conquer(this.id(), this.lap % 2 === 1)) this.prizes.push((this.prize = this.entries[this.level].title)); // la clef est à nous, même si l'on reste et que l'on perd
       if (depth && !g.over && g.goal !== undefined) this.owed = g.goal === null ? null : { goal: g.goal, lacks: g.lacks };
       if (this.stage && g.learnt && !g.over && g.now > g.burst + 1.2) {
@@ -283,8 +276,19 @@ export class Descent {
     this.t += dt * this.hurry;
     if (this.state === 'seuil') return void (this.t > DOOR + WAIT && this.settle('d'));
     if (this.state === 'plonge') {
+      const { run, next: to } = this, before = run.landing;
+      run.step(dt);
+      if (run.landing && !before) {
+        // En sortant, les boutons redeviennent des batteurs ; celui qu'on tient déjà se lève.
+        for (const f of to.world.flippers) f.pressed = !!this.hands?.[f.side > 0 ? 0 : 1];
+        to.boon = run.bag.length ? new Gifts(run.bag, to) : null;
+        if (to.boon && !run.clean) to.say(to.boon.name, to.boon.text, 2.6, null);
+      }
       this.move();
-      if (this.t < this.span) return;
+      if (!run.done) return;
+      // Ses paliers comptent ce que l'on fait sur elle. La bille qui arrive est protégée, de moins en moins longtemps.
+      Object.assign(to, { base: to.score, hush: false, traversing: false, saveUntil: to.now + Math.max(5, 14 - 2 * this.depth) });
+      this.run = null;
       const { land, next: low } = this, b = low.world.addBall(land.x, land.y, land.z);
       b.vx = land.vx; b.vy = land.vy;
       b.q = [...this.ball.q];

@@ -6,6 +6,7 @@ import { V } from './geo.js';
 import { veilMaterial } from './materials.js';
 import { gear } from './bonus.js';
 import { frugal } from './regime.js';
+import { Tunnel } from './guts.js';
 
 const target = (w, h) => {
   const t = new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, samples: frugal ? 0 : 4 });
@@ -63,9 +64,22 @@ class Passage {
     }
     return [x0, y0, x1 - x0, y1 - y0];
   }
+  /** La table du dessous dans `image`, sans les plafonniers, qui passeraient entre elle et nous. */
+  under(image, near) {
+    const { renderer, low, eye } = this;
+    low.wear();
+    low.playfield.material = near ? low.glossy : low.matte;
+    for (const o of low.room.children) if (o.userData.ceiling) o.visible = false;
+    low.pane.visible = false;
+    renderer.setRenderTarget(image);
+    renderer.render(low.scene, eye);
+    renderer.setRenderTarget(null);
+    low.pane.visible = true;
+    for (const o of low.room.children) if (o.userData.ceiling) o.visible = true;
+  }
   draw(post, scenePass, e, moving, first) {
     const { renderer, top, low, eye, veil, play } = this, { portal } = top.moving;
-    low.moving.guest = play.state === 'plonge' ? play.ball : null;
+    low.moving.guest = play.ball;
     top.moving.guest = null;
     // De si loin, la fenêtre de la table du dessous reste noire : elle s'allume à l'arrivée.
     if (this.deeper) Object.assign(this.deeper, { lit: 0 }), this.deeper.dark();
@@ -85,19 +99,8 @@ class Passage {
       portal.box.value.set(x, y, w, h);
     }
     eye.updateProjectionMatrix();
-    // La table du dessous, sans les plafonniers, qui passeraient entre elle et nous.
     if (near) low.reflect(2); // deux tables à la fois : chacune sa part
-    if (!skip) {
-      low.wear();
-      low.playfield.material = near ? low.glossy : low.matte;
-      for (const o of low.room.children) if (o.userData.ceiling) o.visible = false;
-      low.pane.visible = false;
-      renderer.setRenderTarget(image);
-      renderer.render(low.scene, eye);
-      renderer.setRenderTarget(null);
-      low.pane.visible = true;
-      for (const o of low.room.children) if (o.userData.ceiling) o.visible = true;
-    }
+    if (!skip) this.under(image, near);
     portal.map.value = image.texture;
     veil.gain.value = 1 + 0.9 * (1 - e) ** 2;
     portal.gain.value = veil.gain.value * this.lit; // vue de loin, elle doit briller assez pour attirer l'œil
@@ -131,6 +134,7 @@ export class Dive {
     // La dernière table contient la première.
     if (play.loop) this.passages.push(new Passage(renderer, [machines.at(-1), machines[0]], play, full, this.passages[0]));
     if (play.loop) this.passages.at(-2).deeper = this.passages.at(-1);
+    this.tunnel = new Tunnel(renderer, full); // un seul puits pour toutes les chutes
   }
   /** Le passage que l'on voit, et l'avancement dans celui-ci. La profondeur compte les tours. */
   where(d = this.play.eased()) {
@@ -140,6 +144,7 @@ export class Dive {
   draw(post, scenePass, depth) {
     const { play, machines } = this, [i, e] = this.where(depth), moving = play.state !== 'jeu' || (e > 0 && e < 1);
     machines.forEach((m, k) => this.gears[k]?.(m.game, m.moving.dt ?? 0));
+    if (play.run) return this.tunnel.draw(post, scenePass, this.passages[i], play.run, play.ball, machines[play.under].moving.dt ?? 0.016);
     if (moving || play.level <= i) return this.passages[i].draw(post, scenePass, e, moving, play.depth === 0);
     // Tout en bas, sans la boucle : une table comme une autre.
     const m = machines.at(-1);
@@ -153,6 +158,7 @@ export class Dive {
   /** Derrière le rideau : chaque façon de dessiner sert une fois, pour que la première chute ne se fige pas. */
   async rehearse(post, scenePass, drawn) {
     for (const [i, p] of this.passages.entries()) for (const e of frugal ? [0, 0.6] : [0, 0.3, 0.6, 0.9, 0.999]) { p.draw(post, scenePass, e, e > 0, i === 0); await drawn(); }
+    await this.tunnel?.rehearse(post, scenePass, this.passages[0], drawn);
     this.passages.forEach((p) => (p.lit = 0));
   }
 }

@@ -110,13 +110,13 @@ export function live(stage) {
 
   // Dans la descente : le fond du tunnel s'ouvre.
   const print = printed(stage, TUNNEL, 6, eye, ['#1a0a4a', '#ff2f8d']), open = hatchway(stage, TUNNEL, { need: 6, hub: 0.0125, mats: print.mats, rim: chrome }), light = markers(stage, [...BEACONS, ...NIGHT]);
-  const choose = signs(stage, [[COIN.x, 0.612], [RAMPS.echelle[0][0], 0.607], [X(0.187), 0.607]]);
+  const fair = signs(stage);
   let tick = 0, tock = 0, tack = 0, tilt = 0, nod = 0, kind = 'piece';
 
   return (game, dt) => {
     open(game, dt);
     light(game, dt);
-    choose(game, dt);
+    fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = game.now, time = stage.time, off = game.tilted ? 0 : 1, k = (v) => 1 - Math.exp(-dt * v), E = t.engine;
     // Écrans : chacun à sa cadence.

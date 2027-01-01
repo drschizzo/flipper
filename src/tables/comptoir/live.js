@@ -45,11 +45,11 @@ export function live(stage) {
   const sign = stage.lamp(letters, [1, 0.07, 0.04], undefined, 1).level;
 
   // Le choix : une plaque au-dessus de chaque cible.
-  const choose = signs(stage, [[0.108, 0.585], [AXIS, 0.742], [2 * AXIS - 0.108, 0.585]]);
+  const fair = signs(stage);
 
   return (game, dt) => {
     const now = stage.time;
-    choose(game, dt);
+    fair(game, dt);
     blades.forEach((b, i) => {
       const goal = game.ajar || game.blades.has(i + 1) ? 1 : 0;
       b.k += (goal - b.k) * (1 - Math.exp(-dt * (goal ? 7 : 5)));

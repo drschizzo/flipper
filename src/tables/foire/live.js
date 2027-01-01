@@ -79,7 +79,7 @@ export function live(stage) {
   stage.add(plate(star, 0.0005, 0.0004, { bevel: 0.0001 }), gold, whole);
   // Dans la descente, le moyeu est un œil de verre, et les quartiers s'ouvrent sur la table du dessous.
   const open = hatchway(stage, FLOOR_DISC, { hub: 0.019, mats: [red, cream], parent: disc }), light = markers(stage, [...LANTERNS, ...NIGHT]);
-  const choose = signs(stage, [[RAMPS.russes[0][0], 0.607], [WHEEL.x, 0.607], [RAMPS.tour[0][0], 0.607]]);
+  const fair = signs(stage);
 
   // Manège du fond : douze chevaux qui montent et descendent.
   const C = CAROUSEL, ride = stage.group(V(C.x, C.y, C.z));
@@ -128,7 +128,7 @@ export function live(stage) {
     whole.visible = !game.nested;
     open(game, dt);
     light(game, dt);
-    choose(game, dt); // table seule : aucun choix, plaques cachées
+    fair(game, dt); // en Descente, plaques cachées
     const pace = game.multi ? 1.9 : game.mode?.scene === 'chevaux' ? 2.6 : 0.6;
     ride.rotation.y += dt * stage.ease('ride', pace, 1.5);
     horses.forEach((m, i) => (m.position.y = 0.012 + 0.008 * Math.sin(now * 2.4 * stage.show.ride + i * 2.1)));

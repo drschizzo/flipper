@@ -54,13 +54,13 @@ export class Fil {
   show(time = OPEN) { this.openUntil = this.t + time; }
   draw(game, play, dt) {
     if (!this.wide) return;
-    const { g, corde } = this, now = (this.t += dt), s = strand(game), H = innerHeight;
+    const { g, corde } = this, now = (this.t += dt), s = play.run ? null : strand(game), H = innerHeight;
     // En chute, rien ne tire plus sur le fil ; en remontée, il pèse.
     corde.g = play.state === 'plonge' ? -0.35 : play.state === 'monte' ? 2.4 : 1;
     if (this.was !== play.state) { this.was = play.state; corde.pluck(0.8, 900, 700); }
     corde.update(dt);
     if (s && s.key !== this.key) (this.key = s.key), s.key && (this.show(), corde.pluck(0.2, 420));
-    this.open = ease(this.open, now < this.openUntil || game.offer ? 1 : 0, dt, 7);
+    this.open = ease(this.open, now < this.openUntil ? 1 : 0, dt, 7);
     g.clearRect(0, 0, 270, H);
     const open = this.open, top = 26 + 58 * open, gap = 21 + 21 * open;
     // La corde ; sa partie allumée, depuis le plomb, est la jauge du tir offert.
@@ -150,7 +150,8 @@ export class Fil {
     if (purse && purse.won > (this.won ?? 0)) (this.slide = this.t), corde.pluck(0.35, 900);
     this.won = purse?.won ?? 0;
     for (let i = 0; i < Math.min(5, left); i++) {
-      const drop = i === left - 1 ? Math.min(1, (this.t - (this.slide ?? -9)) / 0.7) ** 2 : 1, [x, y] = corde.at(slot(i) - (1 - drop) * corde.span * 0.6), m = g.createRadialGradient(x - 1.8, y - 2, 0.4, x, y, 5.4);
+      const drop = i === left - 1 ? Math.min(1, (this.t - (this.slide ?? -9)) / 0.7) ** 2 : 1, [x, y] = corde.at(slot(i) - (1 - drop) * corde.span * 0.6);
+      const m = g.createRadialGradient(x - 1.8, y - 2, 0.4, x, y, 5.4);
       m.addColorStop(0, '#fff'); m.addColorStop(0.35, '#aeb4ba'); m.addColorStop(1, '#23272b');
       g.fillStyle = m; g.beginPath(); g.arc(x, y, 5.2, 0, 7); g.fill();
     }
@@ -168,8 +169,7 @@ export class Fil {
     }
     plumb(g, end, 13, lean);
     if (play.entries?.length || game.nested) {
-      const floor = String((play.depth ?? 0) + 1);
-      this.text(g, [`Étage ${floor}`], end[0] + 22, end[1] + 21, 13, BONE, 600);
+      this.text(g, [`Étage ${(play.depth ?? 0) + 1}`], end[0] + 22, end[1] + 21, 13, BONE, 600);
     }
   }
 }

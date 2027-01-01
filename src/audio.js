@@ -138,6 +138,11 @@ export class Sound {
     if (s.kind === 'shot') return this.run([0, 4, 7], 62, 0.34, 0.75 * 2 ** (((s.level - 1) * 2) / 12));
     // Une bille gagnée : le claquement sec, puis elle roule et tinte. La porte : un choc sourd. Le cœur : deux coups étouffés.
     if (s.kind === 'gagne') return this.play('knocker', 1.4), this.play('boom', 0.7, { at: 0.004 }), [0.28, 0.4, 0.5, 0.58].forEach((at, i) => this.play('bell', 0.5 - 0.08 * i, { at, rate: 1.1 + 0.16 * i }));
+    // L'envers : la bobine que l'on commande, celle que la bille traverse, la cloison, la paroi.
+    if (s.kind === 'bobine') return this.play('coil', 0.9, { pan: s.level ? 0.6 : -0.6 }), this.play('relay', 0.6, { rate: 0.8, pan: s.level ? 0.6 : -0.6 });
+    if (s.kind === 'contact') return this.play('relay', 1.3), this.play('bumper', 0.45, { at: 0.004 }), this.play('bell', 0.55, { at: 0.012, rate: 0.75 * 2 ** ([0, 2, 4, 5, 7, 9, 11, 12, 16][Math.min(8, s.level - 1)] / 12) });
+    if (s.kind === 'cogne') return this.play('wood', 1.3, { rate: 0.7, pan: 0.4 * s.level }), this.play('shake', 0.7), this.play('wire', 0.4, { at: 0.03, rate: 0.6 });
+    if (s.kind === 'paroi') return this.play('playfield', 0.5, { pan: 0.7 * s.level });
     if (s.kind === 'claque') return this.play('gate', 1.2, { rate: 0.55 }), this.play('boom', 1.1, { at: 0.02, rate: 0.8 }), this.play('metal', 0.7, { at: 0.03, rate: 0.5 });
     if (s.kind === 'coeur') return this.play('boom', 0.5, { rate: 0.75, dull: 260 }), this.play('boom', 0.34, { at: 0.17, rate: 0.66, dull: 220 });
     if (s.kind === 'serve') return this.play('kick', 0.7, { pan: 0.6, rate: 1.15 });

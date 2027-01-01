@@ -286,8 +286,8 @@ class Machine {
     camera.aspect = aspect;
     const v = VIEWS[view % VIEWS.length];
     const b = game.playing.reduce((m, o) => (!m || o.y < m.y ? o : m), null);
-    // La première vue suit la bille de plus près ; la seconde montre toute la table. Pour choisir un bonus, on recule.
-    const hunt = view % VIEWS.length === 0 && !v.fov, near = hunt && b && !game.offer && !game.over ? (game.playing.length > 1 ? 0.55 : 1) : 0;
+    // La première vue suit la bille de plus près ; la seconde montre toute la table.
+    const hunt = view % VIEWS.length === 0 && !v.fov, near = hunt && b && !game.over ? (game.playing.length > 1 ? 0.55 : 1) : 0;
     this.close += (near - this.close) * (1 - Math.exp(-dt * (near < this.close ? 3 : 1.8)));
     const tight = 1 - (1 - (aspect < 1 ? 0.88 : CLOSE)) * this.close;
     const goal = !b || v.fov ? [0, 0] : hunt ? [Math.max(-0.26, Math.min(0.26, b.x - AXIS)) * (0.05 + 1.05 * (1 - tight)), 0] : [(b.x - AXIS) * 0.05, (b.y - 0.45) * 0.045];

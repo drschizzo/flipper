@@ -1,7 +1,7 @@
 // Titan et la boucle : la dernière table contient la première, un tour plus raide.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AGAIN, DIVE, Descent, RISE } from '../src/kit/descent.js';
+import { Descent } from '../src/kit/descent.js';
 import { World } from '../src/physics/world.js';
 import * as top from '../src/tables/comptoir/plan.js';
 import * as low from '../src/tables/foire/plan.js';
@@ -15,8 +15,8 @@ import * as fire from '../src/tables/volcan/plan.js';
 import { Game as Fire } from '../src/tables/volcan/rules.js';
 import * as moon from '../src/tables/titan/plan.js';
 import { Game as Moon } from '../src/tables/titan/rules.js';
-import { BONUS, Boon, TOP, draw, named } from '../src/kit/bonus.js';
-import { finish, win } from './aide.js';
+import { Gifts } from '../src/kit/gifts.js';
+import { cross, finish, win } from './aide.js';
 
 const loose = (g) => g.world.balls.find((b) => !b.captive && !b.locked);
 
@@ -27,21 +27,21 @@ const loop = (level, lap, held = [], hz = 120) => {
   let t = 0;
   const run = (q) => { const end = t + q; while (t < end - 1e-9) d.advance((t = Math.min(end, t + 1 / hz))); };
   run(0.1);
-  if (level || lap) { d.games[0].over = true; Object.assign(d, { level, lap }); d.dusk(); d.game.start(); Object.assign(d.game, { queue: [], ball: 2, boon: new Boon(held, d.game) }); d.game.world.addBall(0.3, 0.5, 0.0135); }
-  /** Ouvre la fenêtre avec le bonus `id`, et tombe. */
-  const fall = (id) => {
+  if (level || lap) { d.games[0].over = true; Object.assign(d, { level, lap }); d.dusk(); d.game.start(); Object.assign(d.game, { queue: [], ball: 2, boon: held.length ? new Gifts(held, d.game) : null }); d.game.world.addBall(0.3, 0.5, 0.0135); }
+  /** Ouvre la fenêtre, et tombe. */
+  const fall = () => {
     const g = d.game;
-    if (d.level) win(g, id);
-    else { for (const k of [1, 2]) g.orange(k); g.offerAt = 0; if (id) g.offer[1] = id; g.orange(2); }
+    if (d.level) win(g);
+    else for (const k of [1, 2, 3]) g.orange(k);
     assert.ok(g.open);
     Object.assign(loose(g), { x: 0.3, y: 0.5, z: 0.0135, vx: 0, vy: 0 });
-    for (let i = 0; i < 800 && d.game === g; i++) run(0.02);
+    for (let i = 0; i < 1600 && d.game === g; i++) run(0.02);
   };
   return { d, run, fall };
 };
 test('deuxième tour : on remonte d’au plus un tour en 4 s, chaque fenêtre ouverte au passage, et la pente redescend', () => {
   for (const [level, lap] of [[0, 1], [2, 1], [5, 3]]) {
-    const { d, run } = loop(level, lap, ['masse']);
+    const { d, run } = loop(level, lap, ['ressort']);
     d.game.over = true;
     run(0.01);
     assert.equal(d.state, 'monte');
@@ -63,11 +63,11 @@ test('deuxième tour : on remonte d’au plus un tour en 4 s, chaque fenêtre ou
   }
 });
 test('mêmes appuis, même tour bouclé à 60 et 144 images par seconde', () => {
-  const end = (hz) => { const s = loop(5, 0, ['jumelle'], hz); s.run(0.5); const g = s.d.game; win(g, 'foudre'); Object.assign(loose(g), { x: 0.3, y: 0.5, z: 0.0135, vx: 0, vy: 0 }); s.run(6); const { d } = s; return JSON.stringify([d.depth, d.game.score, d.game.world.balls.map((b) => [b.x, b.y, b.vx, b.vy])]); };
+  const end = (hz) => { const s = loop(5, 0, ['jumelle'], hz); s.run(0.5); const g = s.d.game; win(g); Object.assign(loose(g), { x: 0.3, y: 0.5, z: 0.0135, vx: 0, vy: 0 }); cross(s.d, s.run); s.run(1); const { d } = s; return JSON.stringify([d.depth, d.game.score, d.game.world.balls.map((b) => [b.x, b.y, b.vx, b.vy])]); };
   assert.equal(end(60), end(144));
 });
 test('fenêtre ouverte : une bille perdue est relancée, même sans protection', () => {
-  const { d, run } = loop(5, 0, ['masse']), g = d.game;
+  const { d, run } = loop(5, 0, ['ressort']), g = d.game;
   win(g);
   g.sure = true; // il ne reste pas
   g.saveUntil = 0;
@@ -75,7 +75,7 @@ test('fenêtre ouverte : une bille perdue est relancée, même sans protection',
   run(0.3);
   assert.equal(g.over, false);
   assert.ok(g.playing.length + g.queue.length >= 1);
-  for (let i = 0; i < 400 && d.game === g; i++) run(0.02);
+  for (let i = 0; i < 1600 && d.game === g; i++) run(0.02);
   assert.equal(d.depth, 6, 'et elle tombe');
 });
 test('adresse d’essai : chaque partie commence en tombant dans le tour demandé', () => {
@@ -89,57 +89,35 @@ test('adresse d’essai : chaque partie commence en tombant dans le tour demand�
   for (let game = 0; game < 2; game++) {
     d.start();
     assert.equal(d.state, 'plonge');
-    run(DIVE + 0.2);
+    cross(d, run);
     assert.equal(d.depth, 6);
     assert.ok(d.game.night && d.next.night);
     assert.equal(d.game.ball, 1);
-    assert.equal(d.game.boon.ids.length, 11);
     assert.ok(loose(d.game));
     d.game.over = true; // perdue : on remonte, puis on retombe dans le même tour
     for (let i = 0; i < 1000 && d.state !== 'plonge'; i++) run(0.02);
     assert.equal(d.state, 'plonge');
-    run(DIVE + 0.2);
+    cross(d, run);
     d.game.over = true;
     d.state = 'jeu'; d.level = 0; d.lap = 0;
   }
 });
 
-test('Titan contient le Comptoir : plus raide, trois billes, un tour de plus, et l’on garde ses bonus', () => {
-  const s = loop(5, 0, ['ralenti', 'ressort', 'jumelle']), { d } = s, flat = d.games[0].world.gy, { score } = d.game;
-  s.fall('masse');
+test('Titan contient le Comptoir : plus raide, trois billes, un tour de plus, et ses bonus sont à regagner', () => {
+  const s = loop(5, 0, ['renvoi', 'double']), { d } = s, flat = d.games[0].world.gy, { score } = d.game;
+  s.fall();
   assert.equal(d.level, 0);
   assert.equal(d.lap, 1);
   assert.equal(d.depth, 6);
   assert.equal(d.game.ball, 1);
   assert.ok(d.game.score >= score + 50e6);
   assert.ok(d.game.world.gy < flat, 'pente plus raide');
-  assert.equal(d.game.boon.name, 'ENCLUME');
+  assert.ok(!d.game.boon?.has('renvoi') || !d.game.boon.has('double'), 'les bonus ne valent que pour une table');
   assert.ok(d.games.slice(1).every((g) => !g.panels), 'les fenêtres d’en dessous sont closes');
-  s.fall('arc');
+  s.fall();
   assert.equal(d.depth, 7);
   assert.equal(d.game.panels, 0);
   assert.ok(d.game.needOf({ shots: ['proie'], need: 4 }) > 4, 'au deuxième tour, les missions demandent davantage');
-});
-test('tirages sans fin : toujours trois bonus différents, deux niveaux au plus, un rare jamais seul', () => {
-  for (let seed = 0; seed < 150; seed++) {
-    const held = [];
-    for (let i = 0; i < 40; i++) {
-      const three = draw(seed * 61 + i, held);
-      assert.equal(new Set(three).size, 3, held.join());
-      assert.ok(three.every((k) => !BONUS[k].rare || held.some((h) => BONUS[h].family === BONUS[k].family)));
-      held.push(three[seed % 3]);
-      const boon = new Boon(held, { now: 0 });
-      assert.ok(boon.name && boon.text && boon.kinds.length <= 16 && boon.count(three[0]) <= TOP);
-    }
-  }
-  assert.deepEqual([1, 2, 3].map((n) => named('jumelle', n)[0]), ['JUMELLE', 'TRIPLETTE', 'TRIPLETTE']);
-});
-test('deux jumelles : trois billes ; deux ressorts : deux sauvetages', () => {
-  const { d, run } = loop(0, 1, ['jumelle', 'jumelle', 'ressort', 'ressort']);
-  d.game.boon.arrive({ x: 0.31, y: 0.6, z: 0.0135, vx: 0.12, vy: -0.12 });
-  run(2);
-  assert.equal(d.game.playing.length, 3);
-  assert.equal(d.game.boon.left, 2);
 });
 const PLANS = [low, deep, sea, fire, moon];
 test('chaque étape de chaque mission peut être jouée : ses tirs existent, et un repère les montre', () => {
@@ -157,22 +135,20 @@ test('chaque étape de chaque mission peut être jouée : ses tirs existent, et 
     assert.ok(PLANS[level - 1]);
   }
 });
-test('un acte : deux missions différentes, le gardien, un bonus après la première et un à la fin', () => {
+test('un acte : deux missions différentes, puis le gardien ; aucun choix ne coupe le jeu', () => {
   for (const level of [1, 2, 3, 4, 5]) for (const lap of [0, 1]) {
     const { d, run } = loop(level, lap), g = d.game;
     run(0.1);
     assert.notEqual(g.plan[0], g.plan[1]);
     assert.equal(g.panels, 0);
     finish(g);
-    assert.ok(g.offer && g.panels > 1);
-    g.offerAt = 0; g.choose(0); g.chosenAt = -9; g.present(g.now);
+    assert.ok(g.panels > 1 && !g.open);
     assert.equal(g.phase, 1);
-    assert.equal(g.boon.ids.length, 1);
     finish(g);
     assert.equal(g.phase, 2);
     assert.equal(g.mission, g.hatch.boss);
-    while (!g.multi && !g.world.balls.some((b) => b.locked) && !g.offer) g.hit(g.aims()[0], null, true), g.begun !== g.task && g.begins();
-    assert.ok(!g.offer, `${level} : le gardien appelle des billes`);
+    while (!g.multi && !g.world.balls.some((b) => b.locked) && !g.open) g.hit(g.aims()[0], null, true), g.begun !== g.task && g.begins();
+    assert.ok(!g.open, `${level} : le gardien appelle des billes`);
     for (const b of [...g.world.balls]) if (!b.captive && !b.locked && !b.held) Object.assign(b, { x: 0.3, y: 0.6, vx: 0, vy: 0 });
     run(3);
     assert.ok(g.playing.length + g.queue.length >= 1 && !g.over);
@@ -204,39 +180,8 @@ test('la jauge pleine offre un tir, jamais le coup final', () => {
   Object.assign(g, { phase: 2, step: g.hatch.boss.steps.length - 1, giftAt: -9 });
   g.begins();
   g.deal(99);
-  assert.equal(g.offer, null);
+  assert.ok(!g.open);
   assert.equal(g.charge, g.hatch.full, 'elle attend');
-});
-test('les bonus chargent la jauge, et se répondent', () => {
-  const gain = (ids, set = () => {}) => {
-    const { d, run } = loop(5, 0, ids), g = d.game, b = loose(g);
-    g.script = [g.hatch.missions[0], g.hatch.missions[1], g.hatch.boss];
-    g.begins();
-    void run;
-    const at = { x: b.x, y: b.y };
-    set(g, b, at);
-    const from = g.charge;
-    g.on({ type: 'target', name: 'radio-1', ...at });
-    return g.charge - from;
-  };
-  assert.equal(gain(['ressort']), 1);
-  assert.equal(gain(['masse', 'masse']), 5);
-  assert.equal(gain(['elan'], (g, b) => (b.rush = 2)), 3);
-  assert.equal(gain(['fronde'], (g, b, at) => g.on({ type: 'sling', ...at })), 5);
-  assert.equal(gain(['revanche', 'elan', 'masse'], (g, b) => { b.rush = 2; g.boon.saved(); }), 5, 'un seul multiplicateur');
-  assert.equal(gain(['essaim'], (g) => { g.world.addBall(0.2, 0.5, 0.0135); g.world.addBall(0.35, 0.4, 0.0135); }), 5);
-  const { d } = loop(5, 0, ['foudre', 'arc']), g = d.game, shape = g.table.bumpers[0];
-  g.on({ type: 'bumper', name: shape.name, shape, x: shape.ax, y: shape.ay, strength: 1 });
-  assert.equal(g.charge, 1);
-  g.deal(99);
-  assert.equal(g.charge, Math.floor(g.hatch.full / 3), 'la réserve');
-});
-test('sans choix, les bouées finissent par choisir', () => {
-  const { d } = loop(2, 0, ['ressort']), g = d.game;
-  finish(g);
-  g.offerAt = g.now - 9;
-  g.on({ type: 'sling', name: 'sling-g', x: 0.1, y: 0.3 });
-  assert.ok(g.chosen);
 });
 
 // ── Surprises

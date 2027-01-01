@@ -26,7 +26,7 @@ export const RULES = {
   final: { name: 'LA BLANCHE LUNE', sub: 'DERNIER DUEL : TOUS LES TIRS', shot: 'auberge', scene: 'lune', balls: 4, lit: ['UN CHEVALIER VOUS DÉFIE', 'RENDEZ-VOUS À L’AUBERGE'], last: 'RENTREZ AU VILLAGE', win: 'ALONSO QUIJANO LE BON', winSub: 'IL A RETROUVÉ LA RAISON', lost: ['VOUS AVEZ MORDU LA POUSSIÈRE', 'RETOUR À L’AUBERGE'] },
 };
 export const ACT = {
-  balls: [20e6, 45e6], dare: 'auberge', need: 6, full: 15, guard: 8, main: MAIN, choices: ['chevauchee', 'moulin', 'auberge'], pick: 'UN TIR, UN BONUS', fall: 'PLONGEZ DANS LE SOLEIL', scene: 'moulin',
+  balls: [20e6, 45e6], dare: 'auberge', need: 6, full: 15, guard: 8, main: MAIN, fall: 'PLONGEZ DANS LE SOLEIL', scene: 'moulin',
   missions: [
     { name: 'LA VEILLÉE D’ARMES', scene: 'livres', steps: [
       { shots: ['livre'], need: 3, do: 'shelve', text: 'LISEZ TROIS ROMANS' }, { shots: ['auberge'], text: 'UN CHÂTEAU ! ENTREZ' }, { shots: ['lice'], text: 'SOYEZ ARMÉ CHEVALIER' }] },

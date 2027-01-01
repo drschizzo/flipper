@@ -26,7 +26,7 @@ export const RULES = {
 };
 
 export const ACT = {
-  balls: [32e6, 72e6], dare: 'etal', need: 4, full: 21, guard: 6, main: MAIN, choices: ['etal', 'passerelle', 'express'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ SOUS LA VILLE', scene: 'pluie',
+  balls: [32e6, 72e6], dare: 'etal', need: 4, full: 21, guard: 6, main: MAIN, fall: 'TOMBEZ SOUS LA VILLE', scene: 'pluie',
   arrows: { noyau: ['bloc-1', 'bloc-2', 'bloc-3', 'donnees'], ascenseur: ['drone'] },
   missions: [
     { name: 'LA LIVRAISON', scene: 'nouilles', steps: [

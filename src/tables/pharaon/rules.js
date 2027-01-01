@@ -27,7 +27,7 @@ export const RULES = {
 };
 
 export const ACT = {
-  balls: [60e6, 140e6], dare: 'puits', need: 6, full: 34, guard: 4, main: MAIN, choices: ['sarcophage', 'escalier', 'barque'], pick: 'UN TIR, UN BONUS', fall: 'PASSEZ PAR LE DISQUE', scene: 'scarabee',
+  balls: [60e6, 140e6], dare: 'puits', need: 6, full: 34, guard: 4, main: MAIN, fall: 'PASSEZ PAR LE DISQUE', scene: 'scarabee',
   missions: [
     { name: 'LA DOUZIÈME MARCHE', scene: 'sable', steps: [
       { shots: ['sable'], need: 2, do: 'bury', text: 'FRAPPEZ LE SABLE' }, { shots: ['escalier'], do: 'clear', text: 'DESCENDEZ L’ESCALIER' }, { shots: ['sceau', 'puits'], text: 'LE SCEAU, OU LE PUITS' }] },
@@ -195,7 +195,7 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
     const paid = this.pays('puits');
     if (!paid && this.modeLit && !this.mode && !(this.multi && this.ready4final)) (this.startMode(), (wait = 2.6));
     else if (!paid) this.add(RULES.labels.puits[1]);
-    h.eject(b, Math.max(wait, this.multi || this.open || this.offer || this.mode?.final ? 1 : 0));
+    h.eject(b, Math.max(wait, this.multi || this.open || this.mode?.final ? 1 : 0));
   }
   always(now) {
     const { tomb, sand } = this.table, live = !this.over && !this.tilted;
@@ -204,10 +204,10 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
     this.was_ = this.multi?.kind;
     if (!this.sun && this.suns.every(Boolean) && now > this.sunUntil) this.suns = [0, 0, 0];
     const aims = this.nested && live ? this.aims() : [];
-    tomb.lids = this.over ? 1 + Math.floor((now / 3) % 3) : this.nested ? (this.offer || this.open || aims.includes('sarcophage') ? 3 : this.phase) : this.mode?.final ? 3 : this.lids;
+    tomb.lids = this.over ? 1 + Math.floor((now / 3) % 3) : this.nested ? (this.open || aims.includes('sarcophage') ? 3 : this.phase) : this.mode?.final ? 3 : this.lids;
     tomb.hungry = live && !this.open && (this.nested ? aims.includes('sarcophage') && this.phase === 2 : this.multi ? this.multi.kind === 'masque' && !!this.multi.super : !this.mode?.final && this.lids >= 3 && tomb.open[2] > 0.6);
     tomb.glow = this.sun ? 1 : 0;
-    if (this.nested && !aims.includes('sable') && (aims.includes('escalier') || this.offer)) sand.level = 0;
+    if (this.nested && !aims.includes('sable') && (aims.includes('escalier'))) sand.level = 0;
     if (!this.nested && (this.multi || this.mode?.final) && sand.level) sand.level = 0;
   }
   finalBegins() { this.sunUntil = this.now + 60; this.suns = [1, 1, 1]; }

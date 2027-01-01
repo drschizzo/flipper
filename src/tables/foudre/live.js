@@ -214,7 +214,7 @@ export function live(stage) {
 
   // ── Trappe, repères, fenêtres
   const print = printed(stage, ORB, 4, iris, ['#2a1060', '#b49aff']), open = hatchway(stage, ORB, { need: 4, hub: 0.0085, mats: print.mats, rim: copper }), light = markers(stage, SPOTS);
-  const choose = signs(stage, [[RAMPS.jacob[0][0], 0.607], [AXIS, 0.6], [RAMPS.paratonnerre[0][0], 0.607]]);
+  const fair = signs(stage);
   const halo = COILS.map((c) => { const u = uniform(0), m = stage.add(new THREE.SphereGeometry(0.052, 30, 20).scale(1, 0.62, 1), aura(u)); m.position.copy(V(c.x, c.y, c.top - 0.006)); m.renderOrder = 8; return { m, u }; });
   const gauge = COILS.map((c) => [0, 1, 2].map((i) => stage.lamp(new THREE.TorusGeometry(0.0128, 0.0018, 10, 40).rotateX(Math.PI / 2).translate(...V(c.x, c.y, 0.084 + i * 0.032).toArray()), [0.36, 0.12, 1], undefined, 0).level));
   const S = Object.fromEntries(['ladder', 'magnet', 'strike', 'g', 'd', 'stray', 'cut'].map((k) => [k, spark(stage, { color: k === 'magnet' || k === 'd' ? ICE : VIO, n: k === 'strike' ? 22 : 14, w: k === 'strike' ? 0.0085 : 0.0052 })]));
@@ -222,7 +222,7 @@ export function live(stage) {
   let sit = 0, shroudAt = 0, spin = 0;
   return (game, dt) => {
     const now = stage.time, on = game.tilted ? 0 : 1, nested = !!game.nested, zap = clamp(1 - (game.now - game.zapAt) / 0.55), hit = clamp(1 - (stage.world.time - M.struck) / 0.6);
-    open(game, dt); light(game, dt); choose(game, dt);
+    open(game, dt); light(game, dt); fair(game, dt);
     print.heat.value = 0.35 + 0.3 * (game.panels ?? 0) + 0.12 * Math.sin(now * 2.2);
     // L'orage : lueur lente, éclairs au loin, et le grand coup.
     const far = Math.max(0, Math.sin(now * 0.7) * Math.sin(now * 1.9)) ** 14 * (Math.sin(now * 47) > 0 ? 1 : 0.2);

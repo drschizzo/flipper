@@ -29,7 +29,7 @@ export const RULES = {
 
 /** Dans la descente : deux de ces cinq missions, puis celui qui ne se démasque pas. */
 export const ACT = {
-  balls: [44e6, 100e6], dare: 'lion', need: 6, full: 30, guard: 4, main: MAIN, choices: ['rialto', 'canal', 'lion'], pick: 'UN TIR, UN BONUS', fall: 'PLONGEZ DANS LA LUNE', scene: 'gondole',
+  balls: [44e6, 100e6], dare: 'lion', need: 6, full: 30, guard: 4, main: MAIN, fall: 'PLONGEZ DANS LA LUNE', scene: 'gondole',
   missions: [
     { name: 'LE BAL MASQUÉ', scene: 'bal', steps: [
       { shots: ['masque'], need: 4, do: 'veil', text: 'RETOURNEZ LES MASQUES' }, { shots: ['cloche'], text: 'SONNEZ MINUIT' }, { shots: ['proie'], need: 4, twist: 'proies', text: 'ENVOLEZ LES PIGEONS' }, { shots: ['rialto'], text: 'PARTEZ PAR LE RIALTO' }] },

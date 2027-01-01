@@ -199,11 +199,11 @@ export function live(stage) {
   cone.renderOrder = 7; pool.renderOrder = 3;
   const down = new THREE.Vector3(0, -1, 0);
 
-  const print = printed(stage, PLAQUE, 6, (d) => { d.disc(PLAQUE.x, PLAQUE.y, 0.06).fill('#0b0c0f'); manhole(d); }, ['#3a0406', '#ff2a1e']), open = hatchway(stage, PLAQUE, { need: 6, hub: 0.0125, mats: print.mats, rim: steel }), light = markers(stage, MARKS), choose = signs(stage, [[X(-0.157), 0.607], [X(0.073), 0.607], [BUREAU.x, 0.607]]);
+  const print = printed(stage, PLAQUE, 6, (d) => { d.disc(PLAQUE.x, PLAQUE.y, 0.06).fill('#0b0c0f'); manhole(d); }, ['#3a0406', '#ff2a1e']), open = hatchway(stage, PLAQUE, { need: 6, hub: 0.0125, mats: print.mats, rim: steel }), light = markers(stage, MARKS), fair = signs(stage);
   void pearl; void lip;
 
   return (game, dt) => {
-    open(game, dt); light(game, dt); choose(game, dt);
+    open(game, dt); light(game, dt); fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, off = game.tilted ? 0 : 1, M = t.engine, g = game.now;
     sky.level.value = 0.08 + off * 0.72;

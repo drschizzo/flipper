@@ -126,11 +126,11 @@ export function live(stage) {
 
   // Dans la descente : le grand point s'ouvre.
   const print = printed(stage, DOT, 6, dot, ['#3a1a5a', '#ffd88a']), open = hatchway(stage, DOT, { need: 6, hub: 0.0125, mats: print.mats, rim: steel }), light = markers(stage, [...BEACONS, ...SMALL]);
-  const choose = signs(stage, [[RAMPS.diagonale[0][0], 0.606], [GRID.x, 0.65], [RAMPS.droite[0][0], 0.607]]);
+  const fair = signs(stage);
   let pose = 0, seen = null, spin = 0, was = E.u;
 
   return (game, dt) => {
-    open(game, dt); light(game, dt); choose(game, dt);
+    open(game, dt); light(game, dt); fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, off = game.tilted ? 0 : 1, fade = (at, v) => Math.exp(-Math.max(0, game.now - at) * v), fete = !game.over && (!!game.multi || !!game.mode?.final), heard = game.last ?? { i: 0, at: -9 };
 

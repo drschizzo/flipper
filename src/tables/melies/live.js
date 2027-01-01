@@ -457,11 +457,11 @@ export function live(stage) {
   sky.mesh.position.copy(V(LEFT + 0.002 + w / 2, 1.4325, 0.161));
   const run = [backdrop, moon, cannon, sea, flats, mushrooms, umbrella, wheel, crank, spyglass].map((f) => f(stage));
   const print = printed(stage, IRIS, 6, iris, ['#6a3a14', '#ffe2a0']), open = hatchway(stage, IRIS, { need: 6, hub: 0.0125, mats: print.mats, rim: brass }), light = markers(stage, BEACONS);
-  const choose = signs(stage, [[RAMPS.comete[0][0], 0.607], [LUNE.x, 0.607], [RAMPS.parapluie[0][0], 0.607]]);
+  const fair = signs(stage);
   const vanish = cotton(stage, 12, 23), puffs = stage.table.drops.map((s, i) => ({ s, f: cotton(stage, 10, 31 + i) }));
   void plate;
   return (game, dt) => {
-    open(game, dt); light(game, dt); choose(game, dt);
+    open(game, dt); light(game, dt); fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     for (const f of run) f(game, dt);
     const age = (t, span) => { const u = (game.now - (t ?? -9)) / span; return u >= 0 && u < 1 ? Math.max(u, 0.001) : 2; };

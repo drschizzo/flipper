@@ -76,7 +76,7 @@ export function live(stage) {
   stage.add(turned([[0.0055, 0.0005], [0.005, 0.0009], [0, 0.001]], null, 24), brass, pin);
   // Dans la descente : le cadran s'ouvre par quarts d'heure sur la table du dessous.
   const open = hatchway(stage, CLOCK, { hub: 0.0175, mats: [stage.mat('#f3ead0', { rough: 0.16, map: dial() })] }), light = markers(stage, [...GLOBES, ...NIGHT, ...[['cloche', AXIS - 0.0935, 1.02, 0, 0.088]]]);
-  const choose = signs(stage, [[RAMPS.escalier[0][0], 0.607], [O, 0.607], [RAMPS.chaine[0][0], 0.607]]);
+  const fair = signs(stage);
 
   // Engrenage à fleur de plateau, et rouages du fond et du flanc.
   const gear = stage.group(V(GEAR.x, GEAR.y, 0));
@@ -137,7 +137,7 @@ export function live(stage) {
     const now = stage.time, bob = t.bob;
     open(game, dt);
     light(game, dt);
-    choose(game, dt);
+    fair(game, dt);
     // Cadran ouvert : plus rien ne barre le puits.
     const hands = stage.ease('aiguilles', game.nested && game.panels >= game.hatch.need ? 0 : 1, 6);
     for (const g of [big, small, pin]) { g.visible = hands > 0.02; g.scale.setScalar(Math.max(0.02, hands)); g.position.y = at.y + (game.nested ? 0.0007 : 0); }

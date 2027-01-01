@@ -64,7 +64,7 @@ const RECORD = nested ? (Number(params.get('tour')) >= 2 ? 'descente.essai' : 'd
 try { for (const m of machines) m.game.best = Number(localStorage.getItem(RECORD)) || 0; } catch { /* navigation privée : pas de mémoire */ }
 const games = machines.map((m) => m.game);
 /** Ce qui mène la partie : la descente, ou une table toute seule. */
-const play = nested ? new Descent(games, true, Number(params.get('tour'))) : { level: 0, state: 'jeu', games, game: games[0], start: () => games[0].start(), press() {}, rate: 1, eased: () => 0, advance: (t, heard) => advance(games[0].world, games[0], t, heard) };
+const play = nested ? new Descent(games, true, Number(params.get('tour'))) : { level: 0, state: 'jeu', games, game: games[0], start: () => games[0].start(), press() {}, eased: () => 0, advance: (t, heard) => advance(games[0].world, games[0], t, heard) };
 if (nested && play.tour === 1) {
   Object.assign(play, { career, entries, redraw: chosen ? null : () => location.assign('?descente') });
 }
@@ -129,7 +129,8 @@ const RIGHT_KEYS = new Set(['ShiftRight', 'ArrowRight', 'KeyM', 'KeyL']);
 const push = (time, act) => queue.push({ time, act });
 const flip = (side, on) => () => {
   // Un bouton lève tous les batteurs de son côté, à l'étage aussi, et sur les deux tables pendant une chute.
-  for (const g of games) for (const f of g.world.flippers) if ((f.side > 0 ? 0 : 1) === side) f.pressed = on && !g.tilted && (!g.over || play.state === 'plonge');
+  const magnet = play.steer?.(side, on);
+  for (const g of games) for (const f of g.world.flippers) if ((f.side > 0 ? 0 : 1) === side) f.pressed = on && !magnet && !g.tilted && (!g.over || play.state === 'plonge');
 };
 const hold = () => { if (play.state === 'jeu') play.game.table.plunger.holding = true; };
 const let_go = () => { for (const g of games) if (g.table.plunger.holding) g.table.plunger.release(); };
@@ -168,6 +169,7 @@ addEventListener('keyup', (e) => key(e, false));
 const release = () => {
   down.clear();
   for (const g of games) for (const f of g.world.flippers) f.pressed = false;
+  for (const side of [0, 1]) play.steer?.(side, false);
   let_go();
 };
 addEventListener('blur', release);
@@ -203,16 +205,16 @@ const heard = (events, g) => { const { shake } = machines[g ? games.indexOf(g) :
 function simulate(now) {
   // L'image montre l'instant présent ; après une pause ou un blocage, le temps perdu n'est pas rattrapé.
   if (now - at0.real > 100 || !at0.real) at0.real = now;
-  const base = at0.sim, start = at0.real, { rate } = play;
+  const base = at0.sim, start = at0.real;
   queue.sort((a, b) => a.time - b.time);
   while (queue.length && queue[0].time <= now) {
     const q = queue.shift();
-    play.advance(base + (Math.max(0, q.time - start) * rate) / 1000, heard);
+    play.advance(base + Math.max(0, q.time - start) / 1000, heard);
     q.act();
   }
-  play.advance(base + ((now - start) * rate) / 1000, heard);
+  play.advance(base + (now - start) / 1000, heard);
   at0.real = now;
-  at0.sim = base + ((now - start) * rate) / 1000;
+  at0.sim = base + (now - start) / 1000;
 }
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
@@ -239,7 +241,7 @@ function frame(now) {
     q.aim(q.late, view, innerWidth / innerHeight);
     q.late = 0;
   }
-  sound.setMusic(still ? null : game.music, m.theme.songs, m.entry.id, nested ? entries[(heardAt + 1) % entries.length].id : null);
+  sound.setMusic(still || (play.run && !play.run.landing) ? null : game.music, m.theme.songs, m.entry.id, nested ? entries[(heardAt + 1) % entries.length].id : null);
   if (heardAt !== shown) (shown = heardAt), (dmds[shown].key = '');
   dmds[shown].draw(game, now);
   fil.draw(game, play, still ? 0 : dt);

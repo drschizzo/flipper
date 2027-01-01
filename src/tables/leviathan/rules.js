@@ -33,7 +33,7 @@ export const RULES = {
 
 /** Dans la descente (`nested`) : deux de ces cinq missions, puis le kraken. */
 export const ACT = {
-  balls: [42e6, 92e6], dare: 'cabine', need: 5, full: 21, guard: 7, main: MAIN, choices: ['machoire', 'cabine', 'abime'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE HUBLOT', scene: 'plongee',
+  balls: [42e6, 92e6], dare: 'cabine', need: 5, full: 21, guard: 7, main: MAIN, fall: 'TOMBEZ DANS LE HUBLOT', scene: 'plongee',
   arrows: { kraken: ['tentacule', 'gueule'] },
   missions: [
     { name: 'TEMPÊTE EN VUE', scene: 'tempete', steps: [
@@ -223,7 +223,7 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
   /** Remonté sans ses perles : il faut replonger. */
   tick(now) {
     super.tick(now);
-    if (this.nested && !this.offer && !this.open && this.task.deep && !this.inAbyss) { this.step--; this.begins(true); this.say('ENCORE UNE PLONGÉE', this.task.text, 2.4); }
+    if (this.nested && !this.open && this.task.deep && !this.inAbyss) { this.step--; this.begins(true); this.say('ENCORE UNE PLONGÉE', this.task.text, 2.4); }
   }
   drop(e) {
     this.add(75000);

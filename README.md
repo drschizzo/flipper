@@ -56,6 +56,12 @@ Deux tables ouvertes suffisent pour **composer** sa Descente au salon : de deux 
 gardien debout), tout en bas (`?descente&route=opera,foire,noir`). Trois marques se frappent sur le tablier : la clef, le gardien battu
 de nuit, le final gagné.
 
+**L'envers du flipper** : d'une table à l'autre, la bille traverse la machine. Les batteurs y sont deux aimants, et c'est là que se
+gagnent les bonus : deux bobines traversées en allument deux, on passe dans l'un ou l'autre ; trois fois de suite. Un choc contre une
+cloison fait lâcher le dernier. Ils valent pour la table suivante seulement : Jumelle, Points ×2, Foudre, Renvoi, Ressort. Un parcours
+parfait rend une bille ; plus on est bas, plus on tombe vite. Règles dans `src/kit/guts.js` et `src/kit/gifts.js`, image dans
+`src/view/guts*.js`.
+
 ## Organisation
 
 | Fichier | Rôle |
@@ -71,7 +77,7 @@ de nuit, le final gagné.
 | `src/kit/descent.js` (`fund`, `arrive`, `settle`), `src/kit/act.js` (`earn`, `stay`, `overtime`) | Trois billes pour toute la Descente ; chaque table en rend deux, à deux scores faits sur elle (`balls` dans ses règles). Gardien battu, on tombe ou l'on reste pour la bille suivante. Réglage : `node tools/descente.mjs 16 0.6 carriere` ; part des premiers gardiens battus, table par table : `… 12 0.6 gardiens` |
 | `src/view/regime.js`, `src/view/image.js` | Mode léger, choisi au pied du salon (`&leger=1` ou `&leger=0` pour comparer) : sans reflets filmés ni halo, textures réduites, image qui s'allège si la cadence baisse. Éteint, les programmes graphiques sont ceux du rendu complet, à l'identique |
 | `src/view/warm.js` | Programmes graphiques préparés en parallèle au chargement : sans lui, une première visite fige la page plus d'une minute |
-| `src/kit/hatch.js` | La fenêtre d'une table sur la suivante, et le choix d'un bonus |
+| `src/kit/hatch.js` | La fenêtre d'une table sur la suivante |
 | `src/kit/act.js` | Une table de la descente est un acte : deux missions tirées parmi cinq (des tirs à réussir dans l'ordre, un certain nombre de fois), puis son gardien ; surprises en cours de partie, jauge du « tir offert ». Les missions sont décrites en tête de chaque `src/tables/*/rules.js` |
 | `src/kit/toys.js`, `src/view/toys.js` | Les mécanismes qui surgissent sur le plateau : proies, canon, miroirs, griffe, tempête, apesanteur, colosse. En partie libre, en gagner trois lance la Grande Folie |
 | `src/kit/engines.js`, `src/view/engines.js` | Le mécanisme propre aux cinq premières tables ; les suivantes portent le leur dans leur dossier |
@@ -84,7 +90,7 @@ de nuit, le final gagné.
 | `src/ui/regles.js`, `src/ui/notice.js` | Les règles : les nombres viennent des règles jouées, les explications de `notice.js` |
 | `src/sfx.js`, `src/audio.js`, `src/music.js`, `src/kit/airs.js` | Bruits mécaniques calculés au chargement ; mélange ; lecture des boucles |
 | `src/view/window.js` | Cette fenêtre à l'image : œil de verre, quartiers mobiles, projecteurs au pied des tirs demandés |
-| `src/kit/bonus.js`, `src/view/bonus.js` | Les seize bonus de la Descente, en quatre familles (Nombre, Force, Étincelle, Garde) qui se répondent : effets et tirage, puis fenêtres noyées dans le plateau, médaillons et ressort |
+| `src/kit/gifts.js`, `src/view/bonus.js` | Les cinq bonus de la Descente, gagnés dans l'envers du flipper ; médailles du tablier, ressort, et fenêtres des attractions d'une table jouée seule |
 | `src/view/shake.js` | Ce que les chocs font à l'image : ondes dans les pièces fixes, ressorts, décor qui balance, étincelles |
 | `src/machine.js` | Une table prête à jouer ; plusieurs peuvent vivre dans la même page |
 | `src/kit/clock.js` | Règles à pas fixe : même partie quelle que soit la cadence de l'écran |

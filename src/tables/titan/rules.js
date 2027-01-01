@@ -28,7 +28,7 @@ const POCKET = { x0: 0.06, x1: 0.193, y0: 0.692, y1: 0.93 };
 
 /** Dans la descente (`nested`) : deux de ces cinq missions, puis le trou noir, et la boucle est bouclée. */
 export const ACT = {
-  balls: [56e6, 122e6], dare: 'trou', need: 6, full: 48, guard: 4, main: MAIN, choices: ['fusee', 'saturne', 'trou'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LA PLANÈTE', scene: 'orbite',
+  balls: [56e6, 122e6], dare: 'trou', need: 6, full: 48, guard: 4, main: MAIN, fall: 'TOMBEZ DANS LA PLANÈTE', scene: 'orbite',
   missions: [
     { name: 'PREMIER CONTACT', scene: 'robot', steps: [
       { shots: ['radio'], need: 3, text: 'ÉCOUTEZ LA RADIO' }, { shots: ['signal'], text: 'RÉPONDEZ AU SIGNAL' }, { shots: ['proie'], need: 5, twist: 'proies', text: 'REPOUSSEZ LES SOUCOUPES' }, { shots: ['fusee'], text: 'RETOUR À LA FUSÉE' }] },

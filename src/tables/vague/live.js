@@ -120,10 +120,10 @@ export function live(stage) {
   const dawn = uniform(0), glow = stage.add(new THREE.CylinderGeometry(0.014, 0.026, 0.06, 32, 1, true).translate(0, 0.03, 0), beamMaterial(dawn, [2.4, 0.9, 0.5]), stage.group(V(FUJI.x, FUJI.y, 0))); glow.renderOrder = 8;
 
   const print = printed(stage, SEAL, 6, (d) => { d.disc(SEAL.x, SEAL.y, 0.08).fill(ROUGE); seal(d.g); }, ['#3a0502', '#ff7a30']), open = hatchway(stage, SEAL, { need: 6, hub: 0.0125, mats: print.mats, rim: brass });
-  const light = markers(stage, [...BEACONS, ...PETITS]), choose = signs(stage, [[RAMPS.crete[0][0], 0.607], [HOLLOW.x, 0.607], [RAMPS.vent[0][0], 0.607]]);
+  const light = markers(stage, [...BEACONS, ...PETITS]), fair = signs(stage);
 
   return (game, dt) => {
-    open(game, dt); light(game, dt); choose(game, dt);
+    open(game, dt); light(game, dt); fair(game, dt);
     const now = stage.time, off = game.tilted ? 0 : 1, E = t.engine, S = t.swell, sea = S.tilt * (0.5 + 2.4 * S.power);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(now * 2.4);
     // La lame : au repos elle respire avec la houle ; réveillée, elle se dresse ; la bille prise, elle se referme ; lâchée, elle s'abat.

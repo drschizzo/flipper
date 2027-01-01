@@ -27,7 +27,7 @@ export const RULES = {
 };
 
 export const ACT = {
-  balls: [24e6, 58e6], dare: 'trappe', need: 6, full: 15, guard: 8, main: MAIN, choices: ['comete', 'lune', 'parapluie'], pick: 'UN TIR, UN BONUS', fall: 'PASSEZ PAR L’IRIS', scene: 'obus',
+  balls: [24e6, 58e6], dare: 'trappe', need: 6, full: 15, guard: 8, main: MAIN, fall: 'PASSEZ PAR L’IRIS', scene: 'obus',
   missions: [
     { name: 'LE CONGRÈS DES SAVANTS', scene: 'congres', steps: [
       { shots: ['lunette', 'comete'], need: 2, text: 'OBSERVEZ LE CIEL' }, { shots: ['trappe'], text: 'DESCENDEZ À L’ATELIER' }, { shots: ['obus'], do: 'rouse', text: 'DANS L’ŒIL !' }] },
@@ -198,7 +198,7 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
     const paid = this.pays('trappe');
     if (!paid && this.modeLit && !this.mode && !(this.multi && this.ready4final)) (this.startMode(), (wait = 2.6));
     else if (!paid) this.add(RULES.labels.trappe[1]);
-    if (this.multi || this.open || this.offer || this.mode?.final || cannon.ball) return h.eject(b, Math.max(wait, 1));
+    if (this.multi || this.open || this.mode?.final || cannon.ball) return h.eject(b, Math.max(wait, 1));
     h.eject(b, 9);
     this.after(wait, () => { if (b.held === h && b.phase === 'wait') (cannon.ball ? h.eject(b, 0.3) : cannon.take(b, this.world)); });
   }
@@ -235,8 +235,8 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
     // Billes gardées, mais plus de partie en cours pour elles : elle les rend.
     if (moon.balls.some((b) => b.stuffed) && (this.multi || this.mode?.final) && now > this.sneezeAt + 0.2) { this.cheeks = 0; moon.spit(this.world); }
     const aims = this.nested && live ? this.aims() : [];
-    moon.hungry = live && (this.nested ? aims.includes('lune') || (this.offer && !this.open) : this.multi ? !!this.multi.super && this.multi.kind === 'eternuement' : !this.mode?.final && this.notch >= 3) && !moon.shell && !moon.tease;
-    moon.notch = this.over ? 1.5 + 1.5 * Math.sin(now * 0.25) : this.nested ? (aims.includes('lune') || this.offer ? 3 : this.phase) : this.multi || this.mode?.final ? 2 : this.notch;
+    moon.hungry = live && (this.nested ? aims.includes('lune') : this.multi ? !!this.multi.super && this.multi.kind === 'eternuement' : !this.mode?.final && this.notch >= 3) && !moon.shell && !moon.tease;
+    moon.notch = this.over ? 1.5 + 1.5 * Math.sin(now * 0.25) : this.nested ? (aims.includes('lune') ? 3 : this.phase) : this.multi || this.mode?.final ? 2 : this.notch;
     if (this.over || this.tilted) return;
     if (this.raiseAt && now > this.raiseAt) this.lift();
   }

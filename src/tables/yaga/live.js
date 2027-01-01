@@ -261,11 +261,11 @@ export function live(stage) {
   { const g = stage.spinners[0]; g.children.forEach((c, i) => (c.visible = i === 0)); stage.add(fuse(...[0, Math.PI / 2].map((a) => slab(0.034, 0.024, 0.0014).rotateX(a))), log, g); stage.add(turned([[0.0006, -0.0225], [0.0014, -0.02], [0.0016, -0.0155], [0.0062, -0.009], [0.0074, 0], [0.0062, 0.009], [0.0016, 0.0155], [0.0014, 0.02], [0.0006, 0.0225]], null, 22).rotateZ(Math.PI / 2), white, g); stage.add(fuse(...Array.from({ length: 9 }, (_, i) => new THREE.TorusGeometry(0.0075 - 0.00008 * (i - 4) ** 2, 0.0006, 5, 22).rotateY(Math.PI / 2 + 0.12 * (i % 2 ? 1 : -1)).translate((i - 4) * 0.0017, 0, 0))), red, g); stage.add(fuse(...[-1, 1].flatMap((s) => [-1, 1].map((k) => brick(s * 0.0142, k * 0.0072, 0, 0.0036, 0.003, 0.002)))), red, g); }
 
   // Dans la descente : la mare s'ouvre.
-  const print = printed(stage, MARE, 6, pond, ['#0a4a5a', '#c8f4ff']), open = hatchway(stage, MARE, { need: 6, hub: 0.0125, mats: print.mats, rim: brass }), light = markers(stage, BEACONS), choose = signs(stage, [[RAMPS.oies[0][0], 0.607], [X(0), 0.64], [0.5265, 0.607]]);
+  const print = printed(stage, MARE, 6, pond, ['#0a4a5a', '#c8f4ff']), open = hatchway(stage, MARE, { need: 6, hub: 0.0125, mats: print.mats, rim: brass }), light = markers(stage, BEACONS), fair = signs(stage);
   void steel; void cyl; void box; let lookYaw = 0, last = v3(0, 0, 0), vel = v3(0, 0, 0);
 
   return (game, dt) => {
-    open(game, dt); light(game, dt); choose(game, dt);
+    open(game, dt); light(game, dt); fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, off = game.tilted ? 0 : 1, k = (v) => 1 - Math.exp(-dt * v), age = (at) => Math.max(0, game.now - (at ?? -9)), kick = (at, v) => Math.exp(-age(at) * v);
     const final = !!game.mode?.final, couvee = game.multi?.kind === 'couvee', envol = game.multi?.kind === 'envol', idle = !!game.over;

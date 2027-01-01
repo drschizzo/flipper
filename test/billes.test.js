@@ -6,7 +6,7 @@ import { advance } from '../src/kit/clock.js';
 import { Descent, landing } from '../src/kit/descent.js';
 import { World } from '../src/physics/world.js';
 import { DESCENT, OPENABLE } from '../src/tables/list.js';
-import { win } from './aide.js';
+import { bare, win } from './aide.js';
 
 const kits = await Promise.all(DESCENT.map(async ({ id }) => [await import(`../src/tables/${id}/plan.js`), await import(`../src/tables/${id}/rules.js`)]));
 const setup = () => {
@@ -19,13 +19,13 @@ const setup = () => {
   return { d, run };
 };
 const loose = (g) => g.world.balls.find((b) => !b.captive && !b.locked);
-const until = (s, test, max = 12) => { for (let i = 0; i < max * 50 && !test(); i++) s.run(0.02); assert.ok(test()); };
+const until = (s, test, max = 32) => { for (let i = 0; i < max * 50 && !test(); i++) s.run(0.02), bare(s.d); assert.ok(test()); };
 /** Perd la bille en jeu, et laisse venir la suivante. */
 const lose = (s) => { const g = s.d.game; Object.assign(g, { saveUntil: 0, queue: [] }); for (const b of g.playing) Object.assign(b, { held: null, x: 0.28, y: -0.2, vx: 0, vy: -1 }); s.run(3.2); };
 /** À la Foire, la bille à peine posée. */
-const foire = () => { const s = setup(), g = s.d.game; for (const k of [1, 2]) g.orange(k); g.offerAt = 0; g.orange(2); Object.assign(loose(g), { x: 0.3, y: 0.5, z: 0.0135, vx: 0, vy: 0 }); until(s, () => s.d.level === 1); return s; };
+const foire = () => { const s = setup(), g = s.d.game; for (const k of [1, 2, 3]) g.orange(k); Object.assign(loose(g), { x: 0.3, y: 0.5, z: 0.0135, vx: 0, vy: 0 }); until(s, () => s.d.level === 1); return s; };
 /** Sur le seuil de la Foire, gardien battu. */
-const door = (points = 0) => { const s = foire(), g = s.d.game; win(g, 'arc'); g.score = g.base + points; Object.assign(loose(g), { x: 0.28, y: 0.5, z: 0.0135, vx: 0, vy: 0, held: null }); until(s, () => s.d.state !== 'jeu'); return s; };
+const door = (points = 0) => { const s = foire(), g = s.d.game; win(g); g.score = g.base + points; Object.assign(loose(g), { x: 0.28, y: 0.5, z: 0.0135, vx: 0, vy: 0, held: null }); until(s, () => s.d.state !== 'jeu'); return s; };
 
 test('au premier Comptoir, une bille perdue ne coûte rien', () => {
   const s = setup();
@@ -71,12 +71,11 @@ test('seuil : le temps se suspend ; pas de réponse tout de suite ; sans répons
   s.run(1);
   assert.equal(s.d.state, 'seuil');
   until(s, () => s.d.level === 2);
-  assert.ok(s.d.game.boon.has('arc'), 'le bonus choisi suit');
 });
 test('rien à gagner : on tombe sans question', () => {
   assert.equal(door(500e6).d.state, 'plonge');
 });
-test('rester : porte fermée, tirs allumés, bille gagnée, la porte se rouvre ; le bonus suit', () => {
+test('rester : porte fermée, tirs allumés, bille gagnée, la porte se rouvre', () => {
   const s = door(), g = s.d.game;
   s.run(0.7);
   assert.ok(s.d.answer('g'));
@@ -99,7 +98,6 @@ test('rester : porte fermée, tirs allumés, bille gagnée, la porte se rouvre ;
   assert.ok(!g.tempted);
   Object.assign(loose(g), { x: 0.28, y: 0.5, z: 0.0135, vx: 0, vy: 0, held: null });
   until(s, () => s.d.level === 2);
-  assert.ok(s.d.game.boon.has('arc'));
 });
 test('en restant, le tir de sortie rouvre la porte et repose la question : on ne sort pas par accident', () => {
   const s = door(), g = s.d.game;

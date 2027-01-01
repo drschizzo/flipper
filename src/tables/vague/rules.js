@@ -28,7 +28,7 @@ export const RULES = {
 
 /** Dans la descente : deux de ces cinq planches, puis la lame de fond. */
 export const ACT = {
-  balls: [55e6, 120e6], dare: 'vent', need: 6, full: 48, guard: 4, main: MAIN, choices: ['crete', 'ecume', 'vent'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ DANS LE CACHET', scene: 'vague',
+  balls: [55e6, 120e6], dare: 'vent', need: 6, full: 48, guard: 4, main: MAIN, fall: 'TOMBEZ DANS LE CACHET', scene: 'vague',
   missions: [
     { name: 'LES PÊCHEURS', scene: 'barques', steps: [
       { shots: ['barque'], need: 3, text: 'CHARGEZ TROIS BARQUES' }, { shots: ['fuji'], text: 'LA VOIE EST LIBRE : LE FUJI' }, { shots: ['proie'], need: 4, twist: 'proies', text: 'CHASSEZ LES PLUVIERS' }, { shots: ['vent'], text: 'RENTREZ AVEC LE VENT' }] },

@@ -198,11 +198,11 @@ export function live(stage) {
   const lights = uniform(1), ray = stage.add(new THREE.ConeGeometry(0.0085, 0.05, 28, 1, true).rotateZ(Math.PI / 2).translate(0.047, 0.0075, 0), beamMaterial(lights, [1.6, 1.3, 0.8]), car); ray.renderOrder = 7;
 
   const print = printed(stage, ROSE, 6, rosette, ['#2a0608', '#ffc050']), open = hatchway(stage, ROSE, { need: 6, hub: 0.0125, mats: print.mats, rim: brass }), light = markers(stage, [...LIGHTS, ...SMALL]);
-  const choose = signs(stage, [[0.1085, 0.6035], [SHOE.x - 0.005, 0.645], [RAMPS.escalier[0][0] + 0.003, 0.6045]]);
+  const fair = signs(stage);
   let drive = 0.1, speed = 0.05;
 
   return (game, dt) => {
-    open(game, dt); light(game, dt); choose(game, dt);
+    open(game, dt); light(game, dt); fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, off = game.tilted ? 0 : 1, wild = game.multi || game.mode?.final, W = t.wheel;
     // Roulette.

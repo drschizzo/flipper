@@ -316,11 +316,11 @@ export function live(stage) {
 
   // Dans la descente : le cœur de l'œillet s'ouvre.
   const print = printed(stage, FLEUR, 6, heart, ['#6a0a2e', '#ffd27a']), open = hatchway(stage, FLEUR, { need: 6, hub: 0.0125, mats: print.mats, rim: brass }), light = markers(stage, [...BEACONS, ...NIGHT]);
-  const choose = signs(stage, [[RAMPS.petales[0][0], 0.607], [SKULL.x, 0.64], [0.5265, 0.607]]);
+  const fair = signs(stage);
   let turn = 0;
 
   return (game, dt) => {
-    open(game, dt); light(game, dt); choose(game, dt);
+    open(game, dt); light(game, dt); fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, off = game.tilted ? 0 : 1, k = (v) => 1 - Math.exp(-dt * v), E = t.engine, q = Math.min(dt, 0.02), age = (at) => game.now - (at ?? -9);
     const veil = game.multi?.kind === 'veillee', feu = game.multi?.kind === 'feu', final = !!game.mode?.final, ball = game.now < (game.bal ?? 0), joy = !game.over && (!!game.multi || final || ball);

@@ -29,7 +29,7 @@ export const RULES = {
 
 /** Dans la descente : deux de ces cinq jeux, puis l'écran qui déraille. */
 export const ACT = {
-  balls: [36e6, 84e6], dare: 'fente', need: 6, full: 15, guard: 8, main: MAIN, choices: ['fente', 'echelle', 'manette'], pick: 'UN TIR, UN BONUS', fall: 'PLONGEZ DANS LE TUNNEL', scene: 'piece',
+  balls: [36e6, 84e6], dare: 'fente', need: 6, full: 15, guard: 8, main: MAIN, fall: 'PLONGEZ DANS LE TUNNEL', scene: 'piece',
   missions: [
     { name: 'LE MUR', scene: 'mur', steps: [
       { shots: ['brique'], need: 5, do: 'raise', text: 'CASSEZ CINQ BRIQUES' }, { shots: ['borne'], do: 'breach', own: true, text: 'ENTREZ DANS LA BORNE' }, { shots: ['echelle', 'manette'], text: 'SORTEZ PAR LES RAMPES' }] },

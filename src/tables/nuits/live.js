@@ -218,13 +218,13 @@ export function live(stage) {
 
   // Dans la descente : le bassin s'ouvre.
   const print = printed(stage, BASIN, 6, pool, ['#0a2a6a', '#ffe08a']), open = hatchway(stage, BASIN, { need: 6, hub: 0.0125, mats: print.mats, rim: brass }), light = markers(stage, [...BEACONS, ...NIGHT]);
-  const choose = signs(stage, [[RAMPS.tapis[0][0], 0.628], [LAMP.x, 0.65], [RAMPS.route[0][0], 0.607]]);
+  const fair = signs(stage);
   void bone; void box; void cyl; void ivory; void abs; void float;
 
   return (game, dt) => {
     open(game, dt);
     light(game, dt);
-    choose(game, dt);
+    fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, off = game.tilted ? 0 : 1, k = (v) => 1 - Math.exp(-dt * v), fete = !game.over && (!!game.multi || !!game.mode?.final), P = sheet.attributes.position;
 

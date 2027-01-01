@@ -27,7 +27,7 @@ export const RULES = {
   final: { name: 'UNE SEULE LANGUE', sub: 'TOUS LES MÉTIERS ENSEMBLE', shot: 'porte', scene: 'langue', balls: 4, lit: ['ILS SE COMPRENNENT ENFIN', 'RENDEZ-VOUS À LA PORTE'], last: 'POSEZ LA CLEF DE VOÛTE', win: 'LA TOUR TIENT !', winSub: 'TOUTE LA TERRE PARLE', lost: ['ILS NE S’ENTENDENT PLUS', 'RETOUR À LA PORTE'] },
 };
 export const ACT = {
-  balls: [40e6, 95e6], dare: 'porte', need: 6, full: 30, guard: 4, main: MAIN, choices: ['spirale', 'porte', 'aqueduc'], pick: 'UN TIR, UN BONUS', fall: 'DESCENDEZ AUX FONDATIONS', scene: 'tour',
+  balls: [40e6, 95e6], dare: 'porte', need: 6, full: 30, guard: 4, main: MAIN, fall: 'DESCENDEZ AUX FONDATIONS', scene: 'tour',
   missions: [
     { name: 'BRIQUES ET BITUME', scene: 'barque', steps: [
       { shots: ['barque'], need: 2, text: 'DÉCHARGEZ LA BARQUE' }, { shots: ['treuil', 'aqueduc'], text: 'HISSEZ LES BRIQUES' }, { shots: ['spirale', 'aqueduc'], text: 'PORTEZ-LES LÀ-HAUT' }] },

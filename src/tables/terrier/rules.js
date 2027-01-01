@@ -28,7 +28,7 @@ export const RULES = {
 
 /** Dans la descente (`nested`) : deux de ces cinq missions, puis la Reine de cœur. */
 export const ACT = {
-  balls: [28e6, 80e6], dare: 'terrier', need: 4, full: 10, guard: 8, main: MAIN, choices: ['miroir', 'gouter', 'theiere'], pick: 'UN TIR, UN BONUS', fall: 'TOMBEZ, TOMBEZ, TOMBEZ', scene: 'lapin',
+  balls: [28e6, 80e6], dare: 'terrier', need: 4, full: 10, guard: 8, main: MAIN, fall: 'TOMBEZ, TOMBEZ, TOMBEZ', scene: 'lapin',
   missions: [
     { name: 'BUVEZ-MOI, MANGEZ-MOI', scene: 'potion', steps: [
       { shots: ['bouee'], need: 4, text: 'BUVEZ LE THÉ', sub: 'TAPEZ DANS LES TASSES' }, { shots: ['chat'], text: 'DEMANDEZ VOTRE CHEMIN AU CHAT' }, { shots: ['miroir', 'theiere'], need: 2, do: 'grow', text: 'VOUS GRANDISSEZ : DEUX RAMPES' }] },
@@ -230,7 +230,7 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
     const { guard, tea, engine } = this.table, ups = this.world.flippers.map((f) => f.pressed);
     if (ups.some((p, i) => p && !this.ups_[i])) engine.brake();
     this.ups_ = ups;
-    if (this.gear_.on && (this.open || this.offer)) this.stow();
+    if (this.gear_.on && (this.open)) this.stow();
     guard.pace = now < this.fury ? 2.1 : this.mode?.scene === 'cartes' || this.multi?.kind === 'croquet' ? 1.6 : 1;
     tea.speed = this.multi?.kind === 'the' || this.mode?.by === 'bouee' ? 2.2 : 1.1;
   }

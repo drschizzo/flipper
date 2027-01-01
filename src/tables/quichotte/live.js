@@ -296,11 +296,11 @@ export function live(stage) {
 
   // Dans la descente : le soleil s'ouvre.
   const print = printed(stage, SUN, 6, (d) => sun(d), ['#7a2408', '#ffd060']), open = hatchway(stage, SUN, { need: 6, hub: 0.0125, mats: print.mats, rim: brass }), light = markers(stage, [...BEACONS, ...NIGHT]);
-  const choose = signs(stage, [[RAMPS.chevauchee[0][0], 0.607], [MILL.x, 0.66], [INN.x, 0.612]]);
+  const fair = signs(stage);
   let gust = 0, dust = -9, fell = -9, rolled = 0;
 
   return (game, dt) => {
-    open(game, dt); light(game, dt); choose(game, dt);
+    open(game, dt); light(game, dt); fair(game, dt);
     print.heat.value = 0.4 + 0.25 * game.panels + 0.12 * Math.sin(stage.time * 2.4);
     const now = stage.time, off = game.tilted ? 0 : 1, k = (v) => 1 - Math.exp(-dt * v), E = t.engine, M = t.mill, mad = game.giants ? 1 : 0, fever = game.over ? 0.5 + 0.5 * Math.sin(now * 0.4) : game.fever ?? 0;
     const wake = stage.ease('geant', game.over ? (Math.sin(now * 0.33) > 0.2 ? 1 : 0) : mad, 2.6), warm = stage.ease('folie', fever, 1.4);
