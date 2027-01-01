@@ -250,7 +250,7 @@ function frame(now) {
   sound.setMusic(still || lead.moment || (play.run && !play.run.landing) ? null : game.music, m.theme.songs, m.entry.id, nested ? entries[(heardAt + 1) % entries.length].id : null);
   if (heardAt !== shown) (shown = heardAt), (dmds[shown].key = '');
   dmds[shown].draw(game, now);
-  fil.draw(game, play, still ? 0 : dt);
+  fil.draw(game, play, still ? 0 : dt, m.entry.id);
   verdict.draw(game.coach, game, m.camera, V);
   seuil.draw(play, game, m.camera, V);
   bilan.draw(play.bilan ?? null, game.table);

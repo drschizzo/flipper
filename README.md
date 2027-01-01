@@ -76,7 +76,7 @@ table en fait, par où l'on y entre et ses textes : `src/kit/moments.js` ; un d�
 | `src/tables/<id>/look.js`, `art.js`, `live.js` | Pièces fixes, voyants et lampes ; illustration ; pièces mobiles |
 | `src/tables/<id>/encre.js` | Le dessin imprimé de la table : bois nu et cinq encres, bas de table, rails, cadre et compteur. Il remplace celui d'`art.js` ; le Comptoir n'en a pas |
 | `src/view/maison.js`, `src/view/serigraphie.js`, `src/view/lettres.js` | Ce que toutes les tables imprimées ont en commun ; l'imprimeur ; l'alphabet |
-| `src/view/nid.js` | L'envers du flipper, photographié autour de la table |
+| `src/view/nid.js`, `tools/decor.mjs`, `tools/pochoirs.js` | Autour de la table : un panneau de bois peint au pochoir au motif de chacune, photographié deux fois (`public/decors`). `node tools/decor.mjs [table…]` après avoir changé un motif ou une encre |
 | `src/view/compteur.js`, `src/view/marquise.js` | Le compteur : bloc à tambours en volume ; ce que projette son verre dépoli |
 | `src/tables/<id>/rules.js`, `show.js` | Règles et voyants ; afficheur, cartes et partition |
 | `src/tables/list.js` | Les tables, leur rang, le tirage d'une Descente (`route`) et l'itinéraire composé (`thread`, `readRoute`) |
@@ -94,8 +94,10 @@ table en fait, par où l'on y entre et ses textes : `src/kit/moments.js` ; un d�
 | `src/kit/mecas.js` | Mécanismes à partager : rotor, nacelle, porte, tourbillon |
 | `test/contrat.test.js` | Ce qu'une table doit tenir pour être un étage de n'importe quelle Descente |
 | `src/kit/coach.js`, `src/kit/aims.js`, `src/view/aim.js` | Aide au tir de l'entraînement : zone éclairée sur le batteur, trois tops, verdict en millisecondes. `aims.js` est écrit par `tools/visee.mjs` : à relancer si une rampe, un trou ou un batteur bouge |
-| `src/ui/fil.js`, `src/ui/corde.js` | L'interface de jeu : un fil à plomb simulé qui vibre avec la table et porte les étapes |
-| `src/ui/salon.js`, `src/ui/puits.js`, `src/ui/releve.js` | Le salon : les tables l'une sous l'autre, et le relevé en 3D qui se décolle de la photo ; `src/ui/pose.js` est la caméra commune |
+| `src/ui/fil.js`, `src/ui/rail.js` | L'interface de jeu : une cage de fils laqués, en volume, qui vibre avec la table ; un voyant par étape, les billes qui restent posées sur un lance-bille |
+| `src/ui/objets.js`, `tools/objets.mjs` | La bille, les voyants, le lance-bille et la plaque du salon, photographiés une fois (`public/objets`) |
+| `tools/police.py` | La police des menus (`public/police`), tirée des tracés de `view/lettres.js` (fontTools et brotli requis) |
+| `src/ui/salon.js`, `src/ui/puits.js`, `src/ui/releve.js` | Le salon : les tables l'une sous l'autre, chacune nommée sur une plaque à ses couleurs (`src/ui/teintes.js`), et le relevé en 3D qui se décolle de la photo ; `src/ui/pose.js` est la caméra commune |
 | `src/ui/epure.js` | Le plan d'une table au trait, tiré de sa géométrie physique ; sert aux règles, au salon et au bilan |
 | `src/ui/regles.js`, `src/ui/notice.js` | Les règles : les nombres viennent des règles jouées, les explications de `notice.js` |
 | `src/sfx.js`, `src/audio.js`, `src/music.js`, `src/kit/airs.js` | Bruits mécaniques calculés au chargement ; mélange ; lecture des boucles |

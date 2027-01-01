@@ -2,10 +2,12 @@
 // qu'on regarde, qui se décolle d'elle. Tout est projeté par cette caméra : les traits tombent pile sur la photo quand ils la touchent.
 import { POSE, lens } from './pose.js';
 import { PLASMA } from './outils.js';
+import { TEINTES } from './teintes.js';
 
 const FLOOR = 1.05, LIFT = 0.3, [LX, LY] = POSE.look, W = 0.6025, CORNERS = [[0, 0], [W, 0], [W, 1.21], [0, 1.21]];
 const PENS = [['axe', 0.8, 0.22], ['pied', 0.8, 0.26], ['fin', 1, 0.62], ['rampe', 1.2, 0.95], ['gros', 1.5, 0.85], ['cible', 1.3, 0.95], ['batteur', 1.4, 0.95]];
 const smooth = (v) => { const k = Math.max(0, Math.min(1, v)); return k * k * (3 - 2 * k); };
+const grain = () => { const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }), g = c.getContext('2d'), m = g.createImageData(256, 256); for (let i = 0; i < m.data.length; i += 4) { m.data[i] = m.data[i + 1] = m.data[i + 2] = Math.random() < 0.5 ? 0 : 255; m.data[i + 3] = 5 * Math.random(); } g.putImageData(m, 0, 0); return c; };
 export class Puits {
   /** `floors` : { id, light } de haut en bas (`light` : 0, dans le noir ; 1, ouverte) ; `load(id)` promet { lines, shots }. */
   constructor(canvas, floors, load) {
@@ -56,6 +58,15 @@ export class Puits {
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     g.clearRect(0, 0, w, h);
     const flat = lens(), home = flat(LX, LY, 0);
+    // Une lueur sur le mur, à la couleur du cadre de la table ; elle glisse de l'une à l'autre pendant la chute.
+    const where = Math.max(0, Math.min(floors.length - 1, this.at)), low = Math.floor(where);
+    for (const [i, a] of [[low, 1 - where + low], [low + 1, where - low]]) {
+      if (!floors[i] || a < 0.01) continue;
+      const x = ox + side * 0.5, y = oy + side * 0.5, m = g.createRadialGradient(x, y, side * 0.1, x, y, side * 0.86), hue = TEINTES[floors[i].id][1];
+      for (const [q, v] of [[0, '48'], [0.35, '30'], [0.7, '10'], [1, '00']]) m.addColorStop(q, hue + v);
+      g.globalAlpha = a * (0.55 + 0.45 * floors[i].light); g.fillStyle = m; g.fillRect(0, 0, w, h);
+    }
+    g.globalAlpha = 1; g.fillStyle = (this.grain ??= g.createPattern(grain(), 'repeat')); g.fillRect(0, 0, w, h); // sans lui, un dégradé si sombre se voit par anneaux
     // Du plus profond au plus haut ; celles d'au-dessus sont passées, on ne les voit que pendant la chute.
     for (let i = Math.min(floors.length - 1, Math.ceil(this.at) + 2); i >= 0; i--) {
       const f = floors[i], d = i - this.at;
@@ -104,7 +115,7 @@ export class Puits {
     steel.addColorStop(0, '#fff'); steel.addColorStop(0.35, '#cfd3d6'); steel.addColorStop(0.8, '#5a5f64'); steel.addColorStop(1, '#23262a');
     g.fillStyle = steel; g.globalAlpha = alpha; g.beginPath(); g.arc(x, y, b, 0, 7); g.fill();
     // Son nom, dans le vide à droite du relevé, tenu par un trait fin.
-    const tip = on(shot.path[Math.min(i, Math.floor(n * 0.45))]), corner = on([W, 1.21, 0]), wide = (g.font = '600 17px "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif', g.measureText(shot.name).width);
+    const tip = on(shot.path[Math.min(i, Math.floor(n * 0.45))]), corner = on([W, 1.21, 0]), wide = (g.font = '700 15px Salon, "Avenir Next", sans-serif', g.measureText(shot.name).width);
     const lx = Math.min(this.w - wide - 24, corner[0] + 46), ly = Math.max(34, corner[1] - 6);
     g.globalAlpha = 0.8 * smooth(t * 3) * alpha; g.strokeStyle = PLASMA; g.lineWidth = 1; g.beginPath(); if (n > 130) g.moveTo(...tip); g.lineTo(lx - 10, ly); g.lineTo(lx + wide, ly); g.stroke();
     g.globalAlpha = smooth(t * 3) * alpha; g.fillStyle = '#fff7e6'; g.fillText(shot.name, lx, ly - 9);

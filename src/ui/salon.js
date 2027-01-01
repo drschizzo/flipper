@@ -1,6 +1,8 @@
-// Le salon : un puits. Les tables y sont l'une sous l'autre, comme on y tombe ; un fil à plomb passe par chacune. Composer sa
-// Descente, c'est enfiler des perles : chaque table choisie prend son numéro d'étage, dans l'ordre où on la touche.
-import { Corde, bead, plumb } from './corde.js';
+// Le salon : un puits. Les tables y sont l'une sous l'autre, comme on y tombe ; un rail de fils passe par chacune, où roule
+// une bille ; un voyant par table, allumé quand on a sa clef. Composer sa Descente, c'est allumer les siens : chaque table choisie prend son numéro d'étage, dans l'ordre où on la touche.
+import { objets } from './objets.js';
+import { LANCE, Rail, Roule, ball, gate, lamp, lance, plaque } from './rail.js';
+import { TEINTES } from './teintes.js';
 import { PLASMA, el } from './outils.js';
 import { choose as setFull, offered, wanted } from './plein.js';
 import { planOf, tourOf } from './plans.js';
@@ -92,14 +94,14 @@ export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES }) {
   // La Descente que l'on compose : son compte, et ce qu'on en fait.
   const tray = el('div', '', 'trajet'), count = el('p'), go = link('Partir', '?descente'), dice = el('button', 'Tirer au sort', '', { type: 'button' }), drop = el('button', 'Annuler', '', { type: 'button' });
   tray.append(count, go, dice, drop);
-  dice.addEventListener('click', () => { chain = deal(may); corde.pluck(0.5, 700); thread(); });
+  dice.addEventListener('click', () => { chain = deal(may); rail.pluck(0.5, 700); thread(); });
   drop.addEventListener('click', leave);
   go.addEventListener('click', (e) => { if (!ready(chain, may.open)) return e.preventDefault(); career.data.route = chain; career.save(); });
   function compose() { chain = (career.data.route ?? []).reduce((c, id) => (c.includes(id) ? c : tie(c, id, may)), []); thread(); choose(1); }
   function leave() { chain = null; thread(); choose(0); }
   /** Enfile la table `id`, ou la retire ; puis redit l'itinéraire. */
   function thread(id = null) {
-    if (id) { const was = chain; chain = tie(chain, id, may); if (chain !== was) corde.pluck(0.25 + 0.6 * (shown / rows.length), chain.length < was.length ? -380 : 520); }
+    if (id) { const was = chain; chain = tie(chain, id, may); if (chain !== was) rail.pluck(0.25 + 0.6 * (shown / rows.length), chain.length < was.length ? -380 : 520); }
     menu.classList.toggle('compose', !!chain);
     const base = chain?.filter(may.open) ?? [], prey = chain?.find((id) => !may.open(id));
     rows.forEach((r, i) => {
@@ -142,7 +144,7 @@ export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES }) {
     shown = to;
     rows.forEach((r, k) => { r.classList.toggle('vu', k === to); r.name.setAttribute('aria-expanded', k === to); r.querySelector('.fiche').inert = k !== to; });
     well.go(to, first);
-    if (!first) corde.pluck(0.2 + 0.7 * (to / rows.length), 420 * way);
+    if (!first) { fall.go(); rail.pluck(way > 0 ? 0.45 : 0.95, 420 * way); if (way < 0) pull = 1; } // vers le haut, c'est un coup de lance-bille
     row.roll?.();
     (chain ? row.put : row.acts.firstChild).focus({ preventScroll: true });
   }
@@ -155,13 +157,17 @@ export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES }) {
     shaft.style.setProperty('--haut', `${Math.min(70, slid)}px`);
     shaft.style.setProperty('--bas', `${Math.min(70, Math.max(0, max - slid))}px`);
   };
-  const corde = new Corde(44, 20), g = string.getContext('2d');
+  const rail = new Rail(), fall = new Roule(), g = string.getContext('2d');
+  let o = null, pull = 0;
+  objets().then((all) => { o = all; for (const r of rows) r.style.setProperty('--plaque', `url(${plaque(o, TEINTES[r.table.id][1])})`); });
   const fit = () => {
     const r = Math.min(2, devicePixelRatio), w = innerWidth, h = innerHeight;
-    string.width = 60 * r; string.height = h * r;
+    const tall = w / h < 1.1;
+    rail.mm = tall ? 0.9 : 1.2;
+    string.width = 110 * r; string.height = h * r;
     g.setTransform(r, 0, 0, r, 0, 0);
-    corde.hang(30, -10, h - 24);
-    well.fit(w, h, w / h < 1.1);
+    rail.hang(tall ? 24 : 32, 0, h - LANCE * rail.mm - 16, tall ? 40 : 60);
+    well.fit(w, h, tall);
   };
   addEventListener('resize', fit);
   fit();
@@ -173,23 +179,29 @@ export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES }) {
     if (rules.open) return;
     well.frame(dt);
     slide(dt);
-    corde.update(dt);
-    g.clearRect(0, 0, 60, innerHeight);
-    g.lineWidth = 1.1; g.strokeStyle = 'rgba(226,216,196,.6)';
-    corde.trace(g);
+    rail.update(dt);
+    g.clearRect(0, 0, 110, innerHeight);
+    if (!o) return;
+    rail.back(g, '#b9b3a8', slid);
     const box = shaft.getBoundingClientRect();
-    rows.forEach((o, i) => {
-      const b = o.name.getBoundingClientRect(), mid = b.top + b.height / 2, at = corde.at(b.top + b.height / 2 + 10), here = i === shown;
+    let goal = 0;
+    rows.forEach((q, i) => {
+      const b = q.name.getBoundingClientRect(), mid = b.top + b.height / 2, at = [rail.at(mid)[0] + (rail.mm > 1 ? 44 : 34), mid], here = i === shown;
+      if (here) goal = mid;
       if (!b.height || mid < box.top || mid > box.bottom) return;
       g.globalAlpha = Math.min(1, (slid > 1 ? (mid - box.top) / 60 : 1), (slid < file.offsetHeight - box.height - 1 ? (box.bottom - mid) / 60 : 1));
-      if (!chain) return bead(g, at, here ? 7.5 : 4.4, o.won ? 1 : 0, here ? PLASMA : '#b99a63');
-      if (!o.floor && i) return bead(g, at, here ? 5.5 : 3, 0, here ? PLASMA : '#6b655a');
-      bead(g, at, 9.5, 1, i ? PLASMA : '#b99a63');
-      Object.assign(g, { fillStyle: '#0b0c0e', font: '700 12px "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif', textAlign: 'center' });
-      g.fillText(String(o.floor + 1), at[0], at[1] + 4.3);
+      rail.arm(g, mid, at[0]);
+      if (!chain) return lamp(g, o, at, here ? 9 : 7, q.won ? 1 : here ? 0.45 : q.open ? 0.22 : 0, PLASMA);
+      if (!q.floor && i) return lamp(g, o, at, here ? 9 : 7, 0, PLASMA);
+      lamp(g, o, at, 11, 1, PLASMA, String(q.floor + 1));
     });
     g.globalAlpha = 1;
-    plumb(g, corde.at(corde.span), 9);
+    fall.update(dt, goal, rail.calm);
+    pull *= Math.exp(-dt * 16);
+    gate(g, o, [rail.at(goal)[0], goal], rail.mm);
+    ball(g, o, [rail.at(fall.y)[0], fall.y], rail.mm);
+    lance(g, o, rail.at(rail.span), pull, rail.mm);
+    rail.front(g);
   });
   choose(Math.max(0, rows.findIndex((r) => r.table.id === aimed)), true);
 

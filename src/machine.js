@@ -1,5 +1,6 @@
 // Une table prête à jouer : sa scène, son monde, ses règles, sa caméra et l'éclat de ses lampes.
 // Plusieurs peuvent vivre dans la même page : `wear()` pose les réglages de celle qu'on va dessiner ou mettre à jour.
+import { fetchNest } from './view/nid.js';
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { World } from './physics/world.js';
@@ -41,6 +42,7 @@ export const pack = (entry) => {
     fetch(`bake/${entry.id}/pieces.lum`).then(inflate),
     themes[`./tables/${entry.id}/index.js`](),
     inks[`./tables/${entry.id}/encre.js`]?.(),
+    inks[`./tables/${entry.id}/encre.js`] && fetchNest(entry.id),
   ]);
   files.catch(() => {}); // une panne se dit à l'ouverture de la table, dans `load`
   return files;
@@ -113,7 +115,7 @@ class Machine {
     const { INSERTS } = theme;
     const scene = (this.scene = new THREE.Scene());
     this.dusk = uniform(0);
-    this.nest = theme.nest?.(renderer) ?? null;
+    this.nest = theme.nest?.(entry.id) ?? null;
     this.room = buildRoom(theme.LAMPS, this.dusk, this.nest);
     scene.add(this.room);
     const board = (this.board = new THREE.Group()); // la table : elle bouge quand on la secoue

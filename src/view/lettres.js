@@ -44,6 +44,8 @@ Object.assign(G, {
 });
 for (const [a, b] of ['ΟO', 'ΡP', 'ΥY', 'АA', 'НH']) G[a] = G[b];
 const GAP = 0.13;
+/** Pour `tools/police.py`, qui en fait une police de caractères (public/police) : le salon écrit avec les mêmes lettres que les plateaux. */
+export const ALPHABET = { G, MARKS, GAP };
 const glyph = (c) => G[c] ?? G[MARKS[c]?.[0]] ?? G[' '];
 export const wide = (s, h, gap = GAP) => [...s].reduce((t, c) => t + glyph(c)[0] + gap, -gap) * h;
 /** Écrit `s` centré en (x, y), en capitales de hauteur `h`. Le repère du dessin monte ; `down` : il descend. */

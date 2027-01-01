@@ -4,7 +4,7 @@ import { glyphs, wide } from './lettres.js';
 import { CARDS } from './parts.js';
 import { AXIS, X, mirror } from '../kit/cabinet.js';
 
-export const nest = (renderer) => nid(renderer);
+export const nest = (id) => nid(id);
 export const hush = 0.62; // la lumière du café n'arrive plus jusqu'ici
 /** Un voyant éteint est du papier, allumé une ampoule ; seul le rouge veut dire « attention » ou « rampe ». */
 const WARM = 0xffd9a0, RED = 0xff4a2c;
