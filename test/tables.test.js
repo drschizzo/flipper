@@ -1,12 +1,17 @@
 // Ce que toute table doit garantir. Une partie par table et par test, dans le même processus : rapide.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { World } from '../src/physics/world.js';
-import { openings, staticParts } from '../src/view/parts.js';
-import { TABLES } from '../src/tables/list.js';
+import { openings, signature, staticParts } from '../src/view/parts.js';
+import { COUNTER, TABLES } from '../src/tables/list.js';
 
 const only = process.env.TABLE;
+// La lumière est calculée d'avance : une pièce déplacée sans `npm run bake` partirait en ligne avec les ombres d'avant.
+for (const { id } of [COUNTER, ...TABLES].filter((t) => !only || t.id === only)) test(`${id} : la lumière calculée est celle de cette géométrie`, async () => {
+  const [plan, look] = await Promise.all(['plan', 'look'].map((f) => import(`../src/tables/${id}/${f}.js`))), file = new URL(`../public/bake/${id}/table.json`, import.meta.url);
+  assert.equal(JSON.parse(readFileSync(file)).signature, signature(staticParts({ ...plan, ...look }).parts), `lancer « npm run bake -- ${id} »`);
+});
 for (const { id } of TABLES.filter((t) => (!only || t.id === only) && existsSync(new URL(`../src/tables/${t.id}/rules.js`, import.meta.url)))) {
   const { build } = await import(`../src/tables/${id}/plan.js`);
   const { Game, RULES } = await import(`../src/tables/${id}/rules.js`);

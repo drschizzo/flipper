@@ -46,7 +46,7 @@ function ripple(g, R, w, c, k) {
   for (let i = 0; i <= 220; i++) { const t = (i / 220) * 2 * Math.PI, h = w * (0.56 + 0.44 * Math.sin(2 * t + k * 2.4)), q = e(t); a.push([C[0] + (q - h / 2) * Math.cos(t), C[1] + (q - h / 2) * Math.sin(t)]); b.push([C[0] + (q + h / 2) * Math.cos(t), C[1] + (q + h / 2) * Math.sin(t)]); }
   shape(g, [...b, ...a.reverse()], c);
 }
-const NAMES = { 'orbite-g': 'LA CÔTE', maree: 'MARÉE', crete: 'CRÊTE', ecume: 'LA LAME', fuji: 'LE FUJI', vent: 'VENT DU SUD', moulin: 'MOULIN', 'orbite-d': 'LA CÔTE' };
+const NAMES = { 'orbite-g': ['LA CÔTE', 0.048, -0.0385], maree: ['MARÉE', 0.003, -0.0215], crete: 'CRÊTE', ecume: 'LA LAME', fuji: 'LE FUJI', vent: 'VENT DU SUD', moulin: ['MOULIN', -0.006, -0.0215], 'orbite-d': ['LA CÔTE', -0.034, -0.033] };
 const MISSIONS = ['PÊCHEURS', 'MARÉE', '36 VUES', 'ÉCUME', 'VENT', 'PONT'];
 
 function paint(d) {

@@ -18,7 +18,7 @@ const INKS = {
 };
 export const rails = { wire: 'rouge', trim: 'ciel' }; // fils laqués et cadre teinté
 export const HEX = Object.fromEntries(Object.entries(INKS).map(([k, { hex }]) => [k, hex])), both = [(x) => x, mirror], K = [AXIS, 0.438];
-const NAMES = { viaduc: 'VIADUC', plaque: 'PLAQUE', gare: 'GARE', wagon: 'WAGON', foyer: 'FOYER', valises: 'VALISES', telegraphe: ['TÉLÉGRAPHE', 0.004, 0.021], horloge: ['HORLOGE', -0.002, 0.021] };
+const NAMES = { viaduc: 'VIADUC', plaque: 'PLAQUE', gare: 'GARE', wagon: 'WAGON', foyer: 'FOYER', valises: 'VALISES', telegraphe: ['TÉLÉGRAPHE', 0.03, 0.021], horloge: ['HORLOGE', -0.022, 0.021] };
 const cloud = (g, list, c) => { for (const e of [0.0035, 0]) for (const [x, y, r] of list) disc(g, x, y, r + e, e ? 'nuit' : c); };
 function paint(d) {
   const { g } = d;
@@ -57,7 +57,7 @@ function paint(d) {
   pits(d, [PLAQUE, NEIGE]); pads(d, BUMPERS, 'creme', 'ciel'); d.path([VALISES.a, VALISES.b]).stroke('nuit', 0.0075);
   title(d, 'LE RAPIDE', 'D’ORIENT'); labels(d, WAS, NAMES);
   WAGONS.names.forEach((s, i) => { const [x, y] = WAGONS.at(i); d.say(s, x, y - 0.0165, 0.0042, 'creme', { turn: WAGONS.turn(i), weight: 0.2 }); });
-  const at = [[-0.002, 0.016], [-0.004, 0.016], [0.007, 0.016], [0.033, 0.003], [0.034, 0.001], [-0.004, -0.0165]]; CITY.forEach(([s, a, b], i) => { const [x, y] = city(a, b); d.say(s, x + at[i][0], y + at[i][1], i === 5 ? 0.0044 : 0.005, 'creme', { weight: 0.2 }); });
+  const at = [[-0.002, 0.016], [-0.004, 0.016], [0.007, 0.016], [0.033, 0.003], [0.034, 0.001], [-0.042, -0.009]]; CITY.forEach(([s, a, b], i) => { const [x, y] = city(a, b); d.say(s, x + at[i][0], y + at[i][1], i === 5 ? 0.0044 : 0.005, 'creme', { weight: 0.2 }); });
 }
 export const art = () => pull({ inks: INKS, paint, seed: 1889 });
 export const plastics = () => pull({ inks: INKS, height: 2048, paint: ({ g }) => { g.fillStyle = 'nuit'; g.fillRect(-0.02, -0.06, 0.7, 1.4); for (let i = -24; i < 30; i++) shape(g, [[i * 0.03, 0.3], [i * 0.03 + 0.012, 0.3], [i * 0.03 + 0.612, 1.3], [i * 0.03 + 0.6, 1.3]], i % 3 ? 'ciel' : 'or'); } });

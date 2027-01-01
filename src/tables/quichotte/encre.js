@@ -26,7 +26,7 @@ function wing(g, a, r0, r1, w) {
   for (let i = 0; i < n; i++) { const s = r0 + i * b; for (let j = 0; j < 3; j++) q(s + 0.0028, s + b - 0.0028, -w + (j * w) / 3 + 0.0022, -w + ((j + 1) * w) / 3 - 0.0022 - (j === 2 ? 0.004 : 0), i === 1 || i === 4 ? 'rouge' : 'creme'); q(s + 0.0028, s + b - 0.0028, 0.0085, w * 0.42, 'bois'); }
   q(0.08, r1 + 0.008, -0.0065, 0.0065, 'or');
 }
-const NAMES = { mouton: 'MOUTONS', chevauchee: 'CHEVAUCHÉE', lice: 'LA LICE', petits: 'MOULINS', moulin: 'GÉANT ?', livre: 'ROMANS', sierra: 'SIERRA', auberge: 'AUBERGE', 'orbite-d': 'TOBOSO' };
+const NAMES = { mouton: ['MOUTONS', 0.027, -0.0215], chevauchee: 'CHEVAUCHÉE', lice: 'LA LICE', petits: 'MOULINS', moulin: 'GÉANT ?', livre: 'ROMANS', sierra: 'SIERRA', auberge: 'AUBERGE', 'orbite-d': 'TOBOSO' };
 function paint(d) {
   const { g } = d;
   g.fillStyle = 'ciel'; g.fillRect(-0.02, -0.06, 0.7, 1.4);

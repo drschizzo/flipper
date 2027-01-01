@@ -45,7 +45,8 @@ export function art() {
   g.save(); d.disc(...C, 0.142); g.clip(); d.disc(...C, 0.142).fill(CREAM); d.rays(...C, 28, 0.15, [RED], 0.05); g.restore();
   d.disc(...C, 0.142).stroke(INK, 0.0045).stroke(GOLD, 0.0025);
   d.rings(...C, [[0.107, INK], [0.1055, GOLD], [0.1035, INK], [0.1025, CREAM], [0.0885, INK]]);
-  const words = 'BIÈRE · CAFÉ · LIMONADE · SIROPS · '; [...words].forEach((s, i) => { const a = Math.PI / 2 - (i / words.length) * 6.2832; d.text(s, C[0] + 0.0953 * Math.cos(a), C[1] + 0.0953 * Math.sin(a), 0.0078, DARK, { edge: 0, turn: a - Math.PI / 2 }); });
+  // Un mot par intervalle : les voyants des trois fils (26°, 90°, 154°) les séparent, et un point, tout en bas.
+  for (const [word, at] of [['BIÈRE', 122], ['CAFÉ', 58], ['LIMONADE', -47], ['·', -100], ['SIROPS', -143]]) [...word].forEach((s, i) => { const a = ((at - (i - (word.length - 1) / 2) * 10.3) * Math.PI) / 180; d.text(s, C[0] + 0.0953 * Math.cos(a), C[1] + 0.0953 * Math.sin(a), 0.0078, DARK, { edge: 0, turn: a - Math.PI / 2 }); });
   // Sur le bois, ce qu'on trouve sur un comptoir.
   for (const [x, y, r] of [[X(-0.19), 0.885, 0.03], [X(0.16), 0.71, 0.026], [X(0.21), 1.07, 0.03], [X(-0.05), 0.9, 0.027], [X(-0.15), 0.78, 0.024], [X(0.19), 0.455, 0.022]]) stain(d, x, y, r);
   cup(d, X(-0.155), 0.838, 0.034, 0.7); cup(d, X(0.168), 0.846, 0.034, 2.3);

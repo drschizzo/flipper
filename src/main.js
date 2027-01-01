@@ -18,6 +18,7 @@ import { Bilan } from './ui/bilan.js';
 import { honours } from './view/bonus.js';
 import { Fil, Verdict, Seuil } from './ui/fil.js';
 import { Regles } from './ui/regles.js';
+import { broken, panne } from './ui/panne.js';
 import { V } from './view/geo.js';
 import { frugal } from './view/regime.js';
 import { plainImage } from './view/image.js';
@@ -35,12 +36,17 @@ const career = new Career(OPENABLE, store), trial = params.has('essai');
 const may = params.has('libre') ? {} : { open: (id) => career.open(id), met: (id) => career.met(id) }, stage = params.get('stage');
 const chosen = readRoute(params.get('route'), may);
 const entries = nested ? chosen ?? route({ won: (id) => career.won(id), free: (id) => career.open(id), must: [(may.met?.(stage) ?? stage) ? stage : career.hunt].filter(Boolean), avoid: career.tired }) : [TABLES.find((t) => t.id === params.get('table'))];
-const fail = (text) => { $('wait').textContent = text; throw new Error(text); };
+const fail = (text, how) => { panne(text, how); throw new Error(text); };
 document.title = nested ? 'La Descente' : entries[0].title;
-if (!navigator.gpu) fail('Ce jeu demande un navigateur récent avec WebGPU (Chrome, Edge ou Safari 26).');
+if (!navigator.gpu) fail('Ce jeu demande un navigateur récent avec WebGPU (Chrome, Edge ou Safari 26).', { reload: false });
 
 const renderer = new THREE.WebGPURenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' });
 await renderer.init();
+// WebGPU annoncé, mais sans carte qui réponde : Three se rabat sur WebGL 2, où nos images ne se calculent pas.
+if (!renderer.backend.isWebGPUBackend) fail('La carte graphique ne répond pas à WebGPU. Vérifiez que l’accélération matérielle du navigateur est active, puis rechargez.');
+// Carte perdue en route (pilote relancé, mémoire pleine) : plus rien ne se dessine, la partie s'arrête là.
+const lose = renderer.onDeviceLost;
+renderer.onDeviceLost = (info) => { lose.call(renderer, info); renderer.setAnimationLoop(null); globalThis.jeu?.sound.sleep(true); panne('La carte graphique s’est arrêtée, et la partie avec elle.'); };
 renderer.toneMapping = THREE.NoToneMapping;
 useBakery(renderer);
 const programs = warm(renderer);
@@ -178,7 +184,7 @@ const release = () => {
   let_go();
 };
 addEventListener('blur', release);
-document.addEventListener('visibilitychange', () => document.hidden && release());
+document.addEventListener('visibilitychange', () => { if (document.hidden) release(); sound.sleep(document.hidden); });
 // Tactile : moitié gauche, moitié droite ; en bas à droite, le lance-bille.
 const fingers = new Map();
 $('view').addEventListener('pointerdown', (e) => {
@@ -322,5 +328,4 @@ step('répétition', began);
 // Entraînement choisi au salon : la première leçon qui reste.
 const school = play.career ? entries.findIndex((t) => t.id === params.get('stage')) : -1;
 if (school > 0 && play.career.met(entries[school].id)) play.train(school, Math.max(0, play.career.nextLesson(entries[school].id)));
-renderer.setAnimationLoop(frame);
-$('wait').classList.add('done');
+if (!broken) renderer.setAnimationLoop(frame), $('wait').classList.add('done');

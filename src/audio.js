@@ -134,6 +134,8 @@ export class Sound {
     this.music.set(name);
     this.music.tick();
   }
+  /** Page cachée : tout se tait, et reprend où l'on en était. */
+  sleep(on) { if (this.ready) on ? this.ctx.suspend() : this.ctx.resume(); }
   toggleMusic() { if (this.ready) this.music.toggle(); }
   /** Les fanfares de la table `id`, demandées une fois. */
   band(id) {

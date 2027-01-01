@@ -51,9 +51,9 @@ export async function load(entry, renderer, fail, files = pack(entry)) {
   const theme = { ...(await themes[`./tables/${entry.id}/index.js`]()), ...(await inks[`./tables/${entry.id}/encre.js`]?.()), id: entry.id };
   useTheme(theme);
   const { parts, table } = staticParts(theme);
-  const [info, floorData, pieceData] = await files.catch(() => fail('Lumière précalculée absente : lancer « npm run bake ».'));
+  const [info, floorData, pieceData] = await files.catch(() => fail(import.meta.env.DEV ? 'Lumière précalculée absente : lancer « npm run bake ».' : 'Une table n’a pas pu se charger. Vérifiez la connexion, puis rechargez la page.'));
   const stale = import.meta.env.DEV ? info.signature !== signature(parts) : JSON.stringify(info.kinds) !== JSON.stringify([...parts].map(([kind, g]) => [kind, g.attributes.position.count]));
-  if (stale) fail('La table a changé depuis le calcul de la lumière : lancer « npm run bake ».');
+  if (stale) fail(import.meta.env.DEV ? 'La table a changé depuis le calcul de la lumière : lancer « npm run bake ».' : 'Une mise à jour du jeu vient de passer. Rechargez la page.');
   const floor = unpackFloor(new Uint8Array(floorData), info.nx, info.ny, info.groups);
   const lights = Array.from({ length: info.groups }, (_, g) => {
     const n = info.nx * info.ny * 4;
@@ -147,7 +147,7 @@ class Machine {
     const playfield = this.playfield = new THREE.Mesh(new THREE.ShapeGeometry(outline, 48).rotateX(-Math.PI / 2), glossy);
     board.add(playfield);
 
-    // Fronton éclairé, derrière la table : l'affiche de la machine. On le voit surtout dans les chromes.
+    // Fronton éclairé, derrière la table : l'affiche de la machine. On le voit surtout dans les chromes et le vernis : sans titre, il s'y lirait à l'envers.
     const back = (this.back = uniform(1));
     {
       const c = document.createElement('canvas');
@@ -157,16 +157,13 @@ class Machine {
       const dim = g.createLinearGradient(0, 0, 0, 800);
       dim.addColorStop(0, 'rgba(0,0,0,.65)'); dim.addColorStop(0.45, 'rgba(0,0,0,.1)'); dim.addColorStop(1, 'rgba(0,0,0,.6)');
       g.fillStyle = dim; g.fillRect(0, 0, 1024, 800);
-      g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 22; g.strokeStyle = '#120a06'; g.fillStyle = '#ffd98a';
-      let size = 150;
-      do g.font = `bold ${size--}px ${theme.font ?? 'Georgia, serif'}`; while (g.measureText(entry.title.toUpperCase()).width > 930);
-      g.strokeText(entry.title.toUpperCase(), 512, 190); g.fillText(entry.title.toUpperCase(), 512, 190);
       const poster = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.03, 0.44), translite(canvasMap(c), back));
       poster.position.copy(V(W / 2, BACK + 0.012, 0.56));
       board.add(poster);
       const frame = new THREE.Mesh(new THREE.BoxGeometry(W + 0.03, 0.52, 0.12), new THREE.MeshBasicNodeMaterial({ color: 0x0b0705 }));
       frame.position.copy(V(W / 2, BACK + 0.075, 0.56));
       board.add(frame);
+      this.front = [poster, frame];
     }
 
     const inserts = (() => {
@@ -239,6 +236,8 @@ class Machine {
     return this;
   }
   /** La sonde filme la table éclairée : les métaux se reflètent les uns les autres, et non une salle vide. */
+  /** Le fronton éclaire toujours les chromes ; un écran en hauteur le montrerait au-dessus de la table, derrière le compteur. */
+  raise(on = !this.tall) { for (const o of this.front) o.visible = on; }
   film(night = false) {
     if (night && frugal) return; // une seule photo par table, assombrie la nuit
     // De nuit, sa propre image : sinon l'acier brillerait encore des lampes éteintes.
@@ -251,9 +250,11 @@ class Machine {
     this.playfield.material = this.matte;
     this.moving.balls.forEach((o) => (o.mesh.visible = false));
     this.pane.visible = false;
+    this.raise(true);
     this.probe.fromScene(this.scene, 0, 0.01, 20, { size: 256, position: V(AXIS, 0.56, 0.22), renderTarget: night ? this.moon : this.sky });
     this.playfield.material = this.glossy;
     this.pane.visible = true;
+    this.raise();
     this.game.night = false;
   }
   update(dt) {
@@ -264,7 +265,7 @@ class Machine {
   reflect(faces) {
     this.wear();
     const { playfield } = this, was = playfield.material;
-    this.moving.reflect(this.renderer, this.scene, () => ((playfield.material = this.matte), (this.pane.visible = false)), () => ((playfield.material = was), (this.pane.visible = true)), faces);
+    this.moving.reflect(this.renderer, this.scene, () => ((playfield.material = this.matte), (this.pane.visible = false), this.raise(true)), () => ((playfield.material = was), (this.pane.visible = true), this.raise()), faces);
   }
   shine(dt) {
     const { game, table, world, back, flashes, looks, theme: { INSERTS } } = this;
@@ -296,6 +297,7 @@ class Machine {
   aim(dt, view, aspect) {
     const { camera, game, follow, PEEK, views: VIEWS } = this;
     camera.aspect = aspect;
+    if (this.tall !== aspect < 1.25) (this.tall = aspect < 1.25), this.raise();
     const v = VIEWS[view % VIEWS.length];
     const b = game.playing.reduce((m, o) => (!m || o.y < m.y ? o : m), null);
     // La première vue suit la bille de plus près ; la seconde montre toute la table.

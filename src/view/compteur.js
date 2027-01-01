@@ -122,7 +122,10 @@ class Compteur {
   size(css, ratio) {
     const w = Math.round(css * ratio), h = Math.round((w * SIZE[1]) / SIZE[0]);
     if (this.canvas.width === w && this.canvas.height === h) return;
-    this.target.setPixelRatio(1); this.target.setSize(w, h, false); this.shot.setSize(w, h); this.dirty = true;
+    // Three n'oublie les anciens tampons que de la toile en cours : il faut que ce soit celle-ci.
+    const { renderer: r } = this, was = r.getCanvasTarget();
+    r.setCanvasTarget(this.target); this.target.setPixelRatio(1); this.target.setSize(w, h, false); r.setCanvasTarget(was);
+    this.shot.setSize(w, h); this.dirty = true;
   }
   /** Les tambours vont à leur chiffre, entraînés par leur électro-aimant : ils se lancent, butent, et se calent. */
   count(score, dt) {

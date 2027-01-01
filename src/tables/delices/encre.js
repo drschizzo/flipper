@@ -29,7 +29,7 @@ function leaf(g, x, y, a, l, w, c = 'vert', v = 'creme') { const p = (u, k) => [
 function flame(g, x, y, h, lean = 1) { for (const [k, c] of [[1.12, 'nuit'], [1, 'rouge'], [0.66, 'or'], [0.34, 'creme']]) { const w = h * 0.3 * k, t = h * k; shape(g, [...smooth([[x - w, y], [x - w * 1.15, y + t * 0.3], [x - w * 0.25 * lean, y + t * 0.62], [x + w * 0.35 * lean, y + t]], 20), ...smooth([[x + w * 0.35 * lean, y + t], [x + w * 0.75, y + t * 0.5], [x + w * 1.12, y + t * 0.24], [x + w, y]], 20)], c); } }
 /** Un arbre de l'Éden : une boule sur un tronc, des fruits. */
 function tree(g, x, y, r, c = 'vert') { shape(g, [[x - r * 0.13 - 0.003, y - r * 2], [x + r * 0.13 + 0.003, y - r * 2], [x + r * 0.1 + 0.003, y], [x - r * 0.1 - 0.003, y]], 'nuit'); shape(g, [[x - r * 0.13, y - r * 2], [x + r * 0.13, y - r * 2], [x + r * 0.1, y], [x - r * 0.1, y]], 'creme'); disc(g, x, y, r + 0.0035, 'nuit'); disc(g, x, y, r, c); for (const [a, b] of [[-0.4, 0.35], [0.38, 0.42], [0.02, -0.06], [-0.5, -0.38], [0.5, -0.32]]) disc(g, x + a * r, y + b * r, r * 0.14, 'or'); }
-const NAMES = { 'orbite-g': 'OISEAUX', eden: 'ÉDEN', sente: 'ÉTANG', cavalcade: ['CAVALCADE', 0.001, -0.0215], oeuf: 'L’ŒUF', prince: 'ENFER', harpe: 'HARPE', 'orbite-d': 'POISSONS', chouette: ['CHOUETTE', -0.006, -0.0175] };
+const NAMES = { 'orbite-g': ['OISEAUX', 0.026, -0.0215], eden: 'ÉDEN', sente: 'ÉTANG', cavalcade: ['CAVALCADE', 0.001, -0.0215], oeuf: 'L’ŒUF', prince: 'ENFER', harpe: 'HARPE', 'orbite-d': 'POISSONS', chouette: ['CHOUETTE', -0.006, -0.0175] };
 function paint(d) {
   const { g } = d;
   // ── Deux mondes, coupés au milieu.
