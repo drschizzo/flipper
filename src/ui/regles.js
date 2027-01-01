@@ -4,6 +4,7 @@ import { Epure } from './epure.js';
 import { planOf } from './plans.js';
 import { COMMON, KEYS, NOTICE } from './notice.js';
 import { el, phrase, short } from './outils.js';
+import { FEATS } from '../kit/moments.js';
 
 const RULEBOOKS = import.meta.glob('../tables/*/rules.js');
 const list = (parts) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} et ${parts.at(-1)}`);
@@ -80,6 +81,7 @@ export class Regles {
         return row(phrase(m.title), `${m.balls} billes`, [how, pay, m.superShot ? `Après ${m.superAfter} jackpots, super jackpot au tir ${quoted(m.superShot)} : ${short(m.superValue)}, multiplié à chaque multibille.` : null].filter(Boolean), [shot, ...(m.jack ?? [])]);
       }));
       part('Le mécanisme', '', [row(phrase(ENGINE.name), '', N.engine[1], N.engine[0])]);
+      if (FEATS[id]) part('Le grand moment', `Une fois par partie, l’objet vedette vous prend, et la caméra avec : ${FEATS[id].rule}`, [row('Réussi', '5 M', 'Dans la Descente, le gardien perd en plus une étape.', null), row('Manqué', '1 M', 'La bille revient en jeu, sans rien perdre.', null)]);
       part('Le reste du plateau', '', N.more.map(([k, n, t]) => row(n, '', t, k)));
       const fair = Object.entries(ACT.twists).filter(([k]) => k !== 'colosse');
       part('Les attractions', 'Trois grands tirs, puis une bouée : quelque chose surgit sur le plateau. Les trois gagnées déclenchent la Grande Folie : trois billes, tout à la fois.', fair.map(([, [n, t]]) => row(phrase(n), '', full(t), null)));

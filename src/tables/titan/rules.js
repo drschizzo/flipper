@@ -2,6 +2,7 @@
 import { Game as Base, allDown } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 
 const MAIN = ['orbite-g', 'fusee', 'saturne', 'trou', 'orbite-d'];
 export const RULES = {
@@ -50,7 +51,7 @@ export const ACT = {
 /** Le mécanisme propre à la table. */
 export const ENGINE = { key: 'amarrage', name: 'L’AMARRAGE', sub: 'UNE BILLE LENTE AU MILIEU', arm: ['radio'], need: 3, span: 22, avoid: ['fusee'], won: 'AMARRAGE RÉUSSI' };
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'titan') {
   constructor(world) { super(world, RULES); }
   fresh() { this.shut(); Object.assign(this, { lockLit: !this.nested, soute: 0, rings: 0, waves: new Set(), boost: 0, bankAt: 0, inside_: 0, launchAt: -9, fellAt: -9, crates: 0 }); }
   ready() {

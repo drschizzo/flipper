@@ -3,6 +3,7 @@
 import { Game as Base, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 import { BRICKS } from './plan.js';
 
 const MAIN = ['orbite-g', 'fente', 'borne', 'echelle', 'manette', 'orbite-d'];
@@ -64,7 +65,7 @@ export const NOTICE = {
 export const ENGINE = { key: 'serpent', name: 'LE SERPENT A FAIM', sub: 'PRENEZ LA MANETTE', arm: ['orbite-g', 'orbite-d', 'echelle', 'fente', 'borne'], need: 3, span: 40, avoid: ['manette'], won: 'SERPENT REPU' };
 const DOORS = ['g', 'm', 'd'], WAY = { g: 'À GAUCHE', m: 'AU MILIEU', d: 'À DROITE' };
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'pixel') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();

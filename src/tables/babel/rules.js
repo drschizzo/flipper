@@ -3,6 +3,7 @@
 import { Game as Base, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 import { FLOORS } from './plan.js';
 
 const MAIN = ['orbite-g', 'spirale', 'porte', 'aqueduc', 'barque', 'treuil'];
@@ -67,7 +68,7 @@ export const TONGUES = [
 ];
 const FLOOR = ['', 'PREMIER ÉTAGE', 'DEUXIÈME ÉTAGE', 'TROISIÈME ÉTAGE', 'QUATRIÈME ÉTAGE', 'CINQUIÈME ÉTAGE', 'SIXIÈME ÉTAGE'];
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'babel') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();

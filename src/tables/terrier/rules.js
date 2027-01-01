@@ -2,6 +2,7 @@
 import { Game as Base, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 
 const MAIN = ['orbite-g', 'miroir', 'terrier', 'gouter', 'theiere'];
 const TALL = 1.17; // les batteurs, après une bouchée de gâteau
@@ -74,7 +75,7 @@ const CAT = ['« NOUS SOMMES TOUS FOUS, ICI »', 'LA QUEUE S’EN VA…', 'LE CO
 const FALLS = ['« SUIS-JE ENCORE EN LONGITUDE ? »', 'DES ÉTAGÈRES, UN POT DE CONFITURE…', '« LES CHATS MANGENT-ILS LES RATS ? »'];
 const HOURS = ['', 'UNE HEURE', 'DEUX HEURES', 'TROIS HEURES', 'QUATRE HEURES', 'CINQ HEURES', 'SIX HEURES', 'SEPT HEURES', 'HUIT HEURES', 'NEUF HEURES', 'DIX HEURES', 'ONZE HEURES', 'MIDI'];
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'terrier') {
   constructor(world) { super(world, RULES); }
   fresh() {
     Object.assign(this, { mirrors: 0, lockLit: false, locks: 0, painted: new Set(), croquet: false, fade: 0, pawn: 0, trod: null, crowned: 0, sips: 0, tall: 0, malletAt: -9, falls: 0, ups_: [], fury: 0 });

@@ -62,6 +62,12 @@ cloison fait lâcher le dernier. Ils valent pour la table suivante seulement : J
 parfait rend une bille ; plus on est bas, plus on tombe vite. Règles dans `src/kit/guts.js` et `src/kit/gifts.js`, image dans
 `src/view/guts*.js`.
 
+**Les grands moments** : chaque table en a un, dans son objet vedette. Une fois par partie, l'objet prend la bille et la caméra y entre
+avec elle : la serrure du coffre, le train fantôme, le rouleau de la grande vague, le cylindre de la roulette… On y joue dix à quinze
+secondes, autrement, avec les deux mêmes boutons. Réussi, il coûte une étape au gardien de la table ; manqué, la bille revient en jeu.
+Les tables s'arrêtent pendant ce temps. Douze façons de jouer (`src/kit/feats.js`, et la serrure dans `src/kit/lock.js`) ; ce que chaque
+table en fait, par où l'on y entre et ses textes : `src/kit/moments.js` ; un décor par table dans `src/view/moments/`.
+
 ## Organisation
 
 | Fichier | Rôle |
@@ -91,6 +97,8 @@ parfait rend une bille ; plus on est bas, plus on tombe vite. Règles dans `src/
 | `src/sfx.js`, `src/audio.js`, `src/music.js`, `src/kit/airs.js` | Bruits mécaniques calculés au chargement ; mélange ; lecture des boucles |
 | `src/view/window.js` | Cette fenêtre à l'image : œil de verre, quartiers mobiles, projecteurs au pied des tirs demandés |
 | `src/kit/gifts.js`, `src/view/bonus.js` | Les cinq bonus de la Descente, gagnés dans l'envers du flipper ; médailles du tablier, ressort, et fenêtres des attractions d'une table jouée seule |
+| `src/kit/moment.js`, `src/kit/moments.js`, `src/kit/feats.js` | Les grands moments : ce qui arrête les tables et les reprend ; celui de chaque table ; les façons de jouer. `test/pilotes.js` : un robot par façon |
+| `src/view/moments/`, `src/view/lock.js`, `src/kit/lock.js` | Leur image : le théâtre commun (`stage.js`), les matières (`stuff.js`), un décor par table ; et la serrure du coffre, à part |
 | `src/view/shake.js` | Ce que les chocs font à l'image : ondes dans les pièces fixes, ressorts, décor qui balance, étincelles |
 | `src/machine.js` | Une table prête à jouer ; plusieurs peuvent vivre dans la même page |
 | `src/kit/clock.js` | Règles à pas fixe : même partie quelle que soit la cadence de l'écran |

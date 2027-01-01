@@ -25,8 +25,65 @@ export const VOICES = {
 /** Fanfares : [morceau, force, silence de la musique (s), marteau ?] */
 const CALLS = { jackpot: ['jackpot', 0.8, 1.9, true], super: ['super', 0.95, 3.4, true], mode: ['mode', 0.7, 1.9], ready: ['ready', 0.6, 1], lock: ['lock', 0.7, 1.8], fanfare: ['fanfare', 0.85, 2.4, true], dive: ['dive', 0.8, 2.8], drain: ['drain', 0.6, 2], over: ['over', 0.75, 3.6], warning: ['warning', 0.6, 0.9], groan: ['groan', 0.75, 2] };
 
+/** Les grands moments : [bruits de la main gauche, et de combien la droite monte ; ce qui part ; ce qui porte]. Un bruit : [nom, force, vitesse]. */
+const FEAT = {
+  bois: [[['wood', 1.2, 0.8], ['shake', 0.4, 1]], 1.25, [['gate', 1, 0.7]], [['bell', 0.5, 0.75]]],
+  rouage: [[['relay', 1.2, 0.8]], 1.2, [['spin', 1, 0.8], ['wire', 0.7, 1.1]], [['relay', 1.4, 0.7], ['bell', 0.55, 1.3]]],
+  harpon: [[['relay', 1, 0.6]], 1.3, [['kick', 1.2, 0.7], ['felt', 1, 0.5]], [['tentacle', 1.2, 0.7], ['boom', 0.9, 0.7]]],
+  pierre: [[['playfield', 1.1, 0.6]], 1.25, [['wood', 1.2, 0.7], ['wire', 0.9, 0.5]], [['boom', 1, 0.7], ['playfield', 1.2, 0.5]]],
+  vide: [[['felt', 0.9, 0.8]], 1.2, [['felt', 1, 0.7]], [['metal', 1, 0.6], ['boom', 0.6, 0.8]]],
+  astre: [[['bell', 0.5, 1]], 1.5, [['felt', 0.9, 0.9], ['wire', 0.4, 1.5]], [['bell', 0.6, 1.5], ['bell', 0.35, 2.25]]],
+  vague: [[['felt', 1, 0.5]], 1.2, [['shake', 0.6, 0.5]], [['felt', 1.2, 0.45], ['bell', 0.35, 1.2]]],
+  bulle: [[['tentacle', 0.5, 1.8]], 1.2, [['tentacle', 0.6, 1.5]], [['bell', 0.4, 1.9]]],
+  orgue: [[['bell', 0.9, 0.5], ['boom', 0.5, 1]], 1.5, [], [['bell', 0.5, 1]]],
+  tasse: [[['bell', 0.7, 1.5], ['metal', 0.3, 1.6]], 1.33, [], [['bell', 0.5, 2]]],
+  crane: [[['wood', 1.2, 1.1], ['bell', 0.4, 0.75]], 1.5, [], [['wood', 1, 0.7], ['bell', 0.4, 1.5]]],
+  forme: [[['bell', 0.8, 0.75], ['playfield', 0.6, 1.2]], 1.5, [], [['bell', 0.5, 1.5]]],
+  arc: [[['coil', 1, 2.2], ['boom', 0.8, 1.5], ['spin', 0.9, 2.4]], 1.15, [['coil', 1, 1.6]], [['boom', 0.8, 0.8]]],
+  drone: [[['coil', 0.7, 1.5]], 1.2, [['coil', 0.7, 1.2]], [['relay', 0.9, 2.1], ['bell', 0.45, 1.8]]],
+  pixel: [[['spin', 0.9, 1.9], ['bell', 0.35, 1.2], ['boom', 0.5, 1.8]], 1.33, [['relay', 1, 2]], [['bell', 0.5, 2]]],
+  eau: [[['felt', 1, 0.5]], 1.2, [['tentacle', 0.8, 0.6]], [['bell', 0.45, 1.2]]],
+  galop: [[['wood', 1, 0.7]], 1.2, [['shake', 0.7, 0.8]], [['wood', 1.4, 0.5], ['boom', 1.1, 0.7], ['metal', 0.7, 0.7]]],
+  canon: [[['relay', 1, 0.8]], 1.3, [['boom', 1.4, 0.6], ['kick', 1.1, 0.6]], [['drop', 1.1, 0.7], ['bell', 0.5, 1]]],
+  jeton: [[['plastic', 1, 1.2]], 1.2, [['plastic', 1, 1]], [['plastic', 1.2, 0.9], ['bell', 0.5, 1.5]]],
+  vapeur: [[['felt', 1.3, 0.8], ['metal', 0.7, 0.6]], 1.1, [['felt', 1.1, 0.7]], [['bell', 0.5, 1]]],
+  pas: [[['wood', 1, 0.6]], 1.2, [['wood', 1, 0.6]], [['bell', 0.35, 1], ['wood', 0.5, 1]]],
+  vent: [[['felt', 0.9, 0.9]], 1.2, [['felt', 1, 0.7]], [['bell', 0.5, 1.33], ['metal', 0.3, 1.4]]],
+  corde: [[['wire', 0.9, 0.5]], 1.2, [['wire', 1, 0.5]], [['wood', 0.8, 0.8], ['bell', 0.35, 0.9]]],
+  sable: [[['playfield', 0.9, 0.8]], 1.2, [['playfield', 0.9, 0.7]], [['bell', 0.5, 0.67]]],
+};
+const exploit = (a, { what, n, voice }) => {
+  const [hand, up, go, hit] = FEAT[voice], all = (list, k = 1, pan = 0, rate = 1, at = 0) => list.forEach(([name, force, speed], i) => a.play(name, force * k, { pan, rate: speed * rate, at: at + 0.003 * i })), side = (s, k = 1) => all(hand, k, s ? 0.6 : -0.6, s ? up : 1);
+  if (what === 'note') return n.note === 2 ? (side(0), all(hand, 1, 0.5, up, 0.012)) : side(n.note, n.mine ? 1 : 0.85);
+  if (what === 'coup') return side(n.side), a.play('bell', 0.22, { at: 0.02, rate: 0.75 * 2 ** ([0, 2, 4, 7, 9, 12][n.i % 6] / 12) });
+  if (what === 'rate') return a.play('felt', 1, { pan: n ? 0.6 : -0.6, rate: 0.5 }), a.play('wood', 0.6, { at: 0.01, rate: 0.5, dull: 900 });
+  if (what === 'cale') return side(n);
+  if (what === 'tir') return all(go);
+  if (what === 'bon') return all(hit), a.play('bell', 0.3, { at: 0.03, rate: 0.75 * 2 ** ((2 * Math.min(8, n)) / 12) });
+  if (what === 'faux') return a.play('wood', 1, { rate: 0.5, dull: 1200 }), a.play('boom', 0.5, { at: 0.01, rate: 0.7 });
+  if (what === 'gagne') return all(hit, 1.2), a.play('knocker', 1.3, { at: 0.02 }), a.run([0, 4, 7, 12, 16], 85, 0.5, 0.75);
+  if (what === 'perdu') return a.play('boom', 1, { rate: 0.6 }), a.play('wire', 0.7, { at: 0.03, rate: 0.45 }), a.run([0, -1, -3], 140, 0.3, 0.6);
+};
+
 let ready = null; // calculé une fois, derrière le rideau
 export const prepare = () => (ready ??= { bank: bank(), box: [cabinet(3), cabinet(8)] });
+
+/** Dans la serrure : à gauche le disque grave, à droite l'aigu. De cran en cran, l'approche de l'encoche sonne plus creux et plus fort. */
+const LOCK = {
+  cran: (a, { side, near }) => {
+    const pan = side ? 0.7 : -0.7, tone = side ? 1.5 : 1;
+    if (!near) return a.play('relay', 0.5, { pan, rate: 0.9 * tone, dull: 5200 });
+    if (near < 4) return a.play('relay', 0.7 + 0.15 * near, { pan, rate: 0.8 * tone }), a.play('target', 0.16 + 0.13 * near, { pan, at: 0.002, rate: (0.72 + 0.14 * near) * tone });
+    a.play('metal', 1.1, { pan, rate: 0.5 * tone }); a.play('felt', 1.2, { pan, at: 0.002, rate: 0.9 * tone }); a.play('boom', 0.22, { pan, at: 0.004, rate: 1.5 });
+  },
+  frein: (a, side) => { const pan = side ? 0.7 : -0.7; a.play('rubber', 1, { pan, rate: 0.6 }); a.play('wire', 0.4, { pan, at: 0.01, rate: 0.5 }); },
+  encoche: (a, side) => { const pan = side ? 0.6 : -0.6; a.play('knocker', 0.6, { pan, rate: 0.8 }); a.play('bell', 0.5, { pan, at: 0.01, rate: side ? 0.75 : 0.5 }); },
+  passe: (a, n) => { a.play('metal', 1.2, { rate: 0.6 }); a.play('boom', 0.5, { at: 0.01 }); a.run([0, 7], 80, 0.3, 0.6 * 2 ** ((2 * n) / 12)); },
+  bute: (a) => { a.play('steel', 1, { rate: 0.7 }); a.play('metal', 0.5, { rate: 0.8 }); },
+  pas: (a, { near, foot }) => { a.play('wood', 0.16 + 0.75 * near ** 1.5, { rate: foot ? 0.62 : 0.56, dull: 260 + 1500 * near ** 2 }); a.play('boom', 0.08 + 0.4 * near ** 2, { rate: 1.3, dull: 400 }); },
+  pris: (a) => { a.play('knocker', 1); a.play('boom', 1, { at: 0.01, rate: 0.8 }); a.play('wire', 0.8, { at: 0.03, rate: 0.5 }); },
+  pene: (a) => { a.play('gate', 1.2, { rate: 0.5 }); a.play('metal', 1, { at: 0.12, rate: 0.45 }); a.play('boom', 1, { at: 0.42, rate: 0.8 }); a.play('bell', 0.6, { at: 0.46, rate: 0.75 }); },
+};
 
 export class Sound {
   constructor(songs, id = null) { Object.assign(this, { songs, id, ready: false, last: new Map(), turn: 0, calls: new Map() }); }
@@ -143,6 +200,8 @@ export class Sound {
     if (s.kind === 'contact') return this.play('relay', 1.3), this.play('bumper', 0.45, { at: 0.004 }), this.play('bell', 0.55, { at: 0.012, rate: 0.75 * 2 ** ([0, 2, 4, 5, 7, 9, 11, 12, 16][Math.min(8, s.level - 1)] / 12) });
     if (s.kind === 'cogne') return this.play('wood', 1.3, { rate: 0.7, pan: 0.4 * s.level }), this.play('shake', 0.7), this.play('wire', 0.4, { at: 0.03, rate: 0.6 });
     if (s.kind === 'paroi') return this.play('playfield', 0.5, { pan: 0.7 * s.level });
+    if (s.kind === 'exploit') return exploit(this, s.level);
+    if (LOCK[s.kind]) return LOCK[s.kind](this, s.level);
     if (s.kind === 'claque') return this.play('gate', 1.2, { rate: 0.55 }), this.play('boom', 1.1, { at: 0.02, rate: 0.8 }), this.play('metal', 0.7, { at: 0.03, rate: 0.5 });
     if (s.kind === 'coeur') return this.play('boom', 0.5, { rate: 0.75, dull: 260 }), this.play('boom', 0.34, { at: 0.17, rate: 0.66, dull: 220 });
     if (s.kind === 'serve') return this.play('kick', 0.7, { pan: 0.6, rate: 1.15 });

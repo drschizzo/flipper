@@ -16,7 +16,7 @@ const wrapped = (image, { srgb = false, aniso = 16 } = {}) => {
 };
 
 /** Bruit lissé qui se répète tous les `nx`, `ny` carreaux. */
-function lattice(nx, ny, seed) {
+export function lattice(nx, ny, seed) {
   const r = noise(seed), v = Float32Array.from({ length: nx * ny }, r);
   return (x, y) => {
     const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), w = b * b * (3 - 2 * b);
@@ -25,7 +25,7 @@ function lattice(nx, ny, seed) {
   };
 }
 /** Peint une matière point par point : `point(u, v)` rend [r, g, b, relief, poli], de 0 à 1. Couleur, normales et poli en sortent. */
-function matter(w, h, depth, point) {
+export function matter(w, h, depth, point) {
   const color = canvas(w, h), bump = canvas(w, h), a = color.getContext('2d').createImageData(w, h), b = bump.getContext('2d').createImageData(w, h), tall = new Float32Array(w * h);
   for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
     const q = point(x / w, y / h);
@@ -124,11 +124,13 @@ function labels() {
   return wrapped(c, { srgb: true });
 }
 
-/** Les matières du puits. `near` : elles s'assombrissent contre les parois, comme tout ce qui se touche. */
-export function matters(wallMaps) {
-  const dirt = grime(), wood = plywood(), zinc = galvanised(), paint = hammered(), wire = winding(), weave = braid(), print = labels(), glow = uniform(0.5);
+let painted = null; // peintes une fois, elles servent au puits et aux grands moments
+export const paints = () => (painted ??= { dirt: grime(), wood: plywood(), zinc: galvanised(), paint: hammered(), wire: winding(), weave: braid(), print: labels() });
+/** Les matières du puits. `near` : elles s'assombrissent contre les parois, comme tout ce qui se touche ; un autre décor donne le sien. */
+export function matters(wallMaps = [], shade = null) {
+  const { dirt, wood, zinc, paint, wire, weave, print } = paints(), glow = uniform(0.5);
   const seed = hash(instanceIndex), rub = texture(dirt, positionGeometry.xz.add(positionGeometry.yy.mul(0.7)).mul(9).add(vec2(seed, seed.mul(3.7))));
-  const gap = clamp(float(WIDE).sub(abs(positionWorld.x)).min(float(HIGH).sub(abs(positionWorld.y))), 0, 0.2), near = smoothstep(-0.004, 0.042, gap).mul(0.78).add(0.22);
+  const gap = clamp(float(WIDE).sub(abs(positionWorld.x)).min(float(HIGH).sub(abs(positionWorld.y))), 0, 0.2), near = shade ?? smoothstep(-0.004, 0.042, gap).mul(0.78).add(0.22);
   const make = (kind, color, rough, metal, more = {}) => {
     const m = new kind({ metalness: metal });
     const soil = smoothstep(0.42, 0.85, rub.r), base = color.isNode ? color : vec3(...new THREE.Color(color).toArray());
@@ -199,11 +201,11 @@ export function bulbMaterials(level, tint) {
   glass.emissiveNode = tint.mul(level).mul(0.7);
   return { hot, glass };
 }
-/** Acier poli : le puits filmé depuis la bille. */
-export function chrome(map) {
+/** Acier poli : le décor filmé depuis la bille. `sky_` : la clarté qu'on lui ajoute, moins dans un lieu sombre. */
+export function chrome(map, sky_ = 1) {
   const m = new THREE.MeshBasicNodeMaterial(), v = normalize(cameraPosition.sub(positionWorld)), n = normalize(normalWorld), edge = pow(clamp(dot(n, v), 0, 1).oneMinus(), 3);
   const seen = cubeTexture(map, reflect(v.negate(), n)).rgb.min(30), sky = smoothstep(-0.2, 1, n.y);
-  m.colorNode = seen.mul(2.1).add(vec3(0.2, 0.2, 0.21).mul(sky.mul(0.8).add(0.12))).add(vec3(0.42, 0.44, 0.48).mul(edge)).add(vec3(5, 4.6, 4).mul(pow(clamp(dot(n, normalize(vec3(-0.35, 0.72, 0.6))), 0, 1), 90)));
+  m.colorNode = seen.mul(1 + 1.1 * sky_).add(vec3(0.2, 0.2, 0.21).mul(sky.mul(0.8).add(0.12)).mul(sky_)).add(vec3(0.42, 0.44, 0.48).mul(edge).mul(sky_)).add(vec3(5, 4.6, 4).mul(0.3 + 0.7 * sky_).mul(pow(clamp(dot(n, normalize(vec3(-0.35, 0.72, 0.6))), 0, 1), 90)));
   return m;
 }
 

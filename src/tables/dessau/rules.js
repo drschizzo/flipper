@@ -3,6 +3,7 @@
 import { Game as Base, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 
 const MAIN = ['orbite-g', 'point', 'diagonale', 'grille', 'droite', 'orbite-d'];
 export const HUES = ['jaune', 'rouge', 'bleu'];
@@ -65,7 +66,7 @@ export const NOTICE = {
 export const ENGINE = { key: 'cercle', name: 'ÉQUILIBRE PARFAIT', sub: 'LA DIAGONALE : TOUT DOUBLE', arm: ['arc'], need: 3, span: 40, avoid: [], won: 'ACCORD PARFAIT !' };
 const LIMIT = 16; // notes sur la partition
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'dessau') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();

@@ -3,6 +3,7 @@
 import { Game as Base, allDown, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 
 const MAIN = ['orbite-g', 'barque', 'escalier', 'scene', 'cintres', 'orbite-d'];
 /** Do, ré, mi, fa, sol : la hauteur de chaque tuyau, en demi-tons. */
@@ -80,7 +81,7 @@ export const NOTICE = {
   ],
 };
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'opera') {
   constructor(world) { super(world, RULES); }
   fresh() {
     Object.assign(this, { knocks: 0, lockLit: true, pipes: new Set(), trips: 0, visits: 0, waltz: 0, curtainUp: false, ratsAt: 0, playedAt: -9, air: 0, applause: 0, faceAt: -9 });

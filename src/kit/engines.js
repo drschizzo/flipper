@@ -236,11 +236,12 @@ export const WithEngine = (Base, E) => class extends Base {
   on(e) {
     super.on(e);
     if (this.over || this.tilted) return;
-    const q = this.gear_, keys = [this.made, touched(e)].filter(Boolean), M = this.table.engine;
+    const q = this.gear_, keys = [this.made, touched(e)].filter(Boolean), M = this.table.engine, { on } = q;
     if (!q.on && E.arm && !(this.now < q.again) && keys.some((k) => E.arm.includes(k)) && this.roomy) {
       if (++q.prime >= E.need) return this.rouse();
       if (!this.nested && !this.mode) this.say(E.name, `ENCORE ${E.need - q.prime}`, 1.4);
     }
+    if (this.seize?.(e, keys, on)) return; // son grand moment le remplace (moments.js)
     this[`_${E.key}`]?.(e, keys, q, M); // une table peut décrire le sien elle-même
   }
   _train(e, keys, q) {

@@ -3,6 +3,7 @@
 import { Game as Base, allDown, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 
 const MAIN = ['chevauchee', 'lice', 'moulin', 'sierra', 'auberge', 'orbite-d'];
 export const RULES = {
@@ -61,7 +62,7 @@ export const ENGINE = { key: 'lance', name: 'LA LANCE EST PRÊTE', sub: 'À LA L
 export const MAD = 24; // folie pleine
 const SPELL = 40; // (s) de géants
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'quichotte') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();

@@ -3,6 +3,7 @@
 import { Game as Base } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 
 const MAIN = ['orbite-g', 'eden', 'cavalcade', 'oeuf', 'harpe', 'orbite-d'];
 /** Ce que chaque volet ferme. */
@@ -77,7 +78,7 @@ export const NOTICE = {
   ],
 };
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'delices') {
   constructor(world) { super(world, RULES); }
   fresh() {
     Object.assign(this, { wing: 'g', raps: 0, lockLit: true, beasts: new Set(), tunes: 0, visits: 0, plucked: [], chord: { from: -9, n: 0 }, fedAt: -9, lookAt: null, both: 0 });

@@ -2,6 +2,7 @@
 import { Game as Base, allDown, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 
 const MAIN = ['orbite-g', 'etal', 'passerelle', 'express', 'orbite-d'];
 export const RULES = {
@@ -65,7 +66,7 @@ export const NOTICE = {
 /** Visages de l'hologramme, dans l'ordre. */
 export const FORMS = ['carpe', 'lotus', 'chat', 'foudre'];
 const FLOORS = ['', 'LE MARCHÉ', 'LES SERVEURS', 'LES TOITS'];
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'neon') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();

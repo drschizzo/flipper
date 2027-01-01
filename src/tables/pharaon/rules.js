@@ -3,6 +3,7 @@
 import { Game as Base } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 
 const MAIN = ['orbite-g', 'sarcophage', 'escalier', 'barque', 'puits', 'orbite-d'];
 export const RULES = {
@@ -61,7 +62,7 @@ export const NOTICE = {
 export const ENGINE = { key: 'balance', name: 'LA BALANCE S’ÉVEILLE', sub: 'MONTEZ PAR LA BARQUE', arm: ['sceau'], need: 2, span: 45, avoid: [], won: 'PLUS LÉGER QUE LA PLUME' };
 const RINGS = 24, CURSE = 20, NOON = 25, CLIMBS = 3;
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'pharaon') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();

@@ -8,7 +8,9 @@ import { Descent } from './kit/descent.js';
 import { warm } from './view/warm.js';
 import { LANE } from './kit/cabinet.js';
 import { load, pack } from './machine.js';
-import { Dive } from './view/dive.js';
+import { Dive, target } from './view/dive.js';
+import { insides } from './view/moments/index.js';
+import { Conductor } from './kit/moment.js';
 import { roomReady } from './view/room.js';
 import { Sound, prepare } from './audio.js';
 import { Dmd } from './dmd.js';
@@ -70,7 +72,10 @@ if (nested && play.tour === 1) {
 }
 if (nested) play.entries = entries;
 if (trial) games[0].short = true; // une bille, pour voir
+const lead = new Conductor(play);
 const dive = nested ? new Dive(renderer, machines, play) : null;
+/** L'intérieur de l'objet vedette de chaque table, où se jouent les grands moments. */
+const inside = await insides(renderer, machines, dive?.full ?? target(8, 8));
 const engraved = nested ? null : honours(machines[0].moving);
 engraved?.(career.marks(entries[0].id));
 let view = Number(params.get('vue') ?? 0);
@@ -129,10 +134,10 @@ const RIGHT_KEYS = new Set(['ShiftRight', 'ArrowRight', 'KeyM', 'KeyL']);
 const push = (time, act) => queue.push({ time, act });
 const flip = (side, on) => () => {
   // Un bouton lève tous les batteurs de son côté, à l'étage aussi, et sur les deux tables pendant une chute.
-  const magnet = play.steer?.(side, on);
-  for (const g of games) for (const f of g.world.flippers) if ((f.side > 0 ? 0 : 1) === side) f.pressed = on && !magnet && !g.tilted && (!g.over || play.state === 'plonge');
+  const magnet = play.steer?.(side, on), lock = lead.steer(side, on);
+  for (const g of games) for (const f of g.world.flippers) if ((f.side > 0 ? 0 : 1) === side) f.pressed = on && !magnet && !lock && !g.tilted && (!g.over || play.state === 'plonge');
 };
-const hold = () => { if (play.state === 'jeu') play.game.table.plunger.holding = true; };
+const hold = () => { if (play.state === 'jeu' && !lead.moment) play.game.table.plunger.holding = true; };
 const let_go = () => { for (const g of games) if (g.table.plunger.holding) g.table.plunger.release(); };
 const down = new Set();
 let paused = false;
@@ -169,7 +174,7 @@ addEventListener('keyup', (e) => key(e, false));
 const release = () => {
   down.clear();
   for (const g of games) for (const f of g.world.flippers) f.pressed = false;
-  for (const side of [0, 1]) play.steer?.(side, false);
+  for (const side of [0, 1]) play.steer?.(side, false), lead.steer(side, false);
   let_go();
 };
 addEventListener('blur', release);
@@ -209,10 +214,10 @@ function simulate(now) {
   queue.sort((a, b) => a.time - b.time);
   while (queue.length && queue[0].time <= now) {
     const q = queue.shift();
-    play.advance(base + Math.max(0, q.time - start) / 1000, heard);
+    lead.advance(base + Math.max(0, q.time - start) / 1000, heard);
     q.act();
   }
-  play.advance(base + (now - start) / 1000, heard);
+  lead.advance(base + (now - start) / 1000, heard);
   at0.real = now;
   at0.sim = base + (now - start) / 1000;
 }
@@ -231,7 +236,7 @@ function frame(now) {
   const t1 = performance.now();
   // Table entendue et affichée : celle du dessous dès que l'on tombe.
   const heardAt = play.state === 'plonge' ? play.under : play.level, m = machines[heardAt], { game } = m;
-  sound.roll(still || play.state !== 'jeu' ? [] : game.world.balls.filter((b) => !b.held));
+  sound.roll(still || lead.moment || play.state !== 'jeu' ? [] : game.world.balls.filter((b) => !b.held));
   // Une table qu'on ne voit pas ne se met à jour qu'une image sur huit, chacune à son tour ; en remontant, on les traverse toutes.
   turn++;
   for (const [i, q] of machines.entries()) {
@@ -241,7 +246,7 @@ function frame(now) {
     q.aim(q.late, view, innerWidth / innerHeight);
     q.late = 0;
   }
-  sound.setMusic(still || (play.run && !play.run.landing) ? null : game.music, m.theme.songs, m.entry.id, nested ? entries[(heardAt + 1) % entries.length].id : null);
+  sound.setMusic(still || lead.moment || (play.run && !play.run.landing) ? null : game.music, m.theme.songs, m.entry.id, nested ? entries[(heardAt + 1) % entries.length].id : null);
   if (heardAt !== shown) (shown = heardAt), (dmds[shown].key = '');
   dmds[shown].draw(game, now);
   fil.draw(game, play, still ? 0 : dt);
@@ -250,9 +255,12 @@ function frame(now) {
   bilan.draw(play.bilan ?? null, game.table);
   // Les touches se montrent au début, puis il ne reste que celle des règles.
   if (!known && game.now > 14 && !game.over) (known = true), $('keys').classList.add('bref');
+  document.body.classList.toggle('moment', !!lead.moment);
   frameNo.value = (frameNo.value + 7) % 997;
-  if (dive) dive.draw(post, scenePass);
+  if (lead.moment) inside.get(play.game).draw(post, scenePass, lead.moment, dt);
+  else if (dive) dive.draw(post, scenePass);
   else {
+    Object.assign(scenePass, { scene: m.scene, camera: m.camera });
     m.reflect();
     m.wear();
     post.render();
@@ -273,7 +281,7 @@ function frame(now) {
   last = now;
 }
 
-globalThis.jeu = { programs, machines, play, dive, games, renderer, sound, exposure, DT, setView: (v) => (view = v), get game() { return play.game; }, get world() { return play.game.world; }, frame, post };
+globalThis.jeu = { lead, inside, programs, machines, play, dive, games, renderer, sound, exposure, DT, setView: (v) => (view = v), get game() { return play.game; }, get world() { return play.game.world; }, frame, post };
 // Répétition derrière le rideau : tout est dessiné une fois, même ce qui est caché ou hors champ, et l'on attend la
 // carte graphique. Sans cela, elle prépare ses programmes pendant la partie et l'image se fige à la première visite.
 const drawn = () => renderer.backend.device?.queue.onSubmittedWorkDone();
@@ -289,6 +297,7 @@ async function rehearse(done) {
     await done();
   }
   await dive?.rehearse(post, scenePass, done);
+  for (const i of inside.values()) await i.rehearse(post, scenePass, done);
 }
 // D'abord pour demander tous les programmes, jusqu'à ce qu'il n'en manque plus ; puis pour de bon.
 began = performance.now();

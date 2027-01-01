@@ -2,6 +2,7 @@
 import { Game as Base, allDown, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 
 const MAIN = ['orbite-g', 'jacob', 'table', 'paratonnerre', 'orbite-d'];
 export const RULES = {
@@ -69,7 +70,7 @@ export const NOTICE = {
 };
 const SAID = ['« J’AI VU SON ŒIL S’OUVRIR »', '« UNE NUIT DE NOVEMBRE… »', '« QUI ÉTAIS-JE ? »', '« MAUDIT CRÉATEUR ! »'];
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'foudre') {
   constructor(world) { super(world, RULES); }
   fresh() {
     Object.assign(this, { coils: { g: 0, d: 0 }, lockLit: false, lives: 0, bride: false, jars: 0, pulse_: 60, wild: 0, bankAt: 0, keepOpen: false, fury: 0, said: 0, zapAt: -9, ups_: [] });

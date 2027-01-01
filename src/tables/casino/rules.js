@@ -3,6 +3,7 @@
 import { Game as Base, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 import { ORDER, color } from './plan.js';
 
 const MAIN = ['orbite-g', 'corniche', 'sabot', 'escalier', 'coffre', 'jetons'];
@@ -73,7 +74,7 @@ const BETS = ['rouge', 'noir', 'pair', 'impair'];
 const word = { rouge: 'ROUGE', noir: 'NOIR', pair: 'PAIR', impair: 'IMPAIR', plein: 'PLEIN' };
 const total = (hand) => { let t = hand.reduce((s, c) => s + Math.min(10, c.v === 1 ? 11 : c.v), 0), a = hand.filter((c) => c.v === 1).length; while (t > 21 && a--) t -= 10; return t; };
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'casino') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();

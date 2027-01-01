@@ -2,6 +2,7 @@
 import { Game as Base, allDown } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 import { STARS } from './plan.js';
 
 const MAIN = ['orbite-g', 'toits', 'spirale', 'lune', 'orbite-d'];
@@ -65,7 +66,7 @@ export const NOTICE = {
   more: [['cloche', 'Le clocher', 'Trois coups endorment le vent : le cyprès se tient droit pendant 20 s, la rue est libre.'], ['iris', 'Les quatre iris', 'Cueillis, ils réveillent la lune.'], ['chambre', 'La chambre jaune', 'Pendant une mission : 8 s de plus. Sinon, elle choisit la mission suivante.'], ['tourbillon', 'La rue du village', 'Elle mène au ciel. Le cyprès s’y couche par rafales : attendez qu’il se redresse.']],
 };
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'etoiles') {
   constructor(world) { super(world, RULES); }
   fresh() { this.shut(); Object.assign(this, { lockLit: !this.nested, kept: 0, turns: 0, stars: 0, nights: 0, tolls: 0, tollAt: -9, calmUntil: 0, bankAt: 0, starAt: -9, moonAt: -9, bentAt: -9, bellAt: -9 }); }
   ready() {

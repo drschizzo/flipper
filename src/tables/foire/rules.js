@@ -2,6 +2,7 @@
 import { Game as Base, allDown, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 
 const MAIN = ['orbite-g', 'russes', 'roue', 'tour', 'orbite-d'];
 export const DUCKS_NEEDED = 10;
@@ -50,7 +51,7 @@ export const ACT = {
 /** Le mécanisme propre à la table. */
 export const ENGINE = { key: 'train', name: 'LE TRAIN FANTÔME', sub: 'LANCEZ LA BILLE DANS LE WAGON', arm: ['passe', 'captif', 'canard'], need: 3, span: 22, avoid: ['zora', 'tour', 'russes'], won: 'TRAIN PRIS' };
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'foire') {
   constructor(world) { super(world, RULES); }
   fresh() {
     Object.assign(this, { tickets: 0, lockLit: false, locks: 0, ducks: 0, strength: 0, struckAt: -9, frenzy: 0, bankAt: 0 });

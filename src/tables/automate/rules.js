@@ -2,6 +2,7 @@
 import { Game as Base, allDown } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 
 const MAIN = ['orbite-g', 'escalier', 'coeur', 'chaine', 'orbite-d'];
 const ON_CLOCK = [...MAIN, 'captif', 'passe', 'cible-g'];
@@ -50,7 +51,7 @@ export const ACT = {
 /** Le mécanisme propre à la table. */
 export const ENGINE = { key: 'aiguille', name: 'L’AIGUILLE AIMANTÉE', sub: 'PASSEZ LA BILLE SUR LE CADRAN', arm: ['rouage'], need: 4, span: 22, won: 'HEURE JUSTE' };
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'automate') {
   constructor(world) { super(world, RULES); }
   fresh() { this.shut(); Object.assign(this, { hour: 0, bells: new Set(), rung: [-9, -9, -9], stopped: 0, oil: 0, up: null, bow: 0, bankAt: { goupille: 0, rouage: 0 } }); }
   ready() {

@@ -3,6 +3,7 @@
 import { Game as Base, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 
 const MAIN = ['orbite-g', 'caverne', 'tapis', 'lampe', 'route', 'orbite-d'];
 export const WISHES = [['L’OR', 'UNE PLUIE DE DINARS'], ['LA CHANCE', 'BILLE ET RENVOIS PROTÉGÉS'], ['UN COMPAGNON', 'MULTIBILLE DES GÉNIES']];
@@ -64,7 +65,7 @@ export const NOTICE = {
 /** Le mécanisme propre à la table. */
 export const ENGINE = { key: 'vol', name: 'LE VENT SE LÈVE', sub: 'AU TAPIS : TOUT DOUBLE', arm: ['captif'], need: 2, span: 40, avoid: [], won: 'TROIS LANTERNES !' };
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'nuits') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();

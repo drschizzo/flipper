@@ -8,7 +8,7 @@ import { gear } from './bonus.js';
 import { frugal } from './regime.js';
 import { Tunnel } from './guts.js';
 
-const target = (w, h) => {
+export const target = (w, h) => {
   const t = new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, samples: frugal ? 0 : 4 });
   t.depthTexture = new THREE.DepthTexture(w, h);
   return t;
@@ -128,7 +128,7 @@ class Passage {
 export class Dive {
   constructor(renderer, machines, play) {
     Object.assign(this, { machines, play, gears: machines.map((m, i) => (i || play.loop ? gear(m.moving) : null)) });
-    const full = target(8, 8); // pendant la chute : tout l'écran
+    const full = (this.full = target(8, 8)); // pendant la chute : tout l'écran
     this.passages = [];
     for (let i = machines.length - 2; i >= 0; i--) this.passages[i] = new Passage(renderer, [machines[i], machines[i + 1]], play, full, this.passages[i + 1]);
     // La dernière table contient la première.

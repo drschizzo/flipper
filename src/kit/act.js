@@ -65,6 +65,14 @@ export const ByMissions = (Base, act) => class extends Hatched(Base, act) {
     this.lastFirst = missions.indexOf(a);
     return (this.script = [a, b, boss]);
   }
+  /** Un grand moment réussi coûte une étape au gardien : `pick`, ou la première qu'il lui reste, jamais la dernière. */
+  weaken(pick = () => false) {
+    if (!this.nested || this.lesson || this.open || this.bout) return false;
+    const { steps } = this.plan[2], from = this.phase === 2 ? this.step + 1 : 0, rest = steps.slice(from, -1), s = rest.find(pick) ?? rest[0];
+    if (!s) return false;
+    this.script = [...this.plan.slice(0, 2), { ...this.plan[2], steps: steps.filter((q) => q !== s) }];
+    return true;
+  }
   get keys() { return []; } // ni quartiers ni cibles fixes : ce sont les missions qui ouvrent
   get mission() { return this.plan[this.phase]; }
   get task() { return this.mission.steps[this.step]; }

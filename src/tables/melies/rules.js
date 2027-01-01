@@ -3,6 +3,7 @@
 import { Game as Base, allDown, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 
 const MAIN = ['orbite-g', 'mer', 'comete', 'lune', 'trappe', 'parapluie', 'orbite-d'];
 export const RULES = {
@@ -63,7 +64,7 @@ export const ENGINE = { key: 'obus', name: 'LA MÈCHE EST PRÊTE', sub: 'TRAPPE 
 export const TABLEAUX = [['L’OBSERVATOIRE', 'comete'], ['CLAIR DE TERRE', 'parapluie'], ['LE FOND DES MERS', 'mer'], ['LA GRANDE ALCÔVE', 'trappe']];
 const REEL = 30, TRICK = 20; // tours pour une bobine ; (s) de surimpression
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'melies') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();

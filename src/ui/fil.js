@@ -54,7 +54,7 @@ export class Fil {
   show(time = OPEN) { this.openUntil = this.t + time; }
   draw(game, play, dt) {
     if (!this.wide) return;
-    const { g, corde } = this, now = (this.t += dt), s = play.run ? null : strand(game), H = innerHeight;
+    const { g, corde } = this, now = (this.t += dt), s = play.run || game.moment ? null : strand(game), H = innerHeight;
     // En chute, rien ne tire plus sur le fil ; en remontée, il pèse.
     corde.g = play.state === 'plonge' ? -0.35 : play.state === 'monte' ? 2.4 : 1;
     if (this.was !== play.state) { this.was = play.state; corde.pluck(0.8, 900, 700); }

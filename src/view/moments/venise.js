@@ -1,0 +1,57 @@
+// En gondole : la nuit, les palais, le clapot qui couche la barque. Les deux boutons la redressent jusqu'au Rialto.
+import * as THREE from 'three/webgpu';
+import { positionWorld, transformNormalToView, normalize, uniform, vec2, vec3, mix as blend } from 'three/tsl';
+import { Kit, cut, disc, lathe, slab, tube } from '../guts-parts.js';
+import { frugal } from '../regime.js';
+import { RADIUS, Stage, clamp, ease } from './stage.js';
+import { water } from './stuff.js';
+
+const PI = Math.PI, HALF = 0.5, LEN = 0.9, END = 4.6;
+const bow = (w, h, foot = 0) => { const q = new THREE.Shape(); q.moveTo(-w, -foot); q.lineTo(w, -foot); q.lineTo(w, h); q.quadraticCurveTo(w, h + w * 0.9, 0, h + w * 2.1); q.quadraticCurveTo(-w, h + w * 0.9, -w, h); q.lineTo(-w, -foot); return q; }; // l'ogive vénitienne
+/** Un palais : soubassement d'eau, porte, deux rangs d'ogives à colonnettes, balcon, corniche. */
+function palace(r, hue, lit) {
+  const k = new Kit(), W = LEN, H = 0.95 + 0.25 * r(), glass = [];
+  k.add(`plaster:${hue}`, slab(W, H, 0.1, 0.004), 0, H / 2 - 0.08, -0.05); k.add('stone:#8f8a7c', slab(W + 0.01, 0.1, 0.13, 0.008), 0, -0.05, -0.05); k.add('#26352a .6', slab(W + 0.014, 0.035, 0.134, 0.006), 0, -0.065, -0.05);
+  const win = (x, y, w, h, on) => { const f = bow(w + 0.014, h, 0.01), g = bow(w, h); f.holes.push(new THREE.Path(g.getPoints(10))); k.add('stone:#d8d0bc', cut(f, 0.022, 0.003), x, y, -0.004); k.add(on ? 'pane' : '#0c1016 .15', new THREE.ShapeGeometry(g, 8), x, y, 0.003); for (const e of [-1, 1]) { k.add('stone:#e4dcc8', lathe([[0.0062, 0], [0.0046, 0.005], [0.0042, h * 0.86], [0.0068, h * 0.95], [0.0068, h]], 12), x + e * (w + 0.006), y, 0.016); } k.add('#3a2c20 .7', slab(0.003, h + w, 0.004, 0.001), x, y + (h + w) / 2, 0.005); if (on) glass.push([x, y + h * 0.6]); };
+  const n = 4; for (let i = 0; i < n; i++) { const x = -W / 2 + (W * (i + 0.5)) / n; win(x, 0.27, 0.045, 0.1, lit && r() < 0.66); win(x, 0.57, 0.04, 0.085, lit && r() < 0.5); }
+  const dx = W * (r() < 0.5 ? -0.25 : 0.25), door = bow(0.062, 0.105); k.add('#120c08 .8', new THREE.ShapeGeometry(door, 8), dx, -0.06, 0.003); const df = bow(0.08, 0.105, 0.01); df.holes.push(new THREE.Path(door.getPoints(10))); k.add('stone:#d8d0bc', cut(df, 0.03, 0.003), dx, -0.06, -0.002); for (let i = 0; i < 4; i++) k.add('stone:#a39c8a', slab(0.2 - 0.0 * i, 0.014, 0.03, 0.003), dx, -0.03 - 0.014 * i, 0.03 + 0.022 * i);
+  const B = W * 0.52, bx = -Math.sign(dx) * W * 0.16; k.add('stone:#d8d0bc', slab(B, 0.016, 0.07, 0.004), bx, 0.258, 0.03); k.add('stone:#d8d0bc', slab(B, 0.01, 0.018, 0.003), bx, 0.322, 0.056); for (let i = 0; i < 15; i++) k.add('stone:#d8d0bc', lathe([[0.004, 0], [0.0068, 0.014], [0.0036, 0.028], [0.0062, 0.046], [0.004, 0.054]], 9), bx - B / 2 + 0.012 + (i * (B - 0.024)) / 14, 0.266, 0.056);
+  for (const y of [0.235, 0.52, H - 0.085]) k.add('stone:#cfc6b0', slab(W + 0.006, 0.016, 0.026, 0.004), 0, y, 0.006); for (let i = 0; i < 18; i++) k.add('stone:#cfc6b0', slab(0.014, 0.024, 0.026, 0.003), -W / 2 + 0.025 + i * 0.05, H - 0.105, 0.008);
+  return { k, glass, dx };
+}
+export default function () {
+  const s = new Stage({ sky: 0.1, far: 12, env: 0.75, back: 0x070b18, fov: 52, wide: 0.46 }), { r } = s, t = uniform(0), run = uniform(0);
+  s.fog(0x0c1222, 1.2, 6.5); s.mats.pane = s.lit(0xffb45c, 1.5);
+  const sides = [['#a5583c', '#c29a64'], ['#b98a72', '#8f4b3a'], ['#c4ab84', '#a06a52']], row = [];
+  for (const e of [-1, 1]) for (let i = 0; i < 6; i++) { const { k, glass, dx } = palace(r, sides[i % 3][e < 0 ? 0 : 1], true), g = new THREE.Group(); s.put(k, g, { cast: false }); s.scene.add(g); g.position.set(e * HALF, 0, 0); g.rotation.y = -e * PI / 2; row.push({ g, i, e }); for (const [x, y] of glass.slice(0, 2)) { const h = s.halo([1, 0.62, 0.26], 0.2, 2.4, g); h.h.position.set(x, y, 0.03); h.level.value = 0.3; }
+    const p = new Kit(); for (const q of [-0.2, 0.06]) { const P = 0.24; p.add('#e6dcc8 .5', disc(0.0085, P, 14), dx + q, -0.1, 0.13); p.add(i % 2 ? '#1c3f86 .45' : '#a3231c .45', tube(Array.from({ length: 50 }, (_, j) => { const a = j * 0.5; return [dx + q + 0.0066 * Math.cos(a), -0.1 + (P * j) / 50, 0.13 + 0.0066 * Math.sin(a)]; }), 0.0036, 90, 6)); p.add('gilt:#e2ae4c', new THREE.SphereGeometry(0.0115, 14, 10), dx + q, 0.148, 0.13); } p.add('#191512 .5 .4', lathe([[0.004, 0], [0.016, 0.006], [0.02, 0.034], [0.0235, 0.04], [0.008, 0.054], [0.002, 0.064]], 6), dx, 0.17, 0.05); s.put(p, g); const h = s.halo([1, 0.58, 0.24], 0.22, 2.3, g); h.h.position.set(dx, 0.19, 0.078); h.level.value = 0.8; }
+  const street = Array.from({ length: 4 }, () => s.point(0xff9a48, 1.5, 1.4));
+  // L'eau noire : elle renvoie les fenêtres.
+  const seaM = new THREE.MeshStandardNodeMaterial({ metalness: 0.0, roughness: 0.14 }), at = vec2(positionWorld.x, positionWorld.z.sub(0)), w = water(at, t.mul(1.6), 1.15, 0.5); seaM.colorNode = blend(vec3(0.006, 0.022, 0.03), vec3(0.1, 0.16, 0.16), w.foam.mul(0.16)); seaM.normalNode = transformNormalToView(normalize(vec3(w.lean.x.mul(0.5), 1, w.lean.y.mul(0.7)))); void run;
+  const sea = s.mesh(new THREE.PlaneGeometry(1.1, 10, 1, 1).rotateX(-PI / 2), seaM); sea.receiveShadow = true;
+  // Le Rialto au bout.
+  const br = new Kit(), arch = new THREE.Shape(); arch.moveTo(-0.75, -0.1); arch.lineTo(-0.42, -0.1); arch.absellipse(0, -0.1, 0.42, 0.4, PI, 0, true); arch.lineTo(0.75, -0.1); arch.lineTo(0.75, 0.26); arch.lineTo(0.16, 0.46); arch.lineTo(-0.16, 0.46); arch.lineTo(-0.75, 0.26); arch.lineTo(-0.75, -0.1); br.add('stone:#d8cfb8', cut(arch, 0.3, 0.006), 0, 0, -0.3);
+  for (let i = -5; i <= 5; i++) { const y = 0.46 - Math.max(0, Math.abs(i * 0.095) - 0.16) * 0.34, a = bow(0.027, 0.07), f = bow(0.04, 0.07, 0.008); f.holes.push(new THREE.Path(a.getPoints(8))); br.add('stone:#e2dac4', cut(f, 0.03, 0.002), i * 0.095, y, -0.05); br.add('pane', new THREE.ShapeGeometry(a, 8), i * 0.095, y, -0.045); br.add('stone:#e2dac4', slab(0.096, 0.014, 0.05, 0.003), i * 0.095, y - 0.004, -0.02); br.add('stone:#8f5a40', slab(0.1, 0.01, 0.09, 0.002), i * 0.095, y + 0.15, -0.06, 0.3); } for (let i = 0; i < 21; i++) { const a = PI * (i / 20); br.add('stone:#c9bfa6', slab(0.04, 0.05, 0.02, 0.004), 0.445 * Math.cos(a), -0.1 + 0.425 * Math.sin(a), 0.006, 0, 0, a - PI / 2); } const bridge = s.put(br); const far = s.point(0xffb866, 2.4, 1.2), wel = s.halo([1, 0.68, 0.34], 1.1, 2.2);
+  // La gondole.
+  const boat = new THREE.Group(), q = new Kit(); s.scene.add(boat);
+  { const N = 40, M = 14, pos = [], idx = [], uvs = []; for (let i = 0; i <= N; i++) { const u = i / N, z = 0.16 - 0.62 * u, wide = 0.058 * Math.sin(PI * clamp(0.16 + 0.84 * u, 0, 1)) ** 0.75 * (1 - 0.15 * u), rise = 0.05 * Math.max(0, (u - 0.62) / 0.38) ** 2 + 0.016 * Math.max(0, (0.2 - u) / 0.2) ** 2; for (let j = 0; j <= M; j++) { const a = PI * (j / M); pos.push(wide * Math.cos(a), -RADIUS - 0.006 - 0.036 * Math.sin(a) ** 0.7 + 0.026 + rise, z); uvs.push(u, j / M); } } for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const p = i * (M + 1) + j; idx.push(p, p + M + 1, p + 1, p + 1, p + M + 1, p + M + 2, p, p + 1, p + M + 1, p + 1, p + M + 2, p + M + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals(); const hull = new THREE.MeshPhysicalNodeMaterial({ color: 0x0b0a0c, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08, side: THREE.DoubleSide }); const nrm = g.attributes.normal; for (let i = 0; i < nrm.count; i++) { const x = pos[3 * i], y = -1; const l = Math.hypot(x * 12, y); nrm.setXYZ(i, (x * 12) / l, -0.5, 0); } s.mesh(g, hull, boat, { castShadow: !frugal, receiveShadow: true });
+    for (const e of [-1, 1]) { const P = Array.from({ length: 16 }, (_, i) => { const u = i / 15, z = 0.16 - 0.62 * u; return [e * 0.058 * Math.sin(PI * clamp(0.16 + 0.84 * u, 0, 1)) ** 0.75 * (1 - 0.15 * u), -RADIUS + 0.021 + 0.05 * Math.max(0, (u - 0.62) / 0.38) ** 2 + 0.016 * Math.max(0, (0.2 - u) / 0.2) ** 2, z]; }); q.add('gilt:#d9a748', tube(P, 0.0026, 60, 8)); } }
+  q.add('woodz:#3a2114', slab(0.086, 0.004, 0.26, 0.001), 0, -RADIUS - 0.0085, 0); q.add('cloth:#7c1420', slab(0.07, 0.007, 0.062, 0.003), 0, -RADIUS - 0.004, 0.0); q.add('gilt:#d9a748', new THREE.TorusGeometry(0.0165, 0.0022, 8, 30), 0, -RADIUS + 0.0005, 0, PI / 2); for (const e of [-1, 1]) q.add('cloth:#7c1420', slab(0.012, 0.02, 0.07, 0.005), e * 0.04, -RADIUS + 0.004, 0.005); q.add('woodx:#3a2114', slab(0.09, 0.006, 0.018, 0.002), 0, -RADIUS + 0.008, -0.14);
+  const fer = new THREE.Shape(); fer.moveTo(0, 0); fer.bezierCurveTo(0.004, 0.03, 0.008, 0.05, 0.03, 0.058); fer.bezierCurveTo(0.008, 0.07, -0.012, 0.062, -0.014, 0.03); for (let i = 0; i < 6; i++) { fer.lineTo(-0.014, 0.03 - i * 0.009); fer.lineTo(-0.032, 0.029 - i * 0.009); fer.lineTo(-0.032, 0.0245 - i * 0.009); fer.lineTo(-0.014, 0.0245 - i * 0.009); } fer.lineTo(0, -0.03); q.add('#cfd3d6 .2 1', cut(fer, 0.003, 0.0006), 0.0015, 0.055, -0.462, 0, -PI / 2, 0); q.add('#191512 .4 .4', lathe([[0.003, 0], [0.01, 0.004], [0.0125, 0.02], [0.0145, 0.024], [0.005, 0.032], [0.001, 0.038]], 6), 0.0, 0.028, -0.4); s.put(q, boat); const lan = s.point(0xffa655, 0.9, 1.5), lh = s.halo([1, 0.62, 0.28], 0.09, 2.2, boat); lh.h.position.set(0, 0.041, -0.385); lh.level.value = 0.9;
+  const moon = s.spot(0x9fb8ff, { at: [-0.3, 2.2, 0.8], to: [0, 0, -0.6], power: 2.2, angle: 0.5, far: 5, decay: 0.3 }), warm = s.point(0xffc48a, 0.7, 1.5); s.ambient(0x4a5c96, 0x3c2c24, 0.9);
+  let go = 0, vz = 0.2;
+  return {
+    stage: s,
+    set(m, dt, fresh) {
+      if (fresh) { go = 0; vz = 0.2; for (const p of row) p.n = 0; }
+      t.value = m.t; const want = m.won ? 0.75 : m.mode === 'perdu' ? 0 : m.live && !m.inside ? 0.16 : 0.34; vz += (want - vz) * (1 - Math.exp(-dt * 2.5)); go += vz * dt; const z = -go, over = m.mode === 'perdu' ? ease(m.since / 0.9) : 0, lean = m.x * 0.42 + Math.sign(m.x || 1) * 0.7 * over, heave = 0.006 * Math.sin(m.t * 1.7) - 0.03 * over;
+      boat.position.set(0.02 * Math.sin(m.t * 0.5), heave, z); boat.rotation.set(0.02 * Math.sin(m.t * 1.3), 0.04 * Math.sin(m.t * 0.5), -lean);
+      const slide = clamp(m.x * 0.019, -0.022, 0.022); s.ball.position.set(slide, 0.0 + 0.3 * slide * slide * 30, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), -lean).add(boat.position); if (over) s.ball.position.x += Math.sign(m.x || 1) * 0.06 * over, (s.ball.position.y -= 0.05 * over);
+      for (const p of row) { const span = 6 * LEN, base = p.i * LEN; p.g.position.z = -(base + Math.ceil((go - 0.5 - base) / span) * span); }
+      street.forEach((l, i) => { const n = Math.floor(go / LEN) + i; l.position.set((n % 2 ? 1 : -1) * (HALF - 0.1), 0.2, -n * LEN); l.intensity = 0.34; });
+      const d = m.won ? END * (1 - 0.0) : END; void d; const ahead = 1.1 + 3.2 * (1 - m.share) - (m.won ? 0.8 * ease(m.since / 1.3) : 0); bridge.position.z = z - ahead; far.position.set(0, 0.32, z - ahead + 0.2); far.intensity = 0.7; wel.h.position.set(0, 0.36, z - ahead + 0.06); wel.level.value = 0.16 + (m.won ? 0.3 * ease(m.since / 0.6) : 0);
+      sea.position.set(0, -0.052, z - 3.5); lan.position.set(boat.position.x, 0.06, z - 0.37); lan.intensity = 0.1; warm.position.set(0.05, 0.16, z + 0.12); warm.intensity = 0.075; moon.position.set(-0.3, 2.2, z + 0.8); moon.target.position.set(0, 0, z - 0.6);
+      s.look(0.03 - 0.02 * m.x, 0.125 + heave * 0.5, z + 0.34, 0.0, 0.07, z - 0.6, lean * 0.22);
+    },
+  };
+}

@@ -2,6 +2,7 @@
 import { Game as Base, allDown, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 
 const MAIN = ['orbite-g', 'machoire', 'cabine', 'abime', 'orbite-d'];
 const modes = [
@@ -56,7 +57,7 @@ export const ACT = {
 /** Le mécanisme propre à la table. */
 export const ENGINE = { key: 'ecluse', name: 'L’ÉCLUSE', sub: 'ENTREZ PAR L’ORBITE GAUCHE', arm: ['harpon'], need: 3, span: 30, avoid: ['orbite-g'], won: 'ÉCLUSE DÉVERSÉE' };
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'leviathan') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();

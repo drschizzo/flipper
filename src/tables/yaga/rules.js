@@ -4,6 +4,7 @@
 import { Game as Base, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 import { CRANS, SPIT } from './plan.js';
 
 const MAIN = ['sentier', 'oies', 'isba', 'mortier', 'orbite-d'];
@@ -72,7 +73,7 @@ export const RIDERS = [
 const RIDE = 20; // (s) un cavalier passé change ce qui compte
 const FACING = 15; // (s) elle reste de face après trois coups
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'yaga') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();

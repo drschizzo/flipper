@@ -2,6 +2,9 @@
 import { Game as Base, allDown, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { OUT, WithMoment } from '../../kit/moment.js';
+import { Lock } from '../../kit/lock.js';
+import { SAFE } from './plan.js';
 
 const MAIN = ['orbite-g', 'metro', 'echelle', 'bureau', 'orbite-d'];
 export const RULES = {
@@ -58,12 +61,12 @@ export const ENGINE = { key: 'combinaison', name: 'LA SERRURE PARLE', sub: 'LANC
 export const NOTICE = {
   lead: 'La nuit, la pluie, un quai. Une cliente qui ment, un coffre qui garde un secret, et un homme dont on ne voit que le chapeau.',
   multis: { casse: ['coffre', 'Chaque coup sur la porte du coffre donne un chiffre de la combinaison ; du bon côté de la molette, la flèche rouge, il en donne deux. Au troisième, la porte s’ouvre : entrez.'], descente: ['telephone', 'Éventrez les trois caisses du quai : le téléphone sonne. Vous avez trente secondes pour décrocher.'] },
-  engine: ['combinaison', 'Trois passages par la porte à tambour ou par le passage, et la serrure se laisse écouter. Lancez la bille sur la porte : elle y reste collée, et la molette tourne seule. Un batteur l’arrête : trois fois sur le trait rouge, et le coffre s’ouvre.'],
+  engine: ['combinaison', 'Trois passages par la porte à tambour ou par le passage, et la serrure se laisse écouter. Lancez la bille sur la porte : vous entrez avec elle dans la serrure. Chaque batteur y freine un disque ; quand le cliquetis sonne creux, l’encoche arrive. Ouvrez les trois passages avant le retour du gardien : en Descente, l’homme au chapeau perd une étape. Ensuite, dans la même partie, la molette tourne seule, et un batteur l’arrête trois fois sur le trait rouge.'],
   more: [['tambour', 'La porte à tambour', 'La bille pousse les battants et sort à gauche ou à droite. Du côté allumé, vous tenez votre homme : prime doublée à chaque fois.'], ['metro', 'Le métro aérien', 'La rame prend la bille en gare. Avant l’embranchement, un batteur change l’aiguille : à droite, le terminus et le batteur droit ; à gauche, le dépôt, parmi les réverbères.'], ['bureau', 'Le bureau', 'Pour une affaire nouvelle, le barillet tourne : chaque coup de batteur passe à la chambre suivante. Puis le revolver vous rend la bille.'], ['projecteur', 'Le projecteur', 'Une bille passée dans sa lumière double le grand tir qui suit, pendant trois secondes.'], ['temoin', 'Le témoin', 'Pendant une affaire : 8 s de plus. Sinon, il change la suivante. Il donne aussi la bille en plus, quand elle est allumée.']],
 };
 
 const HOUR = (h) => String(h || 12).padStart(2, '0');
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithMoment(WithEngine(ByMissions(Base, ACT), ENGINE)) {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();
@@ -229,6 +232,7 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
   _combinaison(e, keys, q, M) {
     if (e.type !== 'combinaison') return;
     const next = () => this.say(`CHIFFRE ${M.digit + 1} : LE ${HOUR(M.goal[M.digit])}`, 'UN BATTEUR ARRÊTE LA MOLETTE', 7, 'molette');
+    if (e.name === 'prise' && this.staged && !this.tried) return this.listen(e.ball);
     if (e.name === 'prise') { this.protect(); this.sound('lock', 1); next(); }
     if (e.name === 'cran' || e.name === 'rate') {
       this.sound(e.name === 'cran' ? 'step' : 'warning', e.n * 2);
@@ -236,6 +240,34 @@ export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
     }
     if (e.name === 'ouverte') { this.protect(); this.mastered(5000000, 'TROIS CHIFFRES JUSTES'); if (!this.nested) this.unlock(); }
     if (e.name === 'perdue') { this.protect(); this.add(400000 * e.good); this.say(`${e.good} CHIFFRE${e.good > 1 ? 'S' : ''} SUR 3`, money(400000 * e.good), 1.8, 'molette'); this.stow(); }
+  }
+  // ── Le grand moment : la bille entre dans la serrure
+  /** Centre de la molette : c'est par là qu'on entre. */
+  get door() { return [SAFE.x, SAFE.front - 0.004, 0.051]; }
+  listen(b) {
+    const m = new Lock(this, Math.floor(this.now * 200) % 2 ? 1 : -1);
+    m.hint = (i) => this.say(...[['ÉCOUTEZ', 'BATTEUR GAUCHE : FREINEZ À L’ENCOCHE'], ['L’AUTRE MAIN', 'BATTEUR DROIT : FREINEZ À L’ENCOCHE'], ['LES DEUX', 'TENEZ L’UN, ARRÊTEZ L’AUTRE']][i], 60, null);
+    this.home = [b.x, b.y, b.z];
+    this.sound('lock', 1);
+    this.say('DANS LA SERRURE', 'LE GARDIEN FAIT SA RONDE', 60, null);
+    this.engage(m);
+  }
+  /** La table est arrêtée : la bille monte à la molette, puis, la serrure vaincue, la porte s'ouvre. */
+  during(m) {
+    if (m.since <= 0.006 && (m.mode === 'gagne' || m.mode === 'perdu')) this.say(...(m.won ? ['CLAC !', 'LE COFFRE S’OUVRE'] : ['LE GARDIEN !', 'LA SERRURE SE TAIT']), 60, null);
+    const { ball } = this.table.engine, [x, y, z] = this.home, k = Math.min(1, m.t / 0.5) ** 2;
+    if (ball) Object.assign(ball, m.leaving ? { x, y, z } : { x: x + (SAFE.x - x) * k, y: y + (SAFE.front - 0.012 - y) * k, z: z + (0.051 - z) * k });
+    if (m.won && m.leaving) this.table.dial.open = Math.max(0, Math.min(1, (m.out / OUT - 0.5) / 0.5));
+  }
+  resume(won) {
+    const M = this.table.engine, b = M.ball;
+    Object.assign(M, { ball: null, out: false, done: 0 });
+    if (b) Object.assign(b, { held: null, vx: -0.2, vy: -0.5 });
+    this.protect();
+    if (!won) { this.add(1000000); this.say('LE GARDIEN !', 'LA SERRURE SE TAIT', 2.2, null); return this.stow(); }
+    this.mastered(5000000);
+    if (!this.nested) this.unlock();
+    else if (this.weaken((s) => s.do === 'seal_')) this.say('LE COFFRE A PARLÉ', 'L’HOMME AU CHAPEAU PERD UNE ÉTAPE', 3.4, 'jackpot');
   }
   tilts() { super.tilts?.(); Object.assign(this, { opened: false, digits: 0, ringing: 0, chamber: 0 }); }
   paused() { return super.paused() || !!this.table.train.ball; }

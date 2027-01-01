@@ -2,6 +2,7 @@
 import { Game as Base, allDown } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 import { GATE, SERPENT } from './plan.js';
 
 const MAIN = ['orbite-g', 'liane', 'temple', 'volcan', 'orbite-d'];
@@ -51,7 +52,7 @@ export const ACT = {
 /** Le mécanisme propre à la table. */
 export const ENGINE = { key: 'totem', name: 'LE TOTEM', won: 'LE TOTEM EST APAISÉ' };
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'volcan') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();

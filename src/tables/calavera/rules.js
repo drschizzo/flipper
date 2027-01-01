@@ -3,6 +3,7 @@
 import { Game as Base, allDown, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 import { SPIT } from './plan.js';
 
 const MAIN = ['castillo', 'allee', 'petales', 'crane', 'orbite-d'];
@@ -68,7 +69,7 @@ const NAMES = ['LA GUITARE', 'LA TROMPETTE', 'LA CONTREBASSE', 'LE TAMBOUR'];
 const BAL = 25; // (s) tout compte double
 const BITES = 6;
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'calavera') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();

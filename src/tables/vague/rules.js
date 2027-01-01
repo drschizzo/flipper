@@ -2,6 +2,7 @@
 import { Game as Base } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 
 const MAIN = ['orbite-g', 'crete', 'fuji', 'vent', 'orbite-d'];
 export const VIEWS36 = 36;
@@ -64,7 +65,7 @@ export const NOTICE = {
   more: [['barque', 'Les trois barques', 'Un coup charge une barque, elle s’enfonce. Les trois chargées, le Fuji est ouvert 25 s.'], ['maree', 'L’échelle de marée', 'Trois coups : marée haute. Tous les tirs comptent double pendant 25 s, et la houle forcit.'], ['vue', 'Les trente-six vues', 'Chaque tir en ajoute une, une cible aussi. À la douzième, à la vingt-quatrième et à la trente-sixième, une prime.'], ['cachet', 'Le cachet rouge', 'Pendant une mission : 8 s de plus. Sinon, il choisit la suivante.']],
 };
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'vague') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();

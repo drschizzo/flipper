@@ -3,6 +3,7 @@
 import { Game as Base, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 import { LOCK } from './plan.js';
 
 const MAIN = ['orbite-g', 'rialto', 'canal', 'soupirs', 'lion', 'orbite-d'];
@@ -65,7 +66,7 @@ export const ENGINE = { key: 'gondole', name: 'UN PASSAGER', sub: 'PRENEZ LE CAN
 const FULL = 26; // crans de marée
 const HIGH = 28; // (s) d'eau haute
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'venise') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();

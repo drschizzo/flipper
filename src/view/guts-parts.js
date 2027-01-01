@@ -12,9 +12,12 @@ export const pose = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, k = 1) => new 
 /** Teinte, rugosité, métal, fleurs de zinc. */
 const SKINS = {
   zinc: [0xc4c7ca, 0.42, 1, 1], steel: [0xb4b9bf, 0.2, 1, 0], brass: [0xcf9a3e, 0.24, 1, 0], silver: [0xf0ede6, 0.14, 1, 0], iron: [0x3c3836, 0.5, 1, 0],
+  gun: [0x565c66, 0.38, 1, 0.35], gold: [0xe2a63a, 0.2, 1, 0], brake: [0x8f2014, 0.72, 0, 0], red: [0xa8141a, 0.32, 0, 0], note: [0xaab393, 0.86, 0, 0], velvet: [0x4a0a10, 0.95, 0, 0],
   bake: [0x34130b, 0.24, 0, 0], black: [0x100e0e, 0.3, 0, 0], fibre: [0x7c3b20, 0.68, 0, 0], rubber: [0x14110f, 0.85, 0, 0], lace: [0xc9b88f, 0.8, 0, 0], kraft: [0x7d5730, 0.62, 0, 0],
 };
-/** Des géométries rangées par matière. */
+/** Une teinte écrite sur place : `#7a3320 .5 0`, soit couleur, rugosité, métal. */
+const inline = (kind) => { if (kind[0] !== '#') return null; const [c, rough = 0.6, metal = 0, zinc = 0] = kind.split(' '); return [new THREE.Color(c), +rough, +metal, +zinc]; };
+/** Des géométries rangées par matière ; `stone:#c8b48a`, une matière peinte et sa teinte. */
 export class Kit {
   constructor() { this.lists = new Map(); this.tags = []; }
   add(kind, g, ...at) {
@@ -37,11 +40,15 @@ export class Kit {
   merged() {
     const out = new Map(), put = (k, g) => (out.get(k) ?? out.set(k, []).get(k)).push(g);
     for (const [kind, list] of this.lists) for (const g of list) {
-      const s = SKINS[kind];
-      if (!s) { put(kind, g); continue; }
-      const n = g.attributes.position.count, tone = new Float32Array(3 * n), finish = new Float32Array(3 * n), c = new THREE.Color(s[0]);
-      for (let i = 0; i < n; i++) (tone.set([c.r, c.g, c.b], 3 * i), finish.set(s.slice(1), 3 * i));
-      g.setAttribute('tone', new THREE.BufferAttribute(tone, 3)); g.setAttribute('finish', new THREE.BufferAttribute(finish, 3));
+      const s = SKINS[kind] ?? inline(kind), [stuff, hue] = kind.split(':'), n = g.attributes.position.count;
+      if (!s && !hue) { put(kind, g); continue; }
+      const tone = new Float32Array(3 * n), c = new THREE.Color(s ? s[0] : hue);
+      for (let i = 0; i < n; i++) tone.set([c.r, c.g, c.b], 3 * i);
+      g.setAttribute('tone', new THREE.BufferAttribute(tone, 3));
+      if (!s) { put(stuff, g); continue; }
+      const finish = new Float32Array(3 * n);
+      for (let i = 0; i < n; i++) finish.set(s.slice(1), 3 * i);
+      g.setAttribute('finish', new THREE.BufferAttribute(finish, 3));
       put('skin', g);
     }
     return new Map([...out].map(([k, l]) => [k, mergeGeometries(l)]));
@@ -95,6 +102,8 @@ function reel(q, m, r, h, mark, lug = true) {
   }
   return q.put(k, m);
 }
+
+export { cut, disc, hole, lathe, plate, reel, screw, slab, spring, tube };
 
 // ── Pièces
 /** Électro-aimant à noyau plongeur, sur son étrier : ce qui claque derrière chaque batteur. */

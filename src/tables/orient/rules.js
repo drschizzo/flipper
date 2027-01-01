@@ -4,6 +4,7 @@
 import { Game as Base, money } from '../../kit/game.js';
 import { ByMissions } from '../../kit/act.js';
 import { WithEngine } from '../../kit/engines.js';
+import { WithFeat } from '../../kit/moments.js';
 import { WAYS } from './plan.js';
 
 const MAIN = ['viaduc', 'plaque', 'gare', 'foyer', 'valises', 'wagon'];
@@ -77,7 +78,7 @@ export const NOTICE = {
 export const ENGINE = { key: 'vapeur', name: 'SOUS PRESSION', sub: 'L’AIGUILLE AU ROUGE !', arm: ['foyer'], need: 3, span: 45, avoid: [], won: 'LES SOUPAPES CHANTENT' };
 const SIDE = { 1: 'GAUCHE', '-1': 'DROITE' };
 
-export class Game extends WithEngine(ByMissions(Base, ACT), ENGINE) {
+export class Game extends WithFeat(WithEngine(ByMissions(Base, ACT), ENGINE), 'orient') {
   constructor(world) { super(world, RULES); }
   fresh() {
     this.shut();
