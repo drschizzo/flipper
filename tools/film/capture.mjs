@@ -20,7 +20,7 @@ try {
   await cmd('Runtime.enable');
   await cmd('Page.navigate', { url: `http://localhost:5310/tools/film/index.html?port=${server.address().port}&w=${w}&h=${h}&fin=${fin}&de=${a / 60}&a=${(Number(b) + 1) / 60}` });
   let was = '';
-  for (let i = 0; i < 1200; i++) { await nap(0.5); const [s, p] = JSON.parse(await run('return JSON.stringify([globalThis.etat, globalThis.panne])').catch(() => '[]')) ; if (p) console.log('PANNE', p); if (s !== was) console.log((was = s), new Date().toISOString().slice(14, 19)); if (s === 'prêt') break; }
+  for (let i = 0; i < 1200; i++) { await nap(0.5); const [s, p] = JSON.parse(await run('return JSON.stringify([globalThis.etat, globalThis.panne])').catch(() => '[]')) ; if (p) console.log('PANNE', p); if (s != null && s !== was) console.log((was = s), new Date().toISOString().slice(14, 19)); if (s === 'prêt') break; if (was !== '' && s == null) throw new Error('la page a planté au chargement : trop de tables à la fois, rendre un morceau plus court'); }
   await run(`film.wake(${a})`);
   const t0 = performance.now();
   for (let k = Number(a); k <= Number(b); k += Number(by)) { await run(`await film.shoot(${k}, ${subs ?? 'null'})`); if ((k - a) % 60 === 0) console.log(k, ((performance.now() - t0) / 1000).toFixed(1)); }

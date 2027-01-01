@@ -1,70 +1,65 @@
-// Cherche, table par table, une vraie trajectoire dont les chocs tombent sur les notes.   node tools/film/cherche.mjs [secondes par table] [table…]
+// Cherche, table par table, une belle partie : la vraie physique, les vraies règles, un robot aux batteurs, à vitesse réelle. Rien n'est
+// plié à la musique ; on joue beaucoup, et on garde la prise que l'on aurait envie de revoir.   node tools/film/cherche.mjs [secondes] [table…]
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import os from 'node:os';
-import { fileURLToPath } from 'node:url';
-import { MELODY, STAGES, time } from './partition.js';
-import { Take, blows, make } from './simule.js';
+import TAKES from './prises.js';
+import { PLAYED } from './partition.js';
+import { Take, door, make } from './simule.js';
+import { crossing, stay } from './dedans.js';
 
-const OUT = new URL('./prises.json', import.meta.url).pathname;
-/** Accorde les chocs aux notes : [score, [[s, t], …]] ; le temps du film s'étire un peu entre deux chocs. */
-export function tune(hits, notes, end, leave, [lo, hi]) {
-  // états : (choc, note) ; départ (0, 0), arrivée (chute, départ)
-  const E = [{ s: 0, k: 0 }, ...hits, { s: end, k: 0 }], N = [{ t: 0, w: 0 }, ...notes.filter((n) => n.t < leave - 0.04), { t: leave, w: 0 }];
-  const best = E.map(() => N.map(() => null));
-  best[0][0] = { v: 0, from: null };
-  for (let e = 1; e < E.length; e++) for (let n = 1; n < N.length; n++) {
-    if ((e === E.length - 1) !== (n === N.length - 1)) continue;
-    let missed = 0;
-    for (let p = e - 1; p >= 0; p--) {
-      for (let m = n - 1; m >= 0; m--) {
-        const b = best[p][m]; if (!b) continue;
-        const r = (E[e].s - E[p].s) / (N[n].t - N[m].t); if (r < lo || r > hi) continue;
-        const v = b.v + E[e].k * (0.5 + N[n].w) + (E[e].k > 0.3 ? N[n].w * 0.8 : 0) - missed - 0.25 * Math.abs(Math.log(r)) - 0.0;
-        if (!best[e][n] || v > best[e][n].v) best[e][n] = { v, from: [p, m] };
-      }
-      missed += 1.3 * E[p].k + 0.05;
-    }
+const LAND = { lo: [0.12, 0.5], hi: [0.44, 0.95] };
+/** Joue une prise ; rend sa note, ou null. */
+function play(id, build, shot, inside) {
+  const game = build(), w = game.table.well, at = inside ? door(id, game.table.places) : null;
+  if (Math.hypot(shot.x - w.x, shot.y - w.y) < w.r + 0.03) return null;
+  const take = new Take(game, shot); take.to(0.0001);
+  const b = take.ball; if (b.contacts > 1 || b.track) return null;
+  let low = 9, high = 0, left = 9, right = 0, hidden = 0, slow = 0, near = { d: 9, s: 0 }, pulled = 0;
+  for (let s = 0.02; s < 9.5 && !take.fell; s += 0.02) {
+    take.to(s);
+    if (!game.world.balls.includes(b) || b.y < 0.02 || b.x > 0.555) return null;
+    (low = Math.min(low, b.y)), (high = Math.max(high, b.y)), (left = Math.min(left, b.x)), (right = Math.max(right, b.x));
+    if (b.held && !take.fell) hidden += 0.02;
+    else if (Math.hypot(b.vx, b.vy) < 0.18 && s > 0.5) slow += 0.02;
+    if (w.open && w.since > 0.3) pulled += 0.02;
+    if (at && s > 1.2 && s < 4) { const d = Math.hypot(b.x - at[0], b.y - at[1]); if (d < near.d) near = { d, s }; }
   }
-  const last = best.at(-1).at(-1);
-  if (!last) return null;
-  const path = [];
-  for (let e = E.length - 1, n = N.length - 1; ; ) { path.unshift([E[e].s, N[n].t, E[e].kind ?? null]); const f = best[e][n].from; if (!f) break; [e, n] = f; }
-  return { v: last.v, path };
+  const { fell, events } = take;
+  if (!fell || fell.s < (inside ? 3.6 : 4.2) || events.some((e) => e.type === 'tilt' || e.type === 'shove') || (inside && (near.d > 0.075 || fell.s - near.s < 1.2 || fell.s - near.s > 4))) return null;
+  // Ce qui plaît : deux ou trois vrais coups de batteur, des bouées, des cibles, tout le plateau ; ni attente, ni bille aspirée.
+  let bats = 0, last = -1, hits = 0; const kinds = {}, aims = new Set();
+  for (const e of events) {
+    if (e.s < 0.05) continue;
+    if (e.type === 'hit' && e.material === 'flipper' && e.strength > 0.9 && e.s - last > 0.25) (bats++), (last = e.s);
+    if (['bumper', 'sling', 'target', 'drop', 'mec', 'kick', 'spin'].includes(e.type)) { kinds[e.type] = (kinds[e.type] ?? 0) + 1; if (e.type !== 'spin') hits++; if (e.type === 'target') aims.add(e.name); }
+  }
+  if (!bats) return null;
+  const v = 1.6 * Math.min(3, bats) + 0.5 * Math.min(6, hits) + 1.2 * Object.keys(kinds).length + 0.8 * Math.min(3, aims.size) + 3 * (high - low) + 2 * (right - left) - 3 * hidden - 2.5 * slow - 1.5 * pulled - 1.6 * Math.max(0, fell.s - 5.6) - 18 * (inside ? near.d : 0) + Math.min(1.5, Math.hypot(fell.vx, fell.vy));
+  return { v, shot, secs: fell.s, door: inside ? near.s : undefined, fell, told: `${bats} batteurs, ${JSON.stringify(kinds)}, caché ${hidden.toFixed(1)}, lent ${slow.toFixed(1)}, aspirée ${pulled.toFixed(1)}` };
 }
-const notesOf = ({ at, leave }) => { const t0 = time(at), l = []; for (let b = at + 0.5; b < leave; b += 0.5) { const m = MELODY.find((q) => q.b === b); l.push({ t: time(b) - t0, w: m ? (m.d > 0.5 ? 1.25 : 1) : 0.45 }); } return l; };
 
-if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [secs = 60, ...ids] = process.argv.slice(2), book = existsSync(OUT) ? JSON.parse(readFileSync(OUT)) : {}, cores = Math.min(9, os.cpus().length - 1);
-  const todo = STAGES.filter((q) => q.next - q.at > 1 && (!ids.length || ids.includes(q.id)));
-  await Promise.all(Array.from({ length: cores }, (_, k) => new Promise((ok, no) => new Worker(new URL(import.meta.url), { workerData: { secs: Number(secs), todo, k, cores } })
-    .on('message', ({ id, best }) => { if (best && (!book[id] || best.v > book[id].v || ids.includes('neuf'))) { book[id] = best; } }).on('exit', ok).on('error', no))));
-  writeFileSync(OUT, JSON.stringify(book, null, 1));
-  for (const { id } of todo) { const b = book[id]; console.log(id.padEnd(10), b ? `${b.v.toFixed(1)}  ${b.path.map(([s, t, k]) => `${t.toFixed(2)}${k ? ':' + k : ''}`).join(' ')}` : '—'); }
-} else if (!isMainThread) {
+if (isMainThread) {
+  const [secs = 50, ...ids] = process.argv.slice(2), todo = PLAYED.filter(([id]) => !ids.length || ids.includes(id)), cores = Math.min(8, os.cpus().length - 2), book = { plays: { ...TAKES.plays }, stays: {} }, found = {};
+  await Promise.all(Array.from({ length: cores }, (_, k) => new Promise((ok, no) => new Worker(new URL(import.meta.url), { workerData: { secs: Number(secs) / todo.length, todo, k } })
+    .on('message', ({ id, best }) => { if (best && (!found[id] || best.v > found[id].v)) found[id] = best; }).on('exit', ok).on('error', no))));
+  Object.assign(book.plays, found);
+  for (const [id, o] of PLAYED) { if (o?.dedans) book.stays[id] = stay(id); if (o?.envers) book.cross = crossing(); }
+  writeFileSync(new URL('./prises.js', import.meta.url), `// Écrit par cherche.mjs\nexport default ${JSON.stringify(book, null, 1)};\n`);
+  for (const [id] of todo) { const b = found[id]; console.log(id.padEnd(10), b ? `${b.v.toFixed(1)}  ${b.secs.toFixed(2)} s  ${b.told}${b.door ? `, objet à ${b.door.toFixed(2)} s` : ''}` : '—'); }
+  console.log('dans les objets', book.stays, 'machine', book.cross);
+} else {
   const { secs, todo, k } = workerData;
-  for (const stage of todo) {
-    const { id, at, leave } = stage, build = await make(id), notes = notesOf(stage), span = time(leave) - time(at), long = span > 0.9, lim = long ? [0.62, 1.6] : [0.5, 2.6], max = span * lim[1];
+  for (const [id, o] of todo) {
+    const build = await make(id);
     let best = null, r = (k * 104729 + 17) >>> 0;
-    const rnd = () => ((r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 2 ** 32);
-    const until = performance.now() + secs * 1000;
+    const rnd = () => ((r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 2 ** 32), until = performance.now() + secs * 1000;
     while (performance.now() < until) {
-      const game = build(), w = game.table.well, a = rnd() * 2 * Math.PI, v = (long ? 0.4 : 0.8) + 2 * rnd(), near = best && rnd() < 0.45;
-      const shot = near ? { ...best.shot, x: best.shot.x + 0.004 * (rnd() - 0.5), y: best.shot.y + 0.004 * (rnd() - 0.5), vx: best.shot.vx * (0.95 + 0.1 * rnd()), vy: best.shot.vy * (0.95 + 0.1 * rnd()), open: rnd() < 0.5 ? best.shot.open : span * (0.4 + 0.7 * rnd()), seed: rnd() < 0.7 ? best.shot.seed : Math.floor(rnd() * 1e6) }
-        : { x: 0.05 + 0.46 * rnd(), y: 0.25 + 0.8 * rnd(), vx: v * Math.cos(a), vy: v * Math.sin(a), seed: Math.floor(rnd() * 1e6), open: span * (long ? 0.45 + 0.6 * rnd() : 0.3 * rnd()) };
-      shot.since = 1 + 5 * rnd();
-      if (near && rnd() < 0.5) shot.since = best.shot.since;
-      if (Math.hypot(shot.x - w.x, shot.y - w.y) < w.r + 0.02) continue;
-      const take = new Take(game, shot);
-      take.to(0.0001);
-      const b = take.ball, free = b.contacts <= 1 && !b.track && b.z < 0.02; if (!free) continue;
-      let low = b.y, high = b.y, hidden = 0, bad = false;
-      for (let s = 0.02; s < max && !take.fell; s += 0.02) { take.to(s); low = Math.min(low, b.y); high = Math.max(high, b.y); if (b.held && !take.fell) hidden += 0.02; if (!game.world.balls.includes(b) || b.y < 0.03 || b.x > 0.555) { bad = true; break; } }
-      if (bad || !take.fell || take.events.some((e) => e.type === 'shove' || e.type === 'tilt')) continue;
-      const m = tune(blows(take.events, take.fell.s), notes, take.fell.s, span, lim); if (!m) continue;
-      const kinds = new Set(m.path.map((q) => q[2]).filter(Boolean));
-      m.v += 0.6 * kinds.size + 5 * (high - low) - 5 * hidden;
-      if (!best || m.v > best.v) best = { v: m.v, shot, path: m.path, fell: take.fell };
+      // Elle arrive doucement, n'importe où au milieu : la pente fait le reste.
+      const a = rnd() * 6.283, v = 0.1 + 0.5 * rnd(), near = best && rnd() < 0.3;
+      const shot = { x: LAND.lo[0] + (LAND.hi[0] - LAND.lo[0]) * rnd(), y: LAND.lo[1] + (LAND.hi[1] - LAND.lo[1]) * rnd(), vx: v * Math.cos(a), vy: v * Math.sin(a), seed: Math.floor(rnd() * 1e6), open: id === 'comptoir' ? 99 : 3 + 3 * rnd(), since: 0 };
+      const b = play(id, build, near ? { ...best.shot, seed: rnd() < 0.5 ? shot.seed : best.shot.seed, open: id === 'comptoir' ? 99 : rnd() < 0.5 ? shot.open : best.shot.open } : shot, !!o?.dedans);
+      if (b && (!best || b.v > best.v)) best = b;
     }
     parentPort.postMessage({ id, best });
   }

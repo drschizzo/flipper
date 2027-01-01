@@ -71,18 +71,19 @@ def fichier_son(p):
 KIT = 'Ultrabeat Samples/Indie Disco/SS_Kit04_'
 claire = [fichier_son(KIT + 'Snare_%d.aif' % k) for k in (1, 2)]; crash = fichier_son(KIT + 'Crash.aif'); pied = fichier_son(KIT + 'Kick_1.aif')
 # ── L'orchestre, phrase après phrase : une clarinette de café, puis le bastringue, puis tout l'Opéra-Bouffe
+GROW = 7.4 / (len(J['keys']) - 1)  # l'orchestre se remplit doucement, et s'arrête bien avant le tutti : un air de café, pas une charge
 beat = J['beats']; dessous = lambda n, ch: max([c + o for c in ch for o in (-24, -12, 0, 12) if n - 9 <= c + o <= n - 3], default=n - 12)
 for m in J['melody']:
-    p, t, n, d = m['phrase'], m['t'], m['n'], m['end'] - m['t']; a = 1.12 if m['b'] % 2 == 0 else .95; s = min(d * .7, .26) if m['d'] <= 1 else d * .8; ch = J['chords'][int(m['b'] * 2)]; u = p / 12
+    p, t, n, d = m['phrase'] * GROW, m['t'], m['n'], m['end'] - m['t']; a = 1.12 if m['b'] % 2 == 0 else .95; s = min(d * .7, .26) if m['d'] <= 1 else d * .8; ch = J['chords'][int(m['b'] * 2)]; u = p / 12
     joue('cl', n + 24, t, s, (.62 if p < 4 else .4) * a, -.25, .3, True)
     if p >= 1: joue('fl', n + 36, t, s, (.34 + .1 * u) * a, .25, .35, True)
-    if p in (2, 3, 4): joue('cor', n + 12, t, s, .4 * a, .3, .4, True)
+    if 2 <= p < 5: joue('cor', n + 12, t, s, .4 * a, .3, .4, True)
     if p >= 4: joue('tp', n + 12, t, s, (.5 + .3 * u) * a, .12, .35, True); joue('vl', n + 24, t, d * .85, .28 * a, -.45, .4)
     if p >= 6: joue('tp', dessous(n, ch) + 12, t, s, (.3 + .2 * u) * a, .35, .35)
     if p >= 8: joue('tb', n, t, s, .5 * a, -.2, .35, True); joue('vl', n + 36, t, d * .85, .26 * a, -.4, .4); joue('cor', n + 12, t, s, .4 * a, -.45, .45)
     if p >= 10: joue('tp', n + 24 if n <= 15 else n + 12, t, s, .42 * a, 0, .4, True); joue('fl', n + 24, t, s, .3, .4, .4)
 for h in range(int(J['melody'][-1]['b'] * 2) + 1):
-    b = h / 2; t = beat[h]; p = int(b // 8); ch = J['chords'][h]; e = beat[h + 1] - t; u = p / 12
+    b = h / 2; t = beat[h]; p = int(b // 8) * GROW; ch = J['chords'][h]; e = beat[h + 1] - t; u = p / 12
     if h % 2 == 0:
         v = ch[0] - (0 if b % 2 == 0 else 5)
         joue('cb', v - 12, t, max(.16, e * .9), .8 - .25 * u, 0, .12)
@@ -119,17 +120,17 @@ for t0, name, g, rate, pan in sorted(J['sounds']):
     if t0 - last.get(name, -1) < .012 or g < .012: continue
     last[name] = t0; o, n = J['names'][name][rng.integers(4)]; x = bank[o:o + n]
     if abs(rate - 1) > .005: x = np.interp(np.arange(0, n - 1, rate), np.arange(n), x)
-    put(x, t0, min(1.6, g) * (.62 if t0 < 19 else .5), pan * .7, 0, 'sfx')
+    put(x, t0, min(1.6, g) * .6, pan * .7, 0, 'sfx')
 # ── Le vent de la chute
 for d in J['dives']:
-    a, b = d['from'], d['to']; T = b - a; last_one = b >= END - 1e-6
-    t = np.arange(int((T + .35) * R)) / R; u = np.clip(t / T, 0, 1); x = rng.normal(0, 1, len(t))
-    if last_one: sh = np.where(u < .12, np.sin(np.pi * np.clip(u / .12, 0, 1)) * .8, 0) + np.clip((u - .6) / .36, 0, 1) ** 2.2 * (u < .99)
-    else: sh = np.sin(np.pi * np.clip(t / (T + .1), 0, 1)) ** 1.5
+    a, b = d['from'], d['to']; T = b - a; t = np.arange(int((T + .35) * R)) / R; u = np.clip(t / T, 0, 1); x = rng.normal(0, 1, len(t))
+    if d.get('long'):  # un souffle continu, qui s'ouvre à chaque fenêtre
+        sh = .5 * np.minimum(1, t / 1.5) * np.clip((T + .1 - t) / 3.2, 0, 1) ** 1.2
+        for w in d['windows']: sh = sh * (1 + .7 * np.exp(-((t - (w - a) - .12) / .13) ** 2))
+        y = filt(x, 'band', [300, 1500]) * 1.2
+    else: sh = np.sin(np.pi * np.clip(t / (T + .1), 0, 1)) ** 1.5; y = filt(x, 'band', [250, 900]) * (1 - u) + filt(x, 'band', [900, 3000]) * u
     sh = np.convolve(sh, np.ones(900) / 900, 'same')
-    y = filt(x, 'band', [250, 900]) * (1 - u) + filt(x, 'band', [900, 4200]) * u
-    put(y * sh, a, .5 if d['quick'] >= 4 else .28, 0, .4)
-    if not last_one and d['quick'] >= 4: put(grosse(.22), b, .5, 0, .3)
+    put(y * sh, a, .3, 0, .4); put(grosse(.22), b, .35, 0, .3)
 # ── Salle et mélange
 ir_t = np.arange(int(2.2 * R)) / R; ir = np.stack([sum(filt(rng.normal(0, 1, len(ir_t)), 'band', f) * np.exp(-ir_t / d) for f, d in (([120, 500], .3), ([500, 2000], .26), ([2000, 7000], .15))) * np.minimum(1, ir_t / .02) for _ in range(2)]); ir[:, :int(.014 * R)] = 0; ir /= np.sqrt((ir ** 2).sum(1, keepdims=True))
 box = np.stack([bank[o:o + n] for o, n in J['names']['caisse']])
@@ -137,12 +138,12 @@ wet = np.stack([fftconvolve(bus['salle'][k], ir[k])[:L] for k in range(2)]); kno
 knock = np.stack([np.tanh(1.5 * filt(k, 'high', 70)) / 1.5 for k in knock])  # francs, sans écraser l'orchestre
 music = bus['sec'] + .8 * wet
 music = np.stack([k + .7 * filt(k, 'high', 2600, 1) - .35 * filt(k, 'low', 90, 1) for k in music])  # plus d'air, moins de ventre
-# L'orchestre s'efface un rien sous les chocs du début, puis tout monte ensemble.
-t = np.arange(L) / R; rise = np.interp(t, [0, 8, 19, 27.5, 31.8, 33, END], [.95, 1., .95, 1.05, 1.2, 1.0, .85])
-mix = music * rise * .5 + knock * np.interp(t, [0, 19, 27.5, 32], [.42, .42, .4, .36])
+# Le jeu devant, l'orchestre juste derrière.
+t = np.arange(L) / R; rise = np.interp(t, [0, .5 * c, c, c + 1.2, END], [.8, .85, 1., .95, .8])
+mix = music * rise * .5 + knock * .55
 tail = mix[:, N:].copy(); mix = mix[:, :N]; fade = np.ones(tail.shape[1]); mix[:, :tail.shape[1]] += tail[:, :N] * .8  # la queue du dernier son passe sur le début : la boucle ne s'entend pas
 
-for a in range(0, 36, 3): print(a, 'orchestre %.3f  chocs %.3f' % tuple(np.sqrt((b[:, a * R:(a + 3) * R] ** 2).mean()) for b in (music * rise * .5, knock * .42)))
+for a in range(0, int(END) - 2, 3): print(a, 'orchestre %.3f  chocs %.3f' % tuple(np.sqrt((b[:, a * R:(a + 3) * R] ** 2).mean()) for b in (music * rise * .5, knock * .55)))
 mix = np.stack([filt(k, 'high', 28) for k in mix]); np.save(D + '/brut.npy', mix)
 # Limiteur doux
 x = mix / np.percentile(np.abs(mix), 99.9) * .85; peak = np.abs(x).max(0); w = int(.004 * R)
