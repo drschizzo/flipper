@@ -20,7 +20,7 @@ export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES }) {
   scene.setAttribute('aria-hidden', 'true');
   string.setAttribute('aria-hidden', 'true');
   shaft.append(file);
-  left.append(el('h1', 'Le Salon des flippers'), shaft);
+  left.append(el('h1', 'One more table?', '', { lang: 'en' }), shaft);
   menu.replaceChildren(scene, left, string);
   const link = (text, href, cls = '') => el('a', text, cls, { href });
   let shown = -1, chain = null; // tables enfilées, dans l'ordre ; null : on ne compose pas

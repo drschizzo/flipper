@@ -31,7 +31,7 @@ test('le salon a les couleurs des tables, et la police de quoi écrire leurs nom
     const ink = readFileSync(new URL(`../src/tables/${id}/encre.js`, import.meta.url), 'utf8'), [, wire, trim] = ink.match(/rails = \{ wire: '(\w+)', trim: '(\w+)' \}/), hex = (k) => ink.match(new RegExp(`\\b${k}: \\{ hex: '(#\\w{6})'`))[1];
     assert.deepEqual(TEINTES[id], [hex(wire), hex(trim)], id);
   }
-  const said = [COUNTER, ...TABLES].map((t) => t.title).join('') + 'Le Salon des flippers Descente Composer Recommencer Tout effacer Jouer S’entraîner 0123456789/5 Essayer une bille Règles Quitter la composition Retirer de l’étage Pas encore rencontrée tables au plus En faire la proie, à sa place tout en bas Partir Tirer au sort Annuler Trop tôt · ms Trop tard Juste Rester Tomber Leçon acquise L’épreuve vous résiste vous garde garde sa clef La grande folie Étage 2 Une bille à gagner';
+  const said = [COUNTER, ...TABLES].map((t) => t.title).join('') + 'One more table? Descente Composer Recommencer Tout effacer Jouer S’entraîner 0123456789/5 Essayer une bille Règles Quitter la composition Retirer de l’étage Pas encore rencontrée tables au plus En faire la proie, à sa place tout en bas Partir Tirer au sort Annuler Trop tôt · ms Trop tard Juste Rester Tomber Leçon acquise L’épreuve vous résiste vous garde garde sa clef La grande folie Étage 2 Une bille à gagner';
   for (const c of said.toUpperCase()) assert.ok(ALPHABET.G[c] || ALPHABET.MARKS[c], `« ${c} » manque`);
 });
 test('la bille du rail s’arrête au cran visé, en tombant comme en remontant ; le rail se calme', () => {
