@@ -2,6 +2,7 @@
 // Descente, c'est enfiler des perles : chaque table choisie prend son numéro d'étage, dans l'ordre où on la touche.
 import { Corde, bead, plumb } from './corde.js';
 import { PLASMA, el } from './outils.js';
+import { choose as setFull, offered, wanted } from './plein.js';
 import { planOf, tourOf } from './plans.js';
 import { Puits } from './puits.js';
 import { Regles } from './regles.js';
@@ -125,7 +126,12 @@ export function salon(menu, career, aimed, { COUNTER, OPENABLE, TABLES }) {
   };
   ease.addEventListener('click', () => { const kept = setFrugal(!eased); if (kept) eased = !eased; tell(kept); });
   tell();
-  foot.append(ease, why, el('span', matchMedia('(hover: none)').matches ? 'Glissez pour changer d’étage · touchez la table pour son plan' : '↑ ↓ : changer d’étage · Entrée : jouer · R : règles · survolez la table pour son plan'));
+  // Plein écran : proposé au doigt seulement, là où le navigateur le permet.
+  const wide = el('button', '', 'leger', { type: 'button' });
+  const say = () => { wide.textContent = `Plein écran : ${wanted() ? 'oui' : 'non'}`; wide.setAttribute('aria-pressed', wanted()); };
+  wide.addEventListener('click', () => { setFull(!wanted()); say(); });
+  say();
+  foot.append(...(offered ? [wide] : []), ease, why, el('span', matchMedia('(hover: none)').matches ? 'Glissez pour changer d’étage · touchez la table pour son plan' : '↑ ↓ : changer d’étage · Entrée : jouer · R : règles · survolez la table pour son plan'));
   left.append(tray, foot);
 
   const well = new Puits(scene, rows.map((r) => ({ id: r.table.id, light: r.open ? 1 : r.met ? 0.62 : 0.34 })), async (id) => { const [plan, labels] = await Promise.all([planOf(id), tourOf(id)]); return { lines: releve(plan), shots: shots(plan, labels) }; });

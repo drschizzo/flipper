@@ -1,6 +1,8 @@
 // Entrée : le salon (choix de la table), ou la table demandée par l'adresse (?table=…).
 import { Career } from './career.js';
 import { COUNTER, OPENABLE, TABLES } from './tables/list.js';
+import { watch } from './ui/plein.js';
+watch();
 const params = new URLSearchParams(location.search), id = params.get('table');
 let store = null;
 try { store = localStorage; } catch { /* sans mémoire, tout est ouvert */ }
